@@ -1,8 +1,23 @@
 # Tone Legion AudioToolkit
 
-**v0.7.0 — HTML-first public development preview**
+**v0.9.0 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
+
+## Launch AudioToolkit
+
+**[Open AudioToolkit website](https://sean0destroy.github.io/Audio-ToolKit/)** (requires GitHub Pages to be deployed from `main`, root).
+
+| Workspace | Open |
+| --- | --- |
+| Redesigned home / tool directory | [Website](https://sean0destroy.github.io/Audio-ToolKit/) |
+| Waveform editor | [Open editor](https://sean0destroy.github.io/Audio-ToolKit/editor.html) |
+| Universal Format & AI Quality Lab | [Open Format Lab](https://sean0destroy.github.io/Audio-ToolKit/media-lab.html) |
+| Spectral workstation and live stem mixer | [Open Workstation](https://sean0destroy.github.io/Audio-ToolKit/workstation.html) |
+| Advanced repair chains, batch and speech | [Open Restoration](https://sean0destroy.github.io/Audio-ToolKit/restoration-studio.html) |
+| Four/six-stem AI separator | [Open Stem Separator](https://sean0destroy.github.io/Audio-ToolKit/stem-separator.html) |
+
+The graphite/cyan website redesign and searchable tool cards are preserved. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
 
 ## Try the browser workbench
 
@@ -21,13 +36,23 @@ Open `index.html` in a modern desktop browser, either as a local file or a stati
 
 ## Free static hosting with GitHub Pages
 
-The root `index.html` is the complete application; `.nojekyll` allows it to be served as static files without Jekyll. The repository is ready for branch-based Pages hosting.
+The root `index.html` is the standalone core workbench and navigation hub; dedicated pages and workers are included in the repository. `.nojekyll` allows it to be served as static files without Jekyll. The repository is ready for branch-based Pages hosting.
 
 1. Open this repository's **Settings → Pages**.
 2. Set source to **Deploy from a branch**, choose `main` and `/ (root)`, then save.
 3. Once GitHub confirms deployment, open the project site at https://sean0destroy.github.io/Audio-ToolKit/.
 
-The URL is the expected Pages address, not confirmation that hosting has been enabled. The original DSP tools require no third-party CDN, API, analytics, account or backend. Optional neural speech/stem tools load third-party runtimes only after explicit consent. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
+The URL is the expected Pages address, not confirmation that hosting has been enabled. The original DSP tools require no third-party CDN, API, analytics, account or backend. Optional neural speech/stem and codec tools load third-party runtimes only after explicit consent. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
+
+## Waveform Editor (v0.9)
+
+Open `editor.html` for sample-aligned trim, cut with optional adjacent-sample crossfade, fades, gain, silence and reverse. Drag on the waveform or enter seconds to select a region, prepare loopable selection audio, compare separate original/edited players, undo/redo, and export full or selected WAV audio. Split a recording by exporting separate selected ranges. Recipes are JSON with SHA-256 source verification; select the exact original when reopening. Operations are applied in order to the evolving sample timeline. Up to 24 edits, mono/stereo WAV, 8–192 kHz, 8 million channel samples, 128 MiB input byte ceiling; memory limits may be lower. Exports support PCM16/24 or float32, optional seeded TPDF integer dither, and 64-tap/256-phase windowed-sinc resampling. Eleven deterministic engine checks passed previously. Browser playback/UI and measurement conformance remain unverified. No original file is modified.
+
+## Universal Format & AI Quality Lab (v0.8)
+
+Open `media-lab.html` to inspect, convert and extract audio using an optional pinned FFmpeg WebAssembly core. Fifteen output profiles: WAV PCM16/24/float32, AIFF PCM16/24, FLAC, MP3, AAC M4A/ADTS, ALAC M4A, Ogg Vorbis, Opus, WMA, CAF and AU. Input targets include these formats, BWF/RF64 and audio in MP4/MOV/MKV/WebM. Decoder availability depends on the actual runtime. No promise of every codec, DRM or raw/headerless input. Choose explicit mono/stereo downmix for surround. Up to eight files, 128 MiB per input/output, 256 MiB combined, up to 600 seconds per conversion subject to limits. Original metadata is stripped. Use the conversion bridge to make working WAVs for existing tools; automatic conversion inside every module is not yet implemented.
+
+Native FFmpeg previously passed all 15 synthetic round trips; the pinned browser core itself has not been executed in the development environment. Run the on-device codec self-test before relying on a format. The lab also computes clean-reference SI-SDR/SNR, gain projection and baseline improvement; it is not a perceptual or commercial quality certification. See [validation procedure](docs/VALIDATION_V08.md).
 
 ## Restoration Studio
 

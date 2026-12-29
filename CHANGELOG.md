@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Unified public preview
+
+- Preserved the cinematic homepage and existing redesigned workspaces; added searchable Waveform Editor and Format Lab cards and cross-workspace links.
+- Added non-destructive waveform editing, separate source/result and selection audition, recipe history, SHA-256 project verification, sample-rate conversion and seeded TPDF dither.
+- Recovered the v0.8 universal format converter, 15 codec profiles, reference SI-SDR quality evaluation and validation documentation.
+- Updated core offline cache and README links. Real-browser codec, UI and neural inference validation remain open.
+
 ## 0.7.0 — Cinematic UI refresh
 
 - Redesigned all four pages with a responsive graphite/cyan visual system, original inline SVG hardware artwork, categorized tool cards and shared navigation.
