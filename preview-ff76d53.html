@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; connect-src 'none'; media-src blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><title>Tone Legion | AudioToolkit</title>
+<meta name="description" content="Free browser-based audio analysis, impulse response tools, MIDI generation, file conversion and DSP benchmarking. Audio is processed locally.">
+<meta name="theme-color" content="#080b0e">
+<style>
+:root{color-scheme:dark;--bg:#111316;--panel:#1a1e23;--line:#353b43;--txt:#edf0f3;--muted:#a1aab6;--accent:#8be2c9;--warn:#f3bd83}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#232a2f 0,transparent 45%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}main{max-width:1080px;margin:0 auto;padding:30px 24px 48px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 20px;gap:12px}.brand{font-weight:800;letter-spacing:.24em;font-size:12px;color:var(--accent)}.tag{font:11px ui-monospace,monospace;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:4px}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.1;margin:25px 0 8px}h2{font-size:15px;letter-spacing:.025em;margin:0 0 14px}p{color:var(--muted);margin:6px 0 18px}.drop{margin:22px 0 16px;padding:23px 20px;border:1px dashed #52636b;border-radius:10px;background:#171c20;display:flex;align-items:center;justify-content:space-between;gap:12px}.drop.active{border-color:var(--accent);background:#20322f}.drop strong{font-size:16px}.drop small{display:block;color:var(--muted)}button,.pick{display:inline-block;background:var(--accent);border:0;color:#152321;font-weight:700;font-size:14px;border-radius:5px;padding:10px 15px;cursor:pointer;white-space:nowrap}button.secondary{background:transparent;border:1px solid var(--line);color:var(--txt)}button:disabled{opacity:.45;cursor:default}button:focus-visible,.pick:focus-within{outline:2px solid white;outline-offset:4px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.status{min-height:27px;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a5}.panel{border:1px solid var(--line);background:linear-gradient(140deg,#1e2328,#181c20);border-radius:9px;padding:18px;margin:12px 0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.meta{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font:12px ui-monospace,monospace;padding:5px 0 10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:7px;min-width:0}.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font:700 24px/1.4 ui-monospace,monospace;color:var(--txt);overflow-wrap:anywhere}.metric .sub{font-size:11px;color:var(--muted)}canvas{width:100%;height:200px;background:#101417;border:1px solid #30373c;border-radius:5px;display:block}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid #32383e;white-space:nowrap}th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}.foot{font-size:12px;color:var(--muted);margin-top:12px}.warning{color:var(--warn)}[hidden]{display:none!important}@media(max-width:650px){main{padding:20px 13px}.metrics{grid-template-columns:repeat(2,1fr)}.drop{flex-direction:column;align-items:stretch}.pick{text-align:center}.panel{padding:12px}.panel-head{flex-wrap:wrap}.metric .v{font-size:20px}}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.small-label{font-size:12px;color:var(--muted)}select{border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--txt);padding:9px;font:inherit;max-width:100%}.spectrum{height:240px}#di-rows td:last-child{text-align:left;white-space:normal;min-width:160px}#demo{margin:0 0 10px}.panel h2{letter-spacing:.045em}
+.tool-nav{display:flex;flex-wrap:wrap;gap:7px;padding:14px 0 8px}.tool-nav button{color:var(--txt);background:var(--panel);border:1px solid var(--line);white-space:normal;padding:9px 12px;font-size:12px}.tool-nav button[aria-pressed=true]{color:#152321;background:var(--accent);border-color:var(--accent)}.toolkit{margin-top:16px}.tool-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.tool-fields label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}.tool-fields .check{flex-direction:row;align-items:center;align-self:center;color:var(--txt)}.tool-fields .full{grid-column:1/-1}.tool-fields input[type=file]{position:static;width:100%;height:auto;opacity:1;font-size:12px;color:var(--txt)}.tool-fields input[type=number],.tool-fields textarea,.tool-fields select{background:#101417;color:var(--txt);border:1px solid var(--line);padding:10px;border-radius:5px;font:inherit;width:100%;min-width:0}.tool-fields input:focus-visible,.tool-fields select:focus-visible,.tool-fields textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.tool-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#101417;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:14px;max-height:360px;overflow:auto;font:12px/1.6 ui-monospace,monospace}.toolkit p{margin-top:8px}.toolkit .actions{margin:10px 0}@media(max-width:650px){.tool-fields{grid-template-columns:1fr}.tool-nav button{flex:1 1 42%}.toolkit .actions button{white-space:normal}}
+.restore-outputs{display:grid;gap:12px}.restore-output{padding:12px;border:1px solid var(--line);border-radius:8px;display:grid;gap:8px}.restore-output audio{width:100%}.tool-link{color:var(--accent);font-weight:700}.restore-output button{justify-self:start}
+[hidden]{display:none!important}
+/* AudioToolkit visual system: local fonts, no external assets. */
+:root{--bg:#0b1016;--panel:#141e28;--line:#324251;--txt:#f3f7fa;--fg:var(--txt);--muted:#aebdca;--accent:#8ce8d5;--warn:#f3bd83;--focus:#b1fff0;--radius:18px;color-scheme:dark}
+html{scroll-padding-top:18px}
+body{background:radial-gradient(ellipse at 85% 0,rgba(38,97,100,.24),transparent 43rem),radial-gradient(ellipse at 0 18rem,rgba(35,62,103,.16),transparent 42rem),var(--bg);color:var(--txt);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;min-height:100vh}
+main{width:min(100%,1240px);max-width:none;padding:30px 36px 56px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;padding:0 0 20px;border-bottom:1px solid var(--line);letter-spacing:normal}
+.brand,header strong{display:inline-flex;align-items:center;gap:10px;color:var(--accent);font-weight:750;letter-spacing:.13em;font-size:11px}
+.brand-mark{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid #496d71;border-radius:11px;color:var(--accent);background:#1b343d;flex:none}
+.brand-mark svg{width:21px;height:21px}
+.tag{display:inline-flex;align-items:center;max-width:100%;font:600 11px/1.4 system-ui,sans-serif;letter-spacing:.03em;color:var(--muted);background:#101922;border:1px solid var(--line);padding:6px 10px;border-radius:999px}
+h1{font-size:clamp(38px,5.6vw,68px);font-weight:740;letter-spacing:-.055em;line-height:1.04;margin:0 0 14px}
+h2,.panel h2{font-size:clamp(17px,2vw,21px);font-weight:680;letter-spacing:-.025em;line-height:1.3;margin:0 0 12px}
+p{margin:8px 0 18px;color:var(--muted)}
+a,.tool-link{color:var(--accent);text-underline-offset:4px}
+a:hover{color:#c5fff2}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.pick:focus-within{outline:2px solid var(--focus);outline-offset:3px}
+.hero{position:relative;isolation:isolate;overflow:hidden;margin:24px 0 30px;padding:clamp(22px,4.4vw,50px);border:1px solid #344c58;border-radius:24px;background:linear-gradient(122deg,#182737 0%,#14242d 60%,#14343a 100%);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr);align-items:center;gap:28px}
+.hero-copy{min-width:0}
+.eyebrow{margin:0 0 12px;color:var(--accent);font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+.hero p:not(.eyebrow){font-size:16px;max-width:60ch;margin:0 0 20px}
+.hero-visual{min-width:0;align-self:stretch;display:flex;align-items:center;justify-content:center;color:#83e6cf;opacity:.9}
+.hero-visual svg{width:100%;max-width:350px;height:auto}
+.hero-links,.site-nav,.workflow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-links{margin-bottom:18px}
+.hero-action,button,.pick{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:var(--accent);border:1px solid transparent;color:#092821;border-radius:11px;padding:10px 16px;font:700 14px/1.35 system-ui,sans-serif;text-decoration:none;white-space:normal;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.hero-action:hover,button:not(:disabled):not(.secondary):hover,.pick:hover{background:#b4f6e5;color:#092821}
+.hero-action.subtle,button.secondary{background:#17232e;color:var(--txt);border-color:#465867}
+.hero-action.subtle:hover,button.secondary:not(:disabled):hover{background:#263848;color:var(--txt);border-color:#718895}
+button:disabled{opacity:.45;cursor:not-allowed}
+.workflow{font-size:12px;color:var(--muted);gap:10px 18px}
+.workflow span{display:inline-flex;align-items:center;gap:6px}
+.workflow b{font-size:12px;color:var(--accent)}
+.site-nav a{padding:8px 10px;border-radius:9px;color:var(--muted);font-weight:650;font-size:13px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.site-nav a:hover{background:#23323f;color:var(--txt)}
+.site-nav a[aria-current=page]{background:#233942;color:var(--accent);border:1px solid #476d73}
+.panel,section:not([id^=tool-]):not(#result){border-color:var(--line)}
+.panel{background:linear-gradient(145deg,#18242f,#131d27);border-radius:var(--radius);padding:clamp(16px,2.5vw,26px);margin:16px 0;box-shadow:0 12px 28px #0002}
+.panel-head{gap:12px;align-items:center;flex-wrap:wrap}
+.panel-head h2{margin:0}
+.actions{gap:10px;flex-wrap:wrap}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex:none}
+input[type=file]::file-selector-button{font:600 12px/1.4 system-ui,sans-serif;cursor:pointer;color:var(--txt);background:#263b49;border:1px solid #536879;border-radius:7px;padding:8px 10px;margin-right:9px}
+input[type=file]::file-selector-button:hover{background:#355263}
+.tool-fields,.fields{gap:16px;margin:18px 0}
+.tool-fields label,.fields label,label{font-size:13px;line-height:1.5}
+.tool-fields input[type=number],.tool-fields textarea,.tool-fields select,.fields input,.fields select,input:not([type=checkbox]):not([type=file]),select,textarea{border:1px solid #465867;background:#0d1720;color:var(--txt);border-radius:9px;padding:10px;min-width:0;max-width:100%;font:inherit}
+.tool-fields input[type=file],.fields input[type=file],input[type=file]:not(#file){background:#0d1720;color:var(--txt);border:1px dashed #526a7a;border-radius:10px;padding:10px;min-width:0;max-width:100%;width:100%;font:inherit;font-size:13px}
+.tool-output,.status,#status{background:#0e1821;border:1px solid #344755;border-radius:11px;padding:14px;line-height:1.65}
+.status.error{color:#ffb1a5}
+.foot,.hint,small{font-size:12px;line-height:1.65;color:var(--muted)}
+canvas{background:#0d1720;border:1px solid #344755;border-radius:10px}
+.metric{background:#121e28;border:1px solid #354858;border-radius:13px;padding:15px}
+.metric .k{color:var(--muted)}
+.metric .v{font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.scroll{border-radius:8px}
+th,td{border-color:#344755}
+.track,.stage,.output,.restore-output{background:#101b25;border:1px solid #344755;border-radius:12px;padding:14px}
+.track audio,.output audio,.restore-output audio{width:100%;max-width:100%}
+progress{accent-color:var(--accent);height:12px}
+[hidden]{display:none!important}
+@media(max-width:760px){main{padding:20px 18px 40px}.hero{grid-template-columns:1fr;gap:8px;margin:18px 0 24px}.hero-visual{display:none}.site-nav{gap:3px}.site-nav a{padding:7px 9px}.fields,.tool-fields{grid-template-columns:1fr}.panel{padding:16px}}
+@media(max-width:420px){main{padding:14px 12px 32px}.hero{padding:22px 17px;border-radius:19px}.hero-links{align-items:stretch;flex-direction:column}.hero-action{width:100%}.actions>*{max-width:100%}.workflow{gap:6px 12px}.tag{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Cinematic graphite / cyan theme. */
+:root{--bg:#080b0e;--panel:#10171d;--line:#303d46;--edge:var(--line);--txt:#edf3f6;--fg:var(--txt);--ink:var(--txt);--muted:#adbbc4;--accent:#72e5e7;--focus:#aafaff}
+body{background:radial-gradient(ellipse at 85% 0,#152a30 0,transparent 35rem),var(--bg)}
+main{max-width:1500px;width:100%;padding:0 28px 45px}
+header{min-height:68px;padding:12px 0;gap:12px;flex-wrap:wrap;letter-spacing:normal}
+.tl-brand{display:inline-flex;gap:10px;align-items:center;text-decoration:none;color:var(--txt)}
+.tl-brand svg{width:34px;height:34px;color:var(--accent)}
+.tl-brand strong{display:block;color:var(--txt);font-size:13px;letter-spacing:.22em;line-height:1.3}
+.tl-brand small{display:block;color:var(--accent);font-size:10px;letter-spacing:.18em;line-height:1.4}
+.site-nav{gap:4px}.site-nav a{min-height:42px}
+.header-link{padding:9px 13px;border:1px solid #465761;border-radius:8px;text-decoration:none;color:var(--txt);font-size:13px;font-weight:650}
+.hero{min-height:245px;position:relative;isolation:isolate;margin:18px 0 24px;padding:0;border-radius:15px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;background:linear-gradient(120deg,#14222a,#0b1116);border-color:#344850}
+.hero-copy{padding:clamp(22px,4vw,49px);z-index:1}
+h1{font-size:clamp(38px,5.5vw,76px);letter-spacing:-.055em}
+.hero p:not(.eyebrow){margin:0 0 12px;font-size:clamp(15px,1.7vw,20px);color:#c2d0d7}
+.hero .hero-sub{font-size:13px!important;color:var(--muted)!important}
+.eyebrow{letter-spacing:.18em}.eyebrow:after{content:"";display:inline-block;width:42px;height:2px;margin-left:12px;vertical-align:middle;background:var(--accent)}
+.hero-links{margin:18px 0 0}
+.hero-visual{min-height:245px;height:100%;position:relative;overflow:hidden;opacity:1;display:block}
+.hero-visual svg{position:absolute;inset:0;width:100%;max-width:none;height:100%}
+.hero-action,button,.pick{border-radius:8px;color:#062126}
+.hero-action:hover,button:not(:disabled):not(.secondary):hover,.pick:hover{background:#a8f7f6;color:#062126}
+.panel,main>section:not([id^=tool-]):not(#result){background:linear-gradient(145deg,#152129,#10161b);border:1px solid var(--line);border-radius:12px;padding:clamp(15px,2.4vw,24px);margin:14px 0;min-width:0}
+.tool-output,.status,#status,pre{background:#0a1218;border-color:#30434d;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+input[type=range]{accent-color:var(--accent);padding:0}
+audio{max-width:100%;width:100%}canvas{max-width:100%}
+.nav,.workflow-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.nav button,.workflow-nav button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:70px;text-align:left;background:#111d24;color:var(--txt);border:1px solid #354852}
+.nav button span,.workflow-nav button span{color:var(--muted);font-size:11px;font-weight:400}
+.nav button[aria-pressed=true],.workflow-nav button[aria-pressed=true]{background:#1c3a40;color:var(--txt);border-color:var(--accent)}
+.nav button:not(:disabled):hover,.workflow-nav button:not(:disabled):hover{background:#203a42;color:var(--txt)}
+@media(max-width:960px){main{padding:0 20px 40px}.site-nav a{padding:7px 9px}}
+@media(max-width:680px){main{padding:0 13px 32px}header{min-height:0;gap:8px}.site-nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.site-nav a{flex:none}.hero{grid-template-columns:1fr;min-height:0;margin:12px 0 20px}.hero-copy{padding:23px 19px}.hero-visual{min-height:120px;height:120px}.nav,.workflow-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.fields,.tool-fields{grid-template-columns:1fr}.panel{padding:15px}}
+.skip{position:absolute;left:12px;top:8px;padding:10px 15px;background:var(--accent);color:#092821;z-index:10;transform:translateY(-180%);border-radius:8px}.skip:focus{transform:none}
+.directory-heading{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:4px}
+.directory-heading h2{margin:0}.directory-heading p{font-size:13px;margin:0}
+.tool-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:12px 0 24px}
+.tool-nav .tool-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:11px;text-align:left;min-width:0;min-height:138px;padding:15px;border:1px solid #384b5b;border-radius:16px;background:#14212c;color:var(--txt);text-decoration:none;white-space:normal;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.tool-nav .tool-card:hover,.tool-nav button.tool-card:not(:disabled):hover{background:#1e3340;color:var(--txt);border-color:#71978f;transform:translateY(-2px)}
+.tool-nav button.tool-card[aria-pressed=true]{background:linear-gradient(140deg,#254c4c,#1a333b);color:var(--txt);border:1px solid #82e5d2;box-shadow:inset 0 0 0 1px #82e5d233}
+.card-icon{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:10px;background:#243e49;color:var(--accent)}
+.card-icon svg{width:21px;height:21px}.card-copy{min-width:0;display:grid;gap:5px}
+.tool-name{display:block;font-size:14px;font-weight:720;line-height:1.3;color:var(--txt)}
+.tool-desc{display:block;color:var(--muted);font-size:12px;line-height:1.45;font-weight:400}
+.card-external{position:absolute;right:13px;top:10px;color:var(--accent);font-size:17px}
+.workspace-bar{scroll-margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding:22px 0 2px}
+.workspace-bar h2{margin:0;font-size:25px}
+.workspace-bar .eyebrow{margin-bottom:4px}
+.workspace-bar a{font-size:13px;font-weight:650}
+.drop{margin:18px 0 12px;padding:clamp(20px,3.2vw,34px);background:linear-gradient(140deg,#192a35,#14222d);border:1px dashed #5e8c90;border-radius:18px;gap:20px}
+.drop.active{border-color:var(--accent);background:#24433f}.drop strong{font-size:20px;letter-spacing:-.02em}.drop small{margin-top:4px;font-size:13px}.drop .pick{position:relative;flex:none}
+#tool-signal>.status{min-height:0;margin-bottom:14px}
+.toolkit{margin-top:16px}.toolkit>.panel-head h2{font-size:22px}
+.tool-fields label{gap:7px}.tool-fields .check{min-height:44px}
+.tool-fields input[type=file]{opacity:1;position:static;height:auto}
+#demo{margin:0 0 12px}
+@media(max-width:1000px){.tool-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.tool-nav .tool-card{min-height:118px}}
+@media(max-width:650px){.tool-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tool-nav .tool-card{min-height:126px;padding:12px;gap:8px}.tool-name{font-size:13px}.tool-desc{font-size:12px}.drop{flex-direction:column;align-items:stretch}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.tool-nav{grid-template-columns:1fr}.tool-nav .tool-card{min-height:0;flex-direction:row;align-items:center;padding-right:28px}}
+
+
+.directory-heading{align-items:center;gap:12px}
+.directory-heading h2,.workspace-bar h2{border-left:4px solid var(--accent);padding-left:11px;font-size:23px}
+.tool-filters{display:flex;flex-wrap:wrap;gap:6px}
+.tool-filters button{background:#101a20;color:var(--muted);border:1px solid #30414b;min-height:37px;font-size:12px;padding:7px 10px}
+.tool-filters button[aria-pressed=true]{background:#2b6871;color:#f1ffff;border-color:#67c8ce}
+.tool-filters button:not(:disabled):hover{background:#203a42;color:var(--txt)}
+.tool-search{display:flex;align-items:center;gap:9px;margin:12px 0;font-size:12px;color:var(--muted)}
+.tool-search input{width:min(320px,100%);font-size:13px}
+.tool-nav .tool-card{min-height:103px;flex-direction:row;align-items:center;gap:10px;background:linear-gradient(125deg,#142029,#0f171d);border-radius:11px;padding:13px 11px;isolation:isolate;overflow:hidden}
+.tool-nav button.tool-card[aria-pressed=true]{background:linear-gradient(125deg,#1a363e,#13222a)}
+.card-icon{width:30px;height:30px;background:transparent}.card-icon svg{width:27px;height:27px}
+.tool-name{font-size:13px}.tool-desc{font-size:11px}.card-copy{z-index:1}
+.card-motif{position:absolute;z-index:-1;width:80px;height:60px;right:-5px;bottom:-5px;opacity:.22;pointer-events:none}
+.card-external{top:5px;right:7px}
+@media(max-width:650px){.tool-nav .tool-card{flex-direction:column;align-items:flex-start;min-height:110px;gap:6px}.tool-search{align-items:stretch;flex-direction:column}.tool-search input{width:100%}}
+
+</style></head><body><main><a class="skip" href="#workspace">Skip to workspace</a><header><a class="tl-brand" href="index.html" aria-label="AudioToolkit home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h3l2-7 4 14 3-16 3 16 2-7h3"/></svg><span><strong>TONE LEGION</strong><small>AUDIO TOOLKIT</small></span></a><nav class="site-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#tools">Tools</a><a href="workstation.html">Workstation</a><a href="stem-separator.html">AI stems</a><a href="restoration-studio.html">Restoration</a><a href="https://github.com/Sean0Destroy/Audio-ToolKit#readme" target="_blank" rel="noopener noreferrer">Learn</a></nav><a class="header-link" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></header><div class="hero"><div class="hero-copy"><p class="eyebrow">Tone Legion Labs</p><h1>Audio<span style="color:var(--accent)">Toolkit</span></h1><p>A free, professional audio workspace.</p><p class="hero-sub">Analyze · Restore · Separate · Convert · Create — local audio processing.</p><div class="hero-links"><a class="hero-action" href="workstation.html">▶ Open Workspace</a><a class="hero-action subtle" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></div></div><div class="hero-visual" aria-hidden="true"><svg viewBox="0 0 620 286" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="tl-metal" x2="1" y2="1"><stop stop-color="#58666d"/><stop offset=".3" stop-color="#222b30"/><stop offset=".7" stop-color="#0c1419"/><stop offset="1" stop-color="#39464c"/></linearGradient><linearGradient id="tl-knob" x2="1" y2="1"><stop stop-color="#55656c"/><stop offset=".36" stop-color="#232c31"/><stop offset=".78" stop-color="#090d11"/><stop offset="1" stop-color="#243139"/></linearGradient><radialGradient id="tl-aura"><stop stop-color="#226c75" stop-opacity=".5"/><stop offset="1" stop-color="#0a1116" stop-opacity="0"/></radialGradient><linearGradient id="tl-fade"><stop stop-color="#0b141a"/><stop offset=".58" stop-color="#0b141a" stop-opacity="0"/></linearGradient><pattern id="tl-brush" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h4" stroke="#b8c8ce" stroke-opacity=".07"/></pattern></defs><rect width="620" height="286" fill="#0b141a"/><ellipse cx="210" cy="145" rx="240" ry="135" fill="url(#tl-aura)"/><g stroke="#34474e" stroke-opacity=".45"><path d="M0 95h620M0 145h620M0 195h620M70 0v286M140 0v286M210 0v286M280 0v286"/></g><path d="M4.0 144.0v2.0" stroke="#69e5e7" opacity="0.32"/><path d="M7.3 141.0v8.0" stroke="#69e5e7" opacity="0.36"/><path d="M10.6 141.7v6.5" stroke="#69e5e7" opacity="0.35"/><path d="M13.9 143.9v2.3" stroke="#69e5e7" opacity="0.32"/><path d="M17.2 143.1v3.7" stroke="#69e5e7" opacity="0.33"/><path d="M20.5 141.1v7.8" stroke="#69e5e7" opacity="0.36"/><path d="M23.8 142.3v5.5" stroke="#69e5e7" opacity="0.34"/><path d="M27.1 141.9v6.1" stroke="#69e5e7" opacity="0.35"/><path d="M30.4 140.5v8.9" stroke="#69e5e7" opacity="0.37"/><path d="M33.7 142.7v4.5" stroke="#69e5e7" opacity="0.33"/><path d="M37.0 144.0v2.0" stroke="#69e5e7" opacity="0.32"/><path d="M40.3 142.1v5.7" stroke="#69e5e7" opacity="0.34"/><path d="M43.6 141.2v7.6" stroke="#69e5e7" opacity="0.36"/><path d="M46.9 143.7v2.6" stroke="#69e5e7" opacity="0.32"/><path d="M50.2 140.2v9.6" stroke="#69e5e7" opacity="0.37"/><path d="M53.5 140.9v8.2" stroke="#69e5e7" opacity="0.36"/><path d="M56.8 143.7v2.5" stroke="#69e5e7" opacity="0.32"/><path d="M60.1 143.5v3.0" stroke="#69e5e7" opacity="0.32"/><path d="M63.4 141.2v7.6" stroke="#69e5e7" opacity="0.36"/><path d="M66.7 142.3v5.5" stroke="#69e5e7" opacity="0.34"/><path d="M70.0 141.1v7.9" stroke="#69e5e7" opacity="0.36"/><path d="M73.3 139.0v12.0" stroke="#69e5e7" opacity="0.39"/><path d="M76.6 142.0v6.0" stroke="#69e5e7" opacity="0.35"/><path d="M79.9 143.6v2.8" stroke="#69e5e7" opacity="0.32"/><path d="M83.2 142.3v5.4" stroke="#69e5e7" opacity="0.34"/><path d="M86.5 140.7v8.6" stroke="#69e5e7" opacity="0.36"/><path d="M89.8 143.2v3.6" stroke="#69e5e7" opacity="0.33"/><path d="M93.1 137.8v14.5" stroke="#69e5e7" opacity="0.41"/><path d="M96.4 138.6v12.8" stroke="#69e5e7" opacity="0.40"/><path d="M99.7 143.6v2.7" stroke="#69e5e7" opacity="0.32"/><path d="M103.0 143.8v2.5" stroke="#69e5e7" opacity="0.32"/><path d="M106.3 140.5v9.0" stroke="#69e5e7" opacity="0.37"/><path d="M109.6 141.7v6.5" stroke="#69e5e7" opacity="0.35"/><path d="M112.9 138.3v13.3" stroke="#69e5e7" opacity="0.40"/><path d="M116.2 134.3v21.4" stroke="#69e5e7" opacity="0.46"/><path d="M119.5 139.9v10.3" stroke="#69e5e7" opacity="0.38"/><path d="M122.8 142.4v5.2" stroke="#69e5e7" opacity="0.34"/><path d="M126.1 142.7v4.6" stroke="#69e5e7" opacity="0.33"/><path d="M129.4 139.1v11.7" stroke="#69e5e7" opacity="0.39"/><path d="M132.7 141.8v6.4" stroke="#69e5e7" opacity="0.35"/><path d="M136.0 131.1v27.8" stroke="#69e5e7" opacity="0.51"/><path d="M139.3 132.6v24.9" stroke="#69e5e7" opacity="0.49"/><path d="M142.6 143.7v2.7" stroke="#69e5e7" opacity="0.32"/><path d="M145.9 141.2v7.6" stroke="#69e5e7" opacity="0.36"/><path d="M149.2 139.8v10.4" stroke="#69e5e7" opacity="0.38"/><path d="M152.5 140.9v8.3" stroke="#69e5e7" opacity="0.36"/><path d="M155.8 132.3v25.4" stroke="#69e5e7" opacity="0.49"/><path d="M159.1 124.1v41.9" stroke="#69e5e7" opacity="0.61"/><path d="M162.4 135.7v18.7" stroke="#69e5e7" opacity="0.44"/><path d="M165.7 138.8v12.4" stroke="#69e5e7" opacity="0.39"/><path d="M169.0 142.6v4.8" stroke="#69e5e7" opacity="0.34"/><path d="M172.3 137.7v14.5" stroke="#69e5e7" opacity="0.41"/><path d="M175.6 139.1v11.8" stroke="#69e5e7" opacity="0.39"/><path d="M178.9 120.0v50.0" stroke="#69e5e7" opacity="0.68"/><path d="M182.2 122.7v44.5" stroke="#69e5e7" opacity="0.63"/><path d="M185.5 143.4v3.3" stroke="#69e5e7" opacity="0.32"/><path d="M188.8 134.8v20.3" stroke="#69e5e7" opacity="0.45"/><path d="M192.1 141.6v6.8" stroke="#69e5e7" opacity="0.35"/><path d="M195.4 140.8v8.4" stroke="#69e5e7" opacity="0.36"/><path d="M198.7 125.0v40.1" stroke="#69e5e7" opacity="0.60"/><path d="M202.0 111.9v66.1" stroke="#69e5e7" opacity="0.80"/><path d="M205.3 131.3v27.3" stroke="#69e5e7" opacity="0.51"/><path d="M208.6 132.4v25.1" stroke="#69e5e7" opacity="0.49"/><path d="M211.9 135.9v18.2" stroke="#69e5e7" opacity="0.44"/><path d="M215.2 139.0v12.0" stroke="#69e5e7" opacity="0.39"/><path d="M218.5 136.6v16.8" stroke="#69e5e7" opacity="0.43"/><path d="M221.8 111.5v66.9" stroke="#69e5e7" opacity="0.80"/><path d="M225.1 115.6v58.7" stroke="#69e5e7" opacity="0.74"/><path d="M228.4 141.0v8.1" stroke="#69e5e7" opacity="0.36"/><path d="M231.7 126.6v36.8" stroke="#69e5e7" opacity="0.58"/><path d="M235.0 141.1v7.9" stroke="#69e5e7" opacity="0.36"/><path d="M238.3 142.1v5.7" stroke="#69e5e7" opacity="0.34"/><path d="M241.6 122.7v44.6" stroke="#69e5e7" opacity="0.63"/><path d="M244.9 108.3v73.5" stroke="#69e5e7" opacity="0.85"/><path d="M248.2 131.0v27.9" stroke="#69e5e7" opacity="0.51"/><path d="M251.5 127.3v35.3" stroke="#69e5e7" opacity="0.56"/><path d="M254.8 129.2v31.7" stroke="#69e5e7" opacity="0.54"/><path d="M258.1 142.7v4.5" stroke="#69e5e7" opacity="0.33"/><path d="M261.4 137.0v16.0" stroke="#69e5e7" opacity="0.42"/><path d="M264.7 114.3v61.4" stroke="#69e5e7" opacity="0.76"/><path d="M268.0 118.3v53.3" stroke="#69e5e7" opacity="0.70"/><path d="M271.3 138.8v12.3" stroke="#69e5e7" opacity="0.39"/><path d="M274.6 123.4v43.3" stroke="#69e5e7" opacity="0.62"/><path d="M277.9 136.6v16.8" stroke="#69e5e7" opacity="0.43"/><path d="M281.2 143.5v2.9" stroke="#69e5e7" opacity="0.32"/><path d="M284.5 128.3v33.4" stroke="#69e5e7" opacity="0.55"/><path d="M287.8 117.1v55.9" stroke="#69e5e7" opacity="0.72"/><path d="M291.1 135.3v19.4" stroke="#69e5e7" opacity="0.45"/><path d="M294.4 128.2v33.6" stroke="#69e5e7" opacity="0.55"/><path d="M297.7 128.6v32.8" stroke="#69e5e7" opacity="0.55"/><path d="M301.0 142.5v5.0" stroke="#69e5e7" opacity="0.34"/><path d="M304.3 140.0v10.0" stroke="#69e5e7" opacity="0.37"/><path d="M307.6 125.7v38.6" stroke="#69e5e7" opacity="0.59"/><path d="M310.9 128.2v33.6" stroke="#69e5e7" opacity="0.55"/><path d="M314.2 139.0v12.1" stroke="#69e5e7" opacity="0.39"/><path d="M317.5 127.8v34.3" stroke="#69e5e7" opacity="0.56"/><path d="M320.8 136.7v16.7" stroke="#69e5e7" opacity="0.43"/><path d="M324.1 144.0v2.0" stroke="#69e5e7" opacity="0.32"/><path d="M327.4 136.3v17.4" stroke="#69e5e7" opacity="0.43"/><path d="M330.7 129.9v30.3" stroke="#69e5e7" opacity="0.53"/><path d="M334.0 140.1v9.9" stroke="#69e5e7" opacity="0.37"/><path d="M337.3 133.5v23.0" stroke="#69e5e7" opacity="0.47"/><path d="M340.6 133.4v23.2" stroke="#69e5e7" opacity="0.47"/><path d="M343.9 142.2v5.7" stroke="#69e5e7" opacity="0.34"/><path d="M347.2 142.7v4.6" stroke="#69e5e7" opacity="0.33"/><path d="M350.5 135.9v18.2" stroke="#69e5e7" opacity="0.44"/><path d="M353.8 136.8v16.4" stroke="#69e5e7" opacity="0.42"/><path d="M357.1 140.6v8.8" stroke="#69e5e7" opacity="0.37"/><path d="M360.4 134.5v20.9" stroke="#69e5e7" opacity="0.46"/><path d="M363.7 139.2v11.6" stroke="#69e5e7" opacity="0.39"/><path d="M367.0 143.9v2.2" stroke="#69e5e7" opacity="0.32"/><path d="M370.3 141.3v7.4" stroke="#69e5e7" opacity="0.36"/><path d="M373.6 138.1v13.9" stroke="#69e5e7" opacity="0.40"/><path d="M376.9 142.6v4.7" stroke="#69e5e7" opacity="0.34"/><path d="M380.2 138.2v13.6" stroke="#69e5e7" opacity="0.40"/><path d="M335 0h285v286H230z" fill="url(#tl-metal)" stroke="#637279" stroke-width="2"/><path d="M335 0h285v286H230z" fill="url(#tl-brush)"/><ellipse cx="465" cy="154" rx="120" ry="99" fill="#020607"/><ellipse cx="465" cy="140" rx="120" ry="97" fill="#131b20" stroke="#4f626a"/><path d="M391.1 210.5L399.4 202.0" stroke="#82989e" stroke-width="2"/><path d="M376.9 199.1L382.3 195.3" stroke="#3b4a50" stroke-width="1"/><path d="M365.4 186.0L371.5 183.0" stroke="#3b4a50" stroke-width="1"/><path d="M356.9 171.5L363.5 169.4" stroke="#3b4a50" stroke-width="1"/><path d="M351.7 156.0L358.6 154.9" stroke="#3b4a50" stroke-width="1"/><path d="M350.0 140.0L363.0 140.0" stroke="#82989e" stroke-width="2"/><path d="M351.7 124.0L358.6 125.1" stroke="#3b4a50" stroke-width="1"/><path d="M356.9 108.5L363.5 110.6" stroke="#3b4a50" stroke-width="1"/><path d="M365.4 94.0L371.5 97.0" stroke="#3b4a50" stroke-width="1"/><path d="M376.9 80.9L382.3 84.7" stroke="#3b4a50" stroke-width="1"/><path d="M391.1 69.5L399.4 78.0" stroke="#82989e" stroke-width="2"/><path d="M407.5 60.3L411.0 65.5" stroke="#3b4a50" stroke-width="1"/><path d="M425.7 53.5L428.1 59.2" stroke="#3b4a50" stroke-width="1"/><path d="M445.0 49.4L446.2 55.3" stroke="#3b4a50" stroke-width="1"/><path d="M465.0 48.0L465.0 54.0" stroke="#3b4a50" stroke-width="1"/><path d="M485.0 49.4L482.7 60.2" stroke="#82989e" stroke-width="2"/><path d="M504.3 53.5L501.9 59.2" stroke="#3b4a50" stroke-width="1"/><path d="M522.5 60.3L519.0 65.5" stroke="#3b4a50" stroke-width="1"/><path d="M538.9 69.5L534.4 74.1" stroke="#3b4a50" stroke-width="1"/><path d="M553.1 80.9L547.7 84.7" stroke="#3b4a50" stroke-width="1"/><path d="M564.6 94.0L553.3 99.5" stroke="#82989e" stroke-width="2"/><path d="M573.1 108.5L566.5 110.6" stroke="#3b4a50" stroke-width="1"/><path d="M578.3 124.0L571.4 125.1" stroke="#3b4a50" stroke-width="1"/><path d="M580.0 140.0L573.0 140.0" stroke="#3b4a50" stroke-width="1"/><path d="M578.3 156.0L571.4 154.9" stroke="#3b4a50" stroke-width="1"/><path d="M573.1 171.5L560.8 167.7" stroke="#82989e" stroke-width="2"/><path d="M564.6 186.0L558.5 183.0" stroke="#3b4a50" stroke-width="1"/><path d="M553.1 199.1L547.7 195.3" stroke="#3b4a50" stroke-width="1"/><path d="M538.9 210.5L534.4 205.9" stroke="#3b4a50" stroke-width="1"/><ellipse cx="465" cy="145" rx="88" ry="73" fill="#102b31" stroke="#36747a" stroke-width="6"/><ellipse cx="465" cy="144" rx="85" ry="70" fill="none" stroke="#6ceaf0" stroke-width="4"/><path d="M386 113v30c0 37 35 65 79 65s79-28 79-65v-30z" fill="#080d11" stroke="#2e3e45"/><path d="M542.0 116.0v25" stroke="#06090c" stroke-width="3"/><path d="M539.8 130.1v25" stroke="#06090c" stroke-width="3"/><path d="M533.2 143.4v25" stroke="#06090c" stroke-width="3"/><path d="M522.6 155.1v25" stroke="#06090c" stroke-width="3"/><path d="M508.7 164.6v25" stroke="#06090c" stroke-width="3"/><path d="M492.3 171.2v25" stroke="#06090c" stroke-width="3"/><path d="M474.3 174.6v25" stroke="#06090c" stroke-width="3"/><path d="M455.7 174.6v25" stroke="#06090c" stroke-width="3"/><path d="M437.7 171.2v25" stroke="#06090c" stroke-width="3"/><path d="M421.3 164.6v25" stroke="#06090c" stroke-width="3"/><path d="M407.4 155.1v25" stroke="#06090c" stroke-width="3"/><path d="M396.8 143.4v25" stroke="#06090c" stroke-width="3"/><path d="M390.2 130.1v25" stroke="#06090c" stroke-width="3"/><path d="M388.0 116.0v25" stroke="#06090c" stroke-width="3"/><ellipse cx="465" cy="115" rx="79" ry="64" fill="url(#tl-knob)" stroke="#65747b" stroke-width="2"/><ellipse cx="465" cy="115" rx="69" ry="55" fill="#1b2429" stroke="#080d11"/><path d="M465 69v16" stroke="#84f0ee" stroke-width="4" stroke-linecap="round"/><path d="M440 115h7l5-11 8 23 7-31 7 27 5-8h10" fill="none" stroke="#9aafb5" stroke-width="3"/><g fill="#0a1014" stroke="#788a91"><circle cx="340" cy="24" r="8"/><circle cx="592" cy="24" r="8"/><circle cx="262" cy="261" r="8"/><circle cx="592" cy="261" r="8"/></g><rect width="285" height="286" fill="url(#tl-fade)"/></svg></div></div>
+<div id="tools" tabindex="-1" class="directory-heading"><h2>Choose Your Tool</h2><div class="tool-filters" role="group" aria-label="Filter tools"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="analysis" aria-pressed="false">Analysis</button><button type="button" data-filter="restoration" aria-pressed="false">Restoration</button><button type="button" data-filter="separation" aria-pressed="false">Separation</button><button type="button" data-filter="creation" aria-pressed="false">Creation</button><button type="button" data-filter="utilities" aria-pressed="false">Utilities</button></div></div>
+<label class="tool-search">Find a tool <input id="tool-search" type="search" placeholder="Search tools…" autocomplete="off"><span id="tool-count" role="status" aria-live="polite">11 tools</span></label>
+<nav class="tool-nav" aria-label="Toolkit modules"><button class="tool-card" data-category="analysis" data-search="Signal &amp; Spectrum Waveform, phase and frequency checks" id="nav-signal" data-title="Signal &amp; Spectrum" aria-pressed="true" aria-controls="tool-signal"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h3l2-6 4 12 3-15 3 14 2-5h3"/></svg></span><span class="card-copy"><span class="tool-name">Signal &amp; Spectrum</span><span class="tool-desc">Waveform, phase and frequency checks</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M0.0 33.0v2.0" stroke="#70e5e7"/><path d="M3.1 10.1v47.8" stroke="#70e5e7"/><path d="M6.2 21.2v25.6" stroke="#70e5e7"/><path d="M9.3 22.9v22.1" stroke="#70e5e7"/><path d="M12.4 23.7v20.6" stroke="#70e5e7"/><path d="M15.5 32.8v2.5" stroke="#70e5e7"/><path d="M18.6 28.9v10.2" stroke="#70e5e7"/><path d="M21.7 27.5v13.1" stroke="#70e5e7"/><path d="M24.8 21.4v25.2" stroke="#70e5e7"/><path d="M27.9 13.6v40.8" stroke="#70e5e7"/><path d="M31.0 29.4v9.2" stroke="#70e5e7"/><path d="M34.1 8.3v51.4" stroke="#70e5e7"/><path d="M37.2 22.8v22.5" stroke="#70e5e7"/><path d="M40.3 18.2v31.6" stroke="#70e5e7"/><path d="M43.4 19.9v28.3" stroke="#70e5e7"/><path d="M46.5 31.0v5.9" stroke="#70e5e7"/><path d="M49.6 31.2v5.6" stroke="#70e5e7"/><path d="M52.7 31.0v5.9" stroke="#70e5e7"/><path d="M55.8 23.5v21.0" stroke="#70e5e7"/><path d="M58.9 18.2v31.6" stroke="#70e5e7"/><path d="M62.0 26.5v15.0" stroke="#70e5e7"/><path d="M65.1 8.5v51.1" stroke="#70e5e7"/><path d="M68.2 25.7v16.7" stroke="#70e5e7"/><path d="M71.3 13.9v40.3" stroke="#70e5e7"/><path d="M74.4 17.8v32.5" stroke="#70e5e7"/><path d="M77.5 27.8v12.4" stroke="#70e5e7"/><path d="M80.6 25.3v17.4" stroke="#70e5e7"/><path d="M83.7 32.9v2.3" stroke="#70e5e7"/><path d="M86.8 27.3v13.4" stroke="#70e5e7"/><path d="M89.9 23.3v21.3" stroke="#70e5e7"/><path d="M93.0 24.9v18.2" stroke="#70e5e7"/><path d="M96.1 10.6v46.8" stroke="#70e5e7"/></svg></button>
+<button class="tool-card" data-category="analysis" data-search="Loudness &amp; Metering LUFS and estimated intersample peak" id="nav-loudness" data-title="Loudness &amp; Metering" aria-pressed="false" aria-controls="tool-loudness"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19V11M10 19V5M15 19v-9M20 19V3"/></svg></span><span class="card-copy"><span class="tool-name">Loudness &amp; Metering</span><span class="tool-desc">LUFS and estimated intersample peak</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="56.0" width="3.5" height="8.0" rx="1" fill="#70e5e7"/><rect x="5.6" y="7.2" width="3.5" height="56.8" rx="1" fill="#70e5e7"/><rect x="11.2" y="45.4" width="3.5" height="18.6" rx="1" fill="#70e5e7"/><rect x="16.799999999999997" y="29.6" width="3.5" height="34.4" rx="1" fill="#70e5e7"/><rect x="22.4" y="49.6" width="3.5" height="14.4" rx="1" fill="#70e5e7"/><rect x="28" y="52.7" width="3.5" height="11.3" rx="1" fill="#70e5e7"/><rect x="33.599999999999994" y="41.4" width="3.5" height="22.6" rx="1" fill="#70e5e7"/><rect x="39.199999999999996" y="34.7" width="3.5" height="29.3" rx="1" fill="#70e5e7"/><rect x="44.8" y="16.5" width="3.5" height="47.5" rx="1" fill="#70e5e7"/><rect x="50.4" y="36.3" width="3.5" height="27.7" rx="1" fill="#70e5e7"/><rect x="56" y="6.4" width="3.5" height="57.6" rx="1" fill="#70e5e7"/><rect x="61.599999999999994" y="50.0" width="3.5" height="14.0" rx="1" fill="#70e5e7"/><rect x="67.19999999999999" y="20.5" width="3.5" height="43.5" rx="1" fill="#70e5e7"/><rect x="72.8" y="53.2" width="3.5" height="10.8" rx="1" fill="#70e5e7"/><rect x="78.39999999999999" y="51.4" width="3.5" height="12.6" rx="1" fill="#70e5e7"/><rect x="84" y="51.3" width="3.5" height="12.7" rx="1" fill="#70e5e7"/><rect x="89.6" y="31.8" width="3.5" height="32.2" rx="1" fill="#70e5e7"/></svg></button>
+<button class="tool-card" data-category="restoration" data-search="Audio Cleanup Reduce noise and centered content" id="nav-restore" data-title="Audio Cleanup" aria-pressed="false" aria-controls="tool-restore"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg></span><span class="card-copy"><span class="tool-name">Audio Cleanup</span><span class="tool-desc">Reduce noise and centered content</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M0.0 33.0v2.0" stroke="#70e5e7"/><path d="M3.1 10.1v47.8" stroke="#70e5e7"/><path d="M6.2 21.2v25.6" stroke="#70e5e7"/><path d="M9.3 22.9v22.1" stroke="#70e5e7"/><path d="M12.4 23.7v20.6" stroke="#70e5e7"/><path d="M15.5 32.8v2.5" stroke="#70e5e7"/><path d="M18.6 28.9v10.2" stroke="#70e5e7"/><path d="M21.7 27.5v13.1" stroke="#70e5e7"/><path d="M24.8 21.4v25.2" stroke="#70e5e7"/><path d="M27.9 13.6v40.8" stroke="#70e5e7"/><path d="M31.0 29.4v9.2" stroke="#70e5e7"/><path d="M34.1 8.3v51.4" stroke="#70e5e7"/><path d="M37.2 22.8v22.5" stroke="#70e5e7"/><path d="M40.3 18.2v31.6" stroke="#70e5e7"/><path d="M43.4 19.9v28.3" stroke="#70e5e7"/><path d="M46.5 31.0v5.9" stroke="#70e5e7"/><path d="M49.6 31.2v5.6" stroke="#70e5e7"/><path d="M52.7 31.0v5.9" stroke="#70e5e7"/><path d="M55.8 23.5v21.0" stroke="#70e5e7"/><path d="M58.9 18.2v31.6" stroke="#70e5e7"/><path d="M62.0 26.5v15.0" stroke="#70e5e7"/><path d="M65.1 8.5v51.1" stroke="#70e5e7"/><path d="M68.2 25.7v16.7" stroke="#70e5e7"/><path d="M71.3 13.9v40.3" stroke="#70e5e7"/><path d="M74.4 17.8v32.5" stroke="#70e5e7"/><path d="M77.5 27.8v12.4" stroke="#70e5e7"/><path d="M80.6 25.3v17.4" stroke="#70e5e7"/><path d="M83.7 32.9v2.3" stroke="#70e5e7"/><path d="M86.8 27.3v13.4" stroke="#70e5e7"/><path d="M89.9 23.3v21.3" stroke="#70e5e7"/><path d="M93.0 24.9v18.2" stroke="#70e5e7"/><path d="M96.1 10.6v46.8" stroke="#70e5e7"/></svg></button>
+<a class="tool-card" data-category="separation" data-search="AI Stem Separator Extract vocals, drums, bass and more" href="stem-separator.html"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span><span class="card-copy"><span class="tool-name">AI Stem Separator</span><span class="tool-desc">Extract vocals, drums, bass and more</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M0.0 12.0v2.0" stroke="#70e5e7"/><path d="M3.1 4.7v16.7" stroke="#70e5e7"/><path d="M6.2 8.2v9.5" stroke="#70e5e7"/><path d="M9.3 8.8v8.4" stroke="#70e5e7"/><path d="M12.4 9.0v7.9" stroke="#70e5e7"/><path d="M15.5 11.9v2.1" stroke="#70e5e7"/><path d="M18.6 10.7v4.6" stroke="#70e5e7"/><path d="M21.7 10.2v5.5" stroke="#70e5e7"/><path d="M24.8 8.3v9.4" stroke="#70e5e7"/><path d="M27.9 5.8v14.4" stroke="#70e5e7"/><path d="M31.0 10.8v4.3" stroke="#70e5e7"/><path d="M34.1 4.1v17.8" stroke="#70e5e7"/><path d="M37.2 8.7v8.5" stroke="#70e5e7"/><path d="M40.3 7.3v11.5" stroke="#70e5e7"/><path d="M43.4 7.8v10.4" stroke="#70e5e7"/><path d="M46.5 11.4v3.3" stroke="#70e5e7"/><path d="M49.6 11.4v3.2" stroke="#70e5e7"/><path d="M52.7 11.4v3.3" stroke="#70e5e7"/><path d="M55.8 9.0v8.1" stroke="#70e5e7"/><path d="M58.9 7.3v11.5" stroke="#70e5e7"/><path d="M62.0 9.9v6.2" stroke="#70e5e7"/><path d="M65.1 4.1v17.7" stroke="#70e5e7"/><path d="M68.2 9.7v6.7" stroke="#70e5e7"/><path d="M71.3 5.9v14.2" stroke="#70e5e7"/><path d="M74.4 7.1v11.8" stroke="#70e5e7"/><path d="M77.5 10.3v5.3" stroke="#70e5e7"/><path d="M80.6 9.5v6.9" stroke="#70e5e7"/><path d="M83.7 12.0v2.1" stroke="#70e5e7"/><path d="M86.8 10.2v5.6" stroke="#70e5e7"/><path d="M89.9 8.9v8.2" stroke="#70e5e7"/><path d="M93.0 9.4v7.2" stroke="#70e5e7"/><path d="M96.1 4.8v16.3" stroke="#70e5e7"/><path d="M0.0 27.3v15.5" stroke="#a88be6"/><path d="M3.1 31.9v6.1" stroke="#a88be6"/><path d="M6.2 27.3v15.4" stroke="#a88be6"/><path d="M9.3 32.3v5.3" stroke="#a88be6"/><path d="M12.4 31.4v7.2" stroke="#a88be6"/><path d="M15.5 33.2v3.5" stroke="#a88be6"/><path d="M18.6 33.5v2.9" stroke="#a88be6"/><path d="M21.7 30.5v9.1" stroke="#a88be6"/><path d="M24.8 32.6v4.7" stroke="#a88be6"/><path d="M27.9 28.1v13.7" stroke="#a88be6"/><path d="M31.0 28.2v13.7" stroke="#a88be6"/><path d="M34.1 30.7v8.5" stroke="#a88be6"/><path d="M37.2 26.5v17.0" stroke="#a88be6"/><path d="M40.3 32.9v4.3" stroke="#a88be6"/><path d="M43.4 29.7v10.6" stroke="#a88be6"/><path d="M46.5 32.0v6.0" stroke="#a88be6"/><path d="M49.6 33.7v2.6" stroke="#a88be6"/><path d="M52.7 32.3v5.4" stroke="#a88be6"/><path d="M55.8 33.6v2.8" stroke="#a88be6"/><path d="M58.9 28.7v12.5" stroke="#a88be6"/><path d="M62.0 29.4v11.1" stroke="#a88be6"/><path d="M65.1 29.8v10.5" stroke="#a88be6"/><path d="M68.2 26.3v17.3" stroke="#a88be6"/><path d="M71.3 33.8v2.4" stroke="#a88be6"/><path d="M74.4 28.1v13.8" stroke="#a88be6"/><path d="M77.5 31.3v7.3" stroke="#a88be6"/><path d="M80.6 32.5v5.0" stroke="#a88be6"/><path d="M83.7 33.8v2.4" stroke="#a88be6"/><path d="M86.8 33.9v2.2" stroke="#a88be6"/><path d="M89.9 29.9v10.2" stroke="#a88be6"/><path d="M93.0 30.9v8.3" stroke="#a88be6"/><path d="M96.1 29.2v11.6" stroke="#a88be6"/><path d="M0.0 48.7v16.5" stroke="#ee9d68"/><path d="M3.1 50.9v12.2" stroke="#ee9d68"/><path d="M6.2 52.5v8.9" stroke="#ee9d68"/><path d="M9.3 51.0v12.0" stroke="#ee9d68"/><path d="M12.4 55.8v2.4" stroke="#ee9d68"/><path d="M15.5 55.1v3.8" stroke="#ee9d68"/><path d="M18.6 55.2v3.6" stroke="#ee9d68"/><path d="M21.7 53.9v6.1" stroke="#ee9d68"/><path d="M24.8 50.8v12.3" stroke="#ee9d68"/><path d="M27.9 55.9v2.3" stroke="#ee9d68"/><path d="M31.0 48.5v16.9" stroke="#ee9d68"/><path d="M34.1 51.6v10.7" stroke="#ee9d68"/><path d="M37.2 51.2v11.6" stroke="#ee9d68"/><path d="M40.3 50.0v14.0" stroke="#ee9d68"/><path d="M43.4 55.5v2.9" stroke="#ee9d68"/><path d="M46.5 53.2v7.6" stroke="#ee9d68"/><path d="M49.6 55.7v2.6" stroke="#ee9d68"/><path d="M52.7 54.8v4.4" stroke="#ee9d68"/><path d="M55.8 52.5v8.9" stroke="#ee9d68"/><path d="M58.9 55.0v3.9" stroke="#ee9d68"/><path d="M62.0 49.0v16.0" stroke="#ee9d68"/><path d="M65.1 52.7v8.5" stroke="#ee9d68"/><path d="M68.2 50.1v13.9" stroke="#ee9d68"/><path d="M71.3 49.7v14.7" stroke="#ee9d68"/><path d="M74.4 54.5v5.0" stroke="#ee9d68"/><path d="M77.5 51.5v11.1" stroke="#ee9d68"/><path d="M80.6 55.1v3.7" stroke="#ee9d68"/><path d="M83.7 55.8v2.3" stroke="#ee9d68"/><path d="M86.8 54.3v5.4" stroke="#ee9d68"/><path d="M89.9 54.7v4.6" stroke="#ee9d68"/><path d="M93.0 50.0v14.0" stroke="#ee9d68"/><path d="M96.1 54.0v6.0" stroke="#ee9d68"/></svg><span class="card-external" aria-hidden="true">↗</span></a>
+<a class="tool-card" data-category="restoration" data-search="Advanced Restoration Repair chains and speech cleanup" href="restoration-studio.html"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h16M4 19h16M8 3v4m8 3v4m-5 3v4"/></svg></span><span class="card-copy"><span class="tool-name">Advanced Restoration</span><span class="tool-desc">Repair chains and speech cleanup</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="56.0" width="3.5" height="8.0" rx="1" fill="#70e5e7"/><rect x="5.6" y="7.2" width="3.5" height="56.8" rx="1" fill="#a88be6"/><rect x="11.2" y="45.4" width="3.5" height="18.6" rx="1" fill="#ee9d68"/><rect x="16.799999999999997" y="29.6" width="3.5" height="34.4" rx="1" fill="#70e5e7"/><rect x="22.4" y="49.6" width="3.5" height="14.4" rx="1" fill="#a88be6"/><rect x="28" y="52.7" width="3.5" height="11.3" rx="1" fill="#ee9d68"/><rect x="33.599999999999994" y="41.4" width="3.5" height="22.6" rx="1" fill="#70e5e7"/><rect x="39.199999999999996" y="34.7" width="3.5" height="29.3" rx="1" fill="#a88be6"/><rect x="44.8" y="16.5" width="3.5" height="47.5" rx="1" fill="#ee9d68"/><rect x="50.4" y="36.3" width="3.5" height="27.7" rx="1" fill="#70e5e7"/><rect x="56" y="6.4" width="3.5" height="57.6" rx="1" fill="#a88be6"/><rect x="61.599999999999994" y="50.0" width="3.5" height="14.0" rx="1" fill="#ee9d68"/><rect x="67.19999999999999" y="20.5" width="3.5" height="43.5" rx="1" fill="#70e5e7"/><rect x="72.8" y="53.2" width="3.5" height="10.8" rx="1" fill="#a88be6"/><rect x="78.39999999999999" y="51.4" width="3.5" height="12.6" rx="1" fill="#ee9d68"/><rect x="84" y="51.3" width="3.5" height="12.7" rx="1" fill="#70e5e7"/><rect x="89.6" y="31.8" width="3.5" height="32.2" rx="1" fill="#a88be6"/></svg><span class="card-external" aria-hidden="true">↗</span></a>
+<button class="tool-card" data-category="utilities" data-search="Batch Converter WAV to WAV or AIFF, batch exports" id="nav-batch" data-title="Batch Converter" aria-pressed="false" aria-controls="tool-batch"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 7h15l-3-3m3 3-3 3M21 17H6l3-3m-3 3 3 3"/></svg></span><span class="card-copy"><span class="tool-name">Batch Converter</span><span class="tool-desc">WAV to WAV or AIFF, batch exports</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M22 19h22l6 7h34v29H22zM14 11h22l6 7h34" fill="#203c46" stroke="#6bc6cb" stroke-width="1.6"/></svg></button>
+<button class="tool-card" data-category="creation" data-search="MIDI Forge Generate drum grooves for your DAW" id="nav-midi" data-title="MIDI Forge" aria-pressed="false" aria-controls="tool-midi"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V5l11-2v13M9 7l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="16" rx="3" ry="2"/></svg></span><span class="card-copy"><span class="tool-name">MIDI Forge</span><span class="tool-desc">Generate drum grooves for your DAW</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="8" width="8" height="4" rx="1" fill="#70e5e7"/><rect x="10" y="25" width="13" height="4" rx="1" fill="#70e5e7"/><rect x="20" y="42" width="18" height="4" rx="1" fill="#70e5e7"/><rect x="30" y="14" width="8" height="4" rx="1" fill="#70e5e7"/><rect x="40" y="31" width="13" height="4" rx="1" fill="#70e5e7"/><rect x="50" y="48" width="18" height="4" rx="1" fill="#70e5e7"/><rect x="60" y="20" width="8" height="4" rx="1" fill="#70e5e7"/><rect x="70" y="37" width="13" height="4" rx="1" fill="#70e5e7"/><rect x="80" y="9" width="18" height="4" rx="1" fill="#70e5e7"/></svg></button>
+<button class="tool-card" data-category="utilities" data-search="Session Doctor Check session folders and file lists" id="nav-session" data-title="Session Doctor" aria-pressed="false" aria-controls="tool-session"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h7l2 3h9v11H3zM9 14l2 2 4-4"/></svg></span><span class="card-copy"><span class="tool-name">Session Doctor</span><span class="tool-desc">Check session folders and file lists</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M22 19h22l6 7h34v29H22zM14 11h22l6 7h34" fill="#203c46" stroke="#6bc6cb" stroke-width="1.6"/></svg></button>
+<button class="tool-card" data-category="utilities" data-search="PluginBench Browser DSP timing and reports" id="nav-bench" data-title="PluginBench" aria-pressed="false" aria-controls="tool-bench"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19a10 10 0 1 1 16 0M12 13l5-5M12 5v2M5 12h2M17 12h2"/><circle cx="12" cy="13" r="1"/></svg></span><span class="card-copy"><span class="tool-name">PluginBench</span><span class="tool-desc">Browser DSP timing and reports</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="56.0" width="3.5" height="8.0" rx="1" fill="#70e5e7"/><rect x="5.6" y="7.2" width="3.5" height="56.8" rx="1" fill="#70e5e7"/><rect x="11.2" y="45.4" width="3.5" height="18.6" rx="1" fill="#70e5e7"/><rect x="16.799999999999997" y="29.6" width="3.5" height="34.4" rx="1" fill="#70e5e7"/><rect x="22.4" y="49.6" width="3.5" height="14.4" rx="1" fill="#70e5e7"/><rect x="28" y="52.7" width="3.5" height="11.3" rx="1" fill="#70e5e7"/><rect x="33.599999999999994" y="41.4" width="3.5" height="22.6" rx="1" fill="#70e5e7"/><rect x="39.199999999999996" y="34.7" width="3.5" height="29.3" rx="1" fill="#70e5e7"/><rect x="44.8" y="16.5" width="3.5" height="47.5" rx="1" fill="#70e5e7"/><rect x="50.4" y="36.3" width="3.5" height="27.7" rx="1" fill="#70e5e7"/><rect x="56" y="6.4" width="3.5" height="57.6" rx="1" fill="#70e5e7"/><rect x="61.599999999999994" y="50.0" width="3.5" height="14.0" rx="1" fill="#70e5e7"/><rect x="67.19999999999999" y="20.5" width="3.5" height="43.5" rx="1" fill="#70e5e7"/><rect x="72.8" y="53.2" width="3.5" height="10.8" rx="1" fill="#70e5e7"/><rect x="78.39999999999999" y="51.4" width="3.5" height="12.6" rx="1" fill="#70e5e7"/><rect x="84" y="51.3" width="3.5" height="12.7" rx="1" fill="#70e5e7"/><rect x="89.6" y="31.8" width="3.5" height="32.2" rx="1" fill="#70e5e7"/></svg></button>
+<button class="tool-card" data-category="analysis" data-search="IR Lab Trim and normalize impulse responses" id="nav-ir" data-title="IR Lab" aria-pressed="false" aria-controls="tool-ir"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18h18M5 18V4l3 10 3-7 3 9 3-3 4 5"/></svg></span><span class="card-copy"><span class="tool-name">IR Lab</span><span class="tool-desc">Trim and normalize impulse responses</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M0.0 33.0v2.0" stroke="#70e5e7"/><path d="M3.1 10.1v47.8" stroke="#70e5e7"/><path d="M6.2 21.2v25.6" stroke="#70e5e7"/><path d="M9.3 22.9v22.1" stroke="#70e5e7"/><path d="M12.4 23.7v20.6" stroke="#70e5e7"/><path d="M15.5 32.8v2.5" stroke="#70e5e7"/><path d="M18.6 28.9v10.2" stroke="#70e5e7"/><path d="M21.7 27.5v13.1" stroke="#70e5e7"/><path d="M24.8 21.4v25.2" stroke="#70e5e7"/><path d="M27.9 13.6v40.8" stroke="#70e5e7"/><path d="M31.0 29.4v9.2" stroke="#70e5e7"/><path d="M34.1 8.3v51.4" stroke="#70e5e7"/><path d="M37.2 22.8v22.5" stroke="#70e5e7"/><path d="M40.3 18.2v31.6" stroke="#70e5e7"/><path d="M43.4 19.9v28.3" stroke="#70e5e7"/><path d="M46.5 31.0v5.9" stroke="#70e5e7"/><path d="M49.6 31.2v5.6" stroke="#70e5e7"/><path d="M52.7 31.0v5.9" stroke="#70e5e7"/><path d="M55.8 23.5v21.0" stroke="#70e5e7"/><path d="M58.9 18.2v31.6" stroke="#70e5e7"/><path d="M62.0 26.5v15.0" stroke="#70e5e7"/><path d="M65.1 8.5v51.1" stroke="#70e5e7"/><path d="M68.2 25.7v16.7" stroke="#70e5e7"/><path d="M71.3 13.9v40.3" stroke="#70e5e7"/><path d="M74.4 17.8v32.5" stroke="#70e5e7"/><path d="M77.5 27.8v12.4" stroke="#70e5e7"/><path d="M80.6 25.3v17.4" stroke="#70e5e7"/><path d="M83.7 32.9v2.3" stroke="#70e5e7"/><path d="M86.8 27.3v13.4" stroke="#70e5e7"/><path d="M89.9 23.3v21.3" stroke="#70e5e7"/><path d="M93.0 24.9v18.2" stroke="#70e5e7"/><path d="M96.1 10.6v46.8" stroke="#70e5e7"/></svg></button>
+<a class="tool-card" data-category="restoration creation utilities" data-search="Audio Workstation Spectral editor, live mixer and import" href="workstation.html"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 10v10M12 15h6"/></svg></span><span class="card-copy"><span class="tool-name">Audio Workstation</span><span class="tool-desc">Spectral editor, live mixer and import</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="56.0" width="3.5" height="8.0" rx="1" fill="#70e5e7"/><rect x="5.6" y="7.2" width="3.5" height="56.8" rx="1" fill="#a88be6"/><rect x="11.2" y="45.4" width="3.5" height="18.6" rx="1" fill="#ee9d68"/><rect x="16.799999999999997" y="29.6" width="3.5" height="34.4" rx="1" fill="#70e5e7"/><rect x="22.4" y="49.6" width="3.5" height="14.4" rx="1" fill="#a88be6"/><rect x="28" y="52.7" width="3.5" height="11.3" rx="1" fill="#ee9d68"/><rect x="33.599999999999994" y="41.4" width="3.5" height="22.6" rx="1" fill="#70e5e7"/><rect x="39.199999999999996" y="34.7" width="3.5" height="29.3" rx="1" fill="#a88be6"/><rect x="44.8" y="16.5" width="3.5" height="47.5" rx="1" fill="#ee9d68"/><rect x="50.4" y="36.3" width="3.5" height="27.7" rx="1" fill="#70e5e7"/><rect x="56" y="6.4" width="3.5" height="57.6" rx="1" fill="#a88be6"/><rect x="61.599999999999994" y="50.0" width="3.5" height="14.0" rx="1" fill="#ee9d68"/><rect x="67.19999999999999" y="20.5" width="3.5" height="43.5" rx="1" fill="#70e5e7"/><rect x="72.8" y="53.2" width="3.5" height="10.8" rx="1" fill="#a88be6"/><rect x="78.39999999999999" y="51.4" width="3.5" height="12.6" rx="1" fill="#ee9d68"/><rect x="84" y="51.3" width="3.5" height="12.7" rx="1" fill="#70e5e7"/><rect x="89.6" y="31.8" width="3.5" height="32.2" rx="1" fill="#a88be6"/></svg><span class="card-external" aria-hidden="true">↗</span></a></nav>
+<div class="workspace-bar" id="workspace" tabindex="-1"><div><p class="eyebrow">Active workspace</p><h2 id="workspace-title" tabindex="-1">Signal &amp; Spectrum</h2></div><a href="#tools">All tools ↑</a></div>
+<section id="tool-signal"><div id="drop" class="drop"><div><strong>Inspect a WAV recording</strong><small>Mono / stereo · PCM 8–32 bit or float32 · up to 128 MiB</small></div><label class="pick">Choose WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label></div><button id="demo" class="secondary">Try synthetic demo</button><div id="status" role="status" aria-live="polite" class="status">Choose a WAV file or drag one here to begin.</div>
+<section id="result" hidden><div class="panel"><div class="panel-head"><h2>01 / Signal overview</h2><button class="secondary" id="export">Export JSON report</button></div><div class="meta" id="meta"></div><canvas id="wave" role="img" aria-label="Waveform envelope for each channel"></canvas><div class="foot">Waveform envelope · channel peaks per display bucket · not a sample-accurate timeline</div></div>
+<div class="metrics"><div class="metric"><div class="k">Sample peak</div><div class="v" id="peak"></div><div class="sub">dBFS · loudest channel</div></div><div class="metric"><div class="k">Full-scale samples</div><div class="v" id="rail"></div><div class="sub">at or beyond format rail</div></div><div class="metric"><div class="k">Stereo correlation</div><div class="v" id="corr"></div><div class="sub">−1 opposed / +1 aligned</div></div><div class="metric"><div class="k">Mono fold-down</div><div class="v" id="mono"></div><div class="sub">dB vs mean stereo power</div></div></div>
+<div class="panel"><div class="panel-head"><h2>02 / Spectrum analyzer</h2><div class="actions"><label for="spec-channel" class="small-label">View</label><select id="spec-channel" aria-label="Spectrum channel"></select><button id="spectrum-csv" class="secondary">Export spectrum CSV</button></div></div><p class="foot" id="spec-info" role="status"></p><canvas id="spectrum" role="img" aria-label="Log-frequency magnitude spectrum in dBFS" class="spectrum"></canvas><div id="band-table" class="scroll"><table><thead><tr><th>Frequency band</th><th>Range (Hz)</th><th>Relative energy</th></tr></thead><tbody id="band-rows"></tbody></table></div><div class="foot">Sampled, DC-removed Hann windows; channel mean power is not mono summing. Magnitude is per-bin amplitude dBFS (not calibrated SPL or PSD). Relative band energy excludes DC. Peak bin is not a pitch detector.</div></div>
+<div class="panel"><h2>03 / Recording &amp; DI diagnostics</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Headroom (dB)</th><th>Crest (dB)</th><th>Quiet P10 (dBFS)</th><th>Loud P90 (dBFS)</th><th>Spread (dB)</th><th>Checks</th></tr></thead><tbody id="di-rows"></tbody></table></div><p class="foot" id="di-info"></p><div class="foot">P10/P90 are nearest-rank percentiles of complete, equal-length RMS sections (normally 50 ms); not noise floor, SNR, or measured dynamic range. Headroom is relative to 0 dBFS sample peak. Checks are heuristics, not guitar tone ratings or clipping proof.</div></div>
+<div class="panel"><h2>04 / Channel measurements</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Peak dBFS</th><th>RMS dBFS</th><th>DC offset</th><th>Full-scale samples</th><th>Near full scale*</th></tr></thead><tbody id="rows"></tbody></table></div><div class="foot">*Samples at or above −0.01 dBFS. Rail hits can indicate clipping, but are not proof of audible clipping. RMS uses full-scale amplitude as reference; a full-scale sine measures approximately −3.01 dBFS. Sample measurements only; see the separate Loudness module for experimental K-weighted and interpolated-peak analysis.</div></div></section>
+</section>
+<section id="tool-loudness" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Loudness &amp; interpolated peak</h2><span class="tag">MEASUREMENT PREVIEW</span></div>
+<p>Integrated loudness, maximum momentary and short-term loudness, and an estimated intersample peak.</p>
+<div class="tool-fields"><label class="toolfile">WAV recording<input id="loud-file" type="file" accept=".wav,audio/wav"></label><label class="check"><input id="loud-peak" type="checkbox" checked> Estimate 4× interpolated peak</label></div>
+<div class="actions"><button id="loud-run">Analyze recording</button><button id="loud-save" class="secondary" disabled>Export JSON</button></div>
+<pre id="loud-result" class="tool-output" role="status" aria-live="polite">Choose a WAV file.</pre>
+<p class="foot">48 kHz mono/stereo loudness only; minimum 400 ms. Short-term maximum requires 3 seconds. Interpolated peak is available for up to 4 million channel samples at supported WAV rates. The 4× windowed-sinc estimate is not a certified true-peak meter. No ITU/EBU conformance tests have been run.</p></section>
+<section id="tool-ir" class="panel toolkit" hidden>
+<div class="panel-head"><h2>IR Lab</h2><span class="tag">NONDESTRUCTIVE</span></div><p>Inspect an impulse response, preserve or trim its leading delay, remove quiet trailing samples, normalize and export a new WAV.</p>
+<div class="tool-fields"><label class="toolfile">Impulse response WAV<input id="ir-file" type="file" accept=".wav,audio/wav"></label><label>Trim threshold (dB relative to peak)<input id="ir-threshold" type="number" min="-120" max="0" step="1" value="-60"></label><label class="check"><input id="ir-leading" type="checkbox"> Trim leading samples</label><label class="check"><input id="ir-trailing" type="checkbox" checked> Trim trailing samples</label><label class="check"><input id="ir-normalize" type="checkbox" checked> Apply peak normalization</label><label>Target peak (dBFS)<input id="ir-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
+<div class="actions"><button id="ir-run">Inspect &amp; prepare</button><button id="ir-wav" class="secondary" disabled>Save processed WAV</button><button id="ir-csv" class="secondary" disabled>Export response CSV</button></div>
+<pre id="ir-result" class="tool-output" role="status" aria-live="polite">Choose an impulse response.</pre><canvas id="ir-response" class="spectrum" role="img" aria-label="Impulse response magnitude in decibels" hidden></canvas>
+<p class="foot">Maximum 131,072 frames. Output is 24-bit PCM WAV at the original sample rate. The FFT is the magnitude of the prepared IR (before PCM quantization), not a room correction or cabinet capture process. Threshold trimming can remove quiet tails; check the result before use.</p></section>
+<section id="tool-batch" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Batch Audio Converter</h2><span class="tag">LOCAL EXPORT</span></div><p>Convert selected WAV recordings into new files, with optional peak normalization and channel conversion.</p>
+<div class="tool-fields"><label class="toolfile">WAV files (up to 32)<input id="batch-files" type="file" accept=".wav,audio/wav" multiple></label><label>Output format<select id="batch-format"><option value="wav24">WAV · PCM 24-bit</option><option value="wav16">WAV · PCM 16-bit</option><option value="wav32f">WAV · Float 32-bit</option><option value="aiff24">AIFF · PCM 24-bit</option><option value="aiff16">AIFF · PCM 16-bit</option></select></label><label>Channels<select id="batch-channels"><option value="keep">Keep source</option><option value="mono">Mono (average stereo)</option><option value="stereo">Stereo (duplicate mono)</option></select></label><label class="check"><input id="batch-normalize" type="checkbox"> Peak normalize each file</label><label>Target peak (dBFS)<input id="batch-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
+<div class="actions"><button id="batch-run">Convert files</button><button id="batch-save" class="secondary" disabled>Download ZIP</button><button id="batch-report" class="secondary" disabled>Export report</button></div><pre id="batch-result" class="tool-output" role="status" aria-live="polite">Choose one or more WAV files.</pre>
+<p class="foot">Input: standard mono/stereo RIFF WAV only. Original sample rate retained; no resampling, FLAC/MP3 encoding, dither, metadata retention or destructive edits. Batch input total up to 128 MiB; uncompressed ZIP output up to 64 MiB. Integer output saturates out-of-range samples; float output retains them.</p></section>
+<section id="tool-midi" class="panel toolkit" hidden>
+<div class="panel-head"><h2>MIDI Forge</h2><span class="tag">SEEDED GENERATOR</span></div><p>Create original kick, snare and hi-hat patterns to import into your DAW or drum instrument.</p>
+<div class="tool-fields"><label>Tempo (quarter-note BPM)<input id="midi-bpm" type="number" min="40" max="240" value="140"></label><label>Bars<input id="midi-bars" type="number" min="1" max="32" value="4"></label><label>Meter<select id="midi-meter"><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="6/8">6/8</option></select></label><label>Style<select id="midi-style"><option value="djent">Syncopated / djent</option><option value="thall">Half-time / thall</option><option value="groove">Groove metal</option><option value="straight">Straight</option></select></label><label>Seed<input id="midi-seed" type="number" min="0" max="4294967295" value="1"></label><label>Humanize (0–20 ticks)<input id="midi-human" type="number" min="0" max="20" value="8"></label></div>
+<button id="midi-run">Generate &amp; download MIDI</button><pre id="midi-result" class="tool-output" role="status" aria-live="polite">Set your groove parameters.</pre>
+<p class="foot">Standard MIDI File type 0, 480 PPQ, channel 10 (GM kick 36, snare 38, closed hi-hat 42). Seeded timing and velocity variation; fixed pattern templates, not AI or a full drum composer. Map the notes for your drum library as needed.</p></section>
+<section id="tool-session" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Session Doctor</h2><span class="tag">READ ONLY</span></div><p>Inventory a selected session directory and compare it against an optional expected-file manifest. Detect missing paths, case mismatches, repeated basenames and empty files.</p>
+<div class="tool-fields"><label class="toolfile">Select session folder<input id="session-files" type="file" webkitdirectory multiple></label><label class="full">Expected relative paths (one per line, optional)<textarea id="session-manifest" rows="5" maxlength="2000000" placeholder="Audio/Guitar DI.wav&#10;Audio/Kick.wav"></textarea></label></div>
+<div class="actions"><button id="session-run">Check inventory</button><button id="session-save" class="secondary" disabled>Export JSON inventory</button></div><pre id="session-result" class="tool-output" role="status" aria-live="polite">Select a session folder in a supported browser.</pre>
+<p class="foot">No audio contents are read; no files are moved, modified, deleted or relinked. This compares user-supplied relative paths, not proprietary DAW session references. Same basename does not imply duplicate content. Limit 20,000 files; folder selection depends on browser support. Review filenames and inventory before sharing.</p></section>
+<section id="tool-restore" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Restoration Studio</h2><span class="tag">LOCAL DSP PREVIEW</span></div><p>Reduce centered vocals or stationary background noise, extract stereo components, audition the result and export new WAV files. Original recordings remain unchanged.</p>
+<div class="tool-fields"><label class="toolfile">Source WAV<input id="restore-file" type="file" accept=".wav,audio/wav"></label><label>Process<select id="restore-mode"><option value="reduce-center">Vocal reduction (stereo center)</option><option value="center-only">Isolate center content (stereo)</option><option value="mid-side">Split mid and side (stereo)</option><option value="denoise">Background noise reduction (spectral)</option><option value="dehum">De-hum / mains harmonics</option><option value="declick">De-click / isolated spikes</option><option value="decrackle">De-crackle / light crackle</option><option value="declip">De-clip / short plateau repair</option><option value="deess">De-ess / high-frequency control</option><option value="dialogue">Dialogue clarity EQ / dynamics</option><option value="tail">Quiet-tail attenuation (not dereverb)</option><option value="spectral-region">Manual spectral-region attenuation</option></select></label><label>Processing strength (%)<input id="restore-amount" type="number" min="0" max="100" value="100"></label><label>Maximum noise reduction (dB)<input id="restore-max" type="number" min="0" max="40" value="18"></label><label>Noise-only start (seconds)<input id="restore-start" type="number" min="0" step=".01" value="0"></label><label>Noise-only end (seconds)<input id="restore-end" type="number" min="0" step=".01" value=".5"></label></div>
+<div class="tool-fields" id="restore-advanced">
+<label id="restore-hum-row" hidden>Mains frequency<select id="restore-hum"><option value="60">60 Hz</option><option value="50">50 Hz</option></select></label><label id="restore-harm-row" hidden>Harmonics<input id="restore-harm" type="number" min="1" max="12" value="5"></label><label id="restore-q-row" hidden>Notch Q<input id="restore-q" type="number" min="5" max="100" value="35"></label>
+<label id="restore-sens-row" hidden>Click sensitivity<input id="restore-sens" type="number" min="1" max="8" value="3"></label><label id="restore-clip-row" hidden>Clip threshold (linear)<input id="restore-clip" type="number" min=".1" max="1" step=".01" value=".98"></label><label id="restore-clipmax-row" hidden>Max plateau (samples)<input id="restore-clipmax" type="number" min="2" max="256" value="32"></label>
+<label id="restore-ess-row" hidden>Sibilance threshold (dBFS)<input id="restore-ess" type="number" min="-60" max="0" value="-24"></label><label id="restore-essmax-row" hidden>Max de-ess (dB)<input id="restore-essmax" type="number" min="0" max="24" value="8"></label>
+<label id="restore-t0-row" hidden>Region start (s)<input id="restore-t0" type="number" min="0" step=".01" value="0"></label><label id="restore-t1-row" hidden>Region end (s)<input id="restore-t1" type="number" min="0" step=".01" value="1"></label><label id="restore-f0-row" hidden>Frequency low (Hz)<input id="restore-f0" type="number" min="0" value="500"></label><label id="restore-f1-row" hidden>Frequency high (Hz)<input id="restore-f1" type="number" min="0" value="4000"></label><label id="restore-band-row" hidden>Region attenuation (dB)<input id="restore-band" type="number" min="0" max="60" value="18"></label>
+</div><div id="restore-spectrogram-panel" hidden><div class="actions"><button id="restore-spec" class="secondary">Analyze spectrogram</button></div><canvas id="restore-spectrogram" role="img" aria-label="Sampled linear-frequency spectrogram; drag to select time and frequency" style="height:260px;touch-action:none"></canvas><p class="foot" id="restore-spec-info">Analyze the source, then drag a rectangle or enter exact coordinates. Top = high frequency, bottom = DC.</p></div>
+<div class="actions"><button id="restore-run">Process WAV</button><button id="restore-cancel" class="secondary" disabled>Cancel</button><button id="restore-zip" class="secondary" disabled>Export outputs ZIP</button><button id="restore-clear" class="secondary">Clear results</button></div><pre id="restore-result" class="tool-output" role="status" aria-live="polite">Choose a WAV and processing mode.</pre>
+<div id="restore-outputs" class="restore-outputs"></div>
+<p class="foot">Center reduction can remove centered instruments as well as voices; mono and off-center vocals are not isolated by stereo math. Noise reduction uses a user-selected noise-only reference, not AI dialogue isolation. Output: original sample rate, float32 WAV (some browsers may not audition this format). Limit 15 million channel samples (about 2m50s stereo at 44.1 kHz). Repair tools are heuristic; compare original, processed and removed-residual tracks. ZIP export is limited to 64 MiB. Results may contain overs; check playback level before use.</p>
+<div class="panel" style="margin-top:18px"><h2>Advanced Restoration / v0.6</h2><p>Stack and reorder repair modules, scan for possible issues, save presets, run batch jobs, mix aligned stems or try neural speech denoising.</p><a class="tool-link" href="restoration-studio.html" target="_blank" rel="noopener noreferrer">Open Advanced Restoration Workbench</a></div><div class="panel" style="margin-top:18px"><h2>AI Stem Separation / Experimental</h2><p>For actual vocals, drums, bass and other instrument stems, use the separate HTDemucs browser engine. Separate AI page supports verified model downloads or local files, background processing and full-song exports (device memory limits apply). The AI page is not yet validated against real model output.</p><a class="tool-link" href="stem-separator.html" target="_blank" rel="noopener noreferrer">Open AI Stem Separator</a></div></section>
+<section id="tool-bench" class="panel toolkit" hidden>
+<div class="panel-head"><h2>PluginBench / Browser DSP</h2><span class="tag">BROWSER PREVIEW</span></div><p>Measure the time to process synthetic audio blocks on this device. No Python, plug-in installation, microphone access or uploads required.</p>
+<div class="tool-fields"><label>DSP workload<select id="bench-workload"><option value="biquad">Biquad low-pass filter</option><option value="gain">Gain multiplication</option><option value="fft">Forward FFT</option></select></label><label>Sample rate<select id="bench-rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="88200">88.2 kHz</option><option value="96000">96 kHz</option><option value="192000">192 kHz</option></select></label><label>Block size<select id="bench-block"><option>32</option><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option></select></label><label>Channels<select id="bench-channels"><option value="1">Mono</option><option value="2" selected>Stereo</option></select></label><label>Measured calls<input id="bench-calls" type="number" min="1" max="1000" value="300"></label><label>Warm-up calls<input id="bench-warmup" type="number" min="0" max="100" value="30"></label></div>
+<div class="actions"><button id="bench-run">Run browser benchmark</button><button id="bench-save" class="secondary" disabled>Export JSON</button></div><pre id="bench-result" class="tool-output" role="status" aria-live="polite">Choose a workload and run the benchmark.</pre>
+<p class="foot">Reports mean, median, P95/P99 and maximum wall-clock processing time, against a nominal block-duration budget. Zero-duration calls can indicate timer granularity. These are main-thread synthetic JS measurements, not DAW CPU load, real-time audio callback performance, native plug-in benchmarks or latency. Browser JIT, timer precision and device load influence results.</p>
+<h2>Import a native PluginBench report (optional)</h2><p>Inspect a JSON report generated by the separate native CLI. The report is parsed locally as data, never executed. A browser cannot directly load VST3 or AU binaries.</p>
+<div class="tool-fields"><label class="toolfile">Native benchmark JSON<input id="bench-import-file" type="file" accept=".json,application/json"></label></div><button id="bench-import">Read report</button><pre id="bench-import-result" class="tool-output" role="status" aria-live="polite">No native report selected.</pre><p class="foot">Imported measurements are not independently verified and are not directly comparable with browser synthetic workload timings. Native CLI documentation remains in the repository for users who need it.</p>
+</section>
+<div class="foot">HTML-first workbench. All browser tools run locally; no audio uploads or telemetry. Native VST3/AU measurement is an optional separate tool. Standard RIFF/WAVE only; Extensible PCM/float with full-width valid bits supported; RF64 not supported.</div></main>
+<script id="restore-analyzer-source">
+/* Tone Legion AudioToolkit | original standalone prototype | no dependencies. */
+(function (root) {
+  'use strict';
+  const MAX_BYTES = 128 * 1024 * 1024;
+  const db = (v) => v > 0 ? 20 * Math.log10(v) : null;
+function fft(re,im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1; for(;j&bit;bit>>=1)j^=bit; j^=bit;
+    if(i<j){let x=re[i];re[i]=re[j];re[j]=x;x=im[i];im[i]=im[j];im[j]=x;}
+  }
+  for(let len=2;len<=n;len*=2){
+    const a=-2*Math.PI/len, wr0=Math.cos(a),wi0=Math.sin(a),half=len/2;
+    for(let start=0;start<n;start+=len){
+      let wr=1,wi=0;
+      for(let j=0;j<half;j++){
+        const u=start+j,v=u+half, tr=wr*re[v]-wi*im[v],ti=wr*im[v]+wi*re[v];
+        re[v]=re[u]-tr;im[v]=im[u]-ti;re[u]+=tr;im[u]+=ti;
+        const next=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=next;
+      }
+    }
+  }
+}
+function spectralAnalysis(frames,channels,sampleRate,readAt){
+  if(frames<32)return null;
+  const n=Math.min(8192,2**Math.floor(Math.log2(frames))), half=n/2, binHz=sampleRate/n;
+  const windowCount=Math.min(16,Math.floor(frames/n)), win=new Float64Array(n), re=new Float64Array(n),im=new Float64Array(n);
+  const powers=Array.from({length:channels},()=>new Float64Array(half+1));
+  let weight=0;for(let i=0;i<n;i++){win[i]=.5-.5*Math.cos(2*Math.PI*i/n);weight+=win[i];}
+  for(let w=0;w<windowCount;w++){
+    const start=windowCount===1?Math.floor((frames-n)/2):Math.round(w*(frames-n)/(windowCount-1));
+    for(let ch=0;ch<channels;ch++){
+      let mean=0;for(let i=0;i<n;i++){re[i]=readAt(start+i,ch);mean+=re[i];}mean/=n;
+      for(let i=0;i<n;i++)re[i]=(re[i]-mean)*win[i];im.fill(0);fft(re,im);
+      for(let k=1;k<=half;k++){const scale=(k===half?1:2)/weight;powers[ch][k]+=(re[k]*re[k]+im[k]*im[k])*scale*scale/windowCount;}
+    }
+  }
+  const bandDefs=[["Sub / low",0,80],["Bass",80,250],["Low mid",250,500],["Mid",500,2000],["Upper mid",2000,5000],["Presence",5000,10000],["Air",10000,null]];
+  function summarize(power){
+    const sums=bandDefs.map(()=>0), hits=bandDefs.map(()=>0);let total=0,peak=0,dominant=null;
+    for(let k=1;k<=half;k++){
+      const hz=k*binHz,p=power[k],e=p*(k===half?1:.5);
+      if(p>peak){peak=p;dominant=hz;}total+=e;
+      const band=bandDefs.findIndex(b=>hz>=b[1]&&(b[2]===null||hz<b[2]));
+      if(band!==-1){sums[band]+=e;hits[band]++;}
+    }
+    return {dominantHz:dominant,peakBinDbfs:peak>0?10*Math.log10(peak):null,
+      binDbfs:Array.from(power,p=>p>0?10*Math.log10(p):null),
+      bands:bandDefs.map(([name,minHz,maxHz],i)=>({name,minHz,maxHz,available:hits[i]>0,percent:total>0&&hits[i]>0?100*sums[i]/total:null}))};
+  }
+  const average=new Float64Array(half+1);
+  for(let k=1;k<=half;k++)for(let ch=0;ch<channels;ch++)average[k]+=powers[ch][k]/channels;
+  return {fftSize:n,binHz,windowCount,windowDurationSeconds:n/sampleRate,nyquistHz:sampleRate/2,average:summarize(average),perChannel:powers.map(summarize)};
+}
+function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRate,correlation,monoFoldDownSilent){
+  const blockCount=blockPowers[0].length;
+  const channels=perChannel.map((s,i)=>{
+    const a=blockPowers[i].slice().sort((x,y)=>x-y);
+    const percentile=p=>db(Math.sqrt(a[Math.max(0,Math.ceil(p*a.length)-1)]));
+    const p10=percentile(.1),p90=percentile(.9),flags=[];
+    if(s.peakDbfs===null)flags.push("Digital silence");
+    else{
+      if(s.fullScaleSamples>0)flags.push("Full-scale samples");
+      else if(s.peakDbfs>=-1)flags.push("Less than 1 dB sample headroom");
+      if(s.peakDbfs< -30)flags.push("Low sample peak; check recording gain");
+      if(Math.abs(s.dcOffset)>=.01)flags.push("DC offset at least 1% of full scale");
+    }
+    return {headroomDb:s.peakDbfs===null?null:-s.peakDbfs,
+      crestFactorDb:s.peakDbfs===null||s.rmsDbfs===null?null:s.peakDbfs-s.rmsDbfs,
+      quietSectionRmsDbfs:p10,loudSectionRmsDbfs:p90,sectionSpreadDb:p10===null||p90===null?null:p90-p10,flags};
+  });
+  const flags=[];
+  if(monoFoldDownSilent)flags.push("Stereo cancels completely in mono.");
+  else if(correlation!==null&&correlation<0)flags.push("Negative stereo correlation; inspect mono compatibility.");
+  if(blockCount<5)flags.push("Fewer than five complete RMS sections; percentiles have limited meaning.");
+  return {sectionFrames:blockFrames,sectionSeconds:blockFrames/sampleRate,sectionCount:blockCount,coveredFrames:blockCount*blockFrames,omittedTailFrames:frames-blockCount*blockFrames,channels,flags};
+}
+  function openWav(buffer, maxBytes=MAX_BYTES) {
+    if (!(buffer instanceof ArrayBuffer)) throw new Error('Expected an ArrayBuffer.');
+    if (!Number.isSafeInteger(maxBytes) || maxBytes<12 || maxBytes>256*1024*1024 || buffer.byteLength>maxBytes) throw new Error('File exceeds the permitted WAV byte limit.');
+    if (buffer.byteLength < 12) throw new Error('Incomplete WAV header.');
+    const d = new DataView(buffer);
+    const str = (i) => String.fromCharCode(d.getUint8(i), d.getUint8(i + 1), d.getUint8(i + 2), d.getUint8(i + 3));
+    if (str(0) !== 'RIFF' || str(8) !== 'WAVE') throw new Error('Only little-endian RIFF/WAVE files are supported.');
+    const end = d.getUint32(4, true) + 8;
+    if (end > buffer.byteLength || end < 12) throw new Error('Truncated RIFF container.');
+    let fmt, data;
+    for (let p = 12; p < end;) {
+      if (p + 8 > end) throw new Error('Incomplete chunk header.');
+      const id = str(p), len = d.getUint32(p + 4, true), start = p + 8, next = start + len + (len % 2);
+      if (next > end) throw new Error('Truncated or unpadded WAV chunk.');
+      if (id === 'fmt ') {
+        if (fmt || len < 16) throw new Error('Missing or duplicate WAV format information.');
+        fmt = { format: d.getUint16(start, true), channels: d.getUint16(start + 2, true), sampleRate: d.getUint32(start + 4, true), byteRate: d.getUint32(start + 8, true), align: d.getUint16(start + 12, true), bits: d.getUint16(start + 14, true) };
+        if(fmt.format===65534){
+          if(len<40||d.getUint16(start+16,true)<22||18+d.getUint16(start+16,true)>len)throw Error('Invalid extensible WAV format.');
+          const valid=d.getUint16(start+18,true),subtype=d.getUint32(start+24,true);
+          const tail=[0,0,16,0,128,0,0,170,0,56,155,113];
+          if(![1,3].includes(subtype)||valid!==fmt.bits||tail.some((v,i)=>d.getUint8(start+28+i)!==v))throw Error('Unsupported extensible WAV subtype or packed valid bits.');
+          fmt.format=subtype;
+        }
+      } else if (id === 'data') {
+        if (data) throw new Error('Multiple data chunks are not supported.');
+        data = { start, len };
+      }
+      p = next;
+    }
+    if (!fmt || !data) throw new Error('WAV must contain fmt and data chunks.');
+    const {format, channels, sampleRate, align, bits, byteRate} = fmt;
+    if (![1, 2].includes(channels)) throw new Error('Only mono and stereo files are supported.');
+    if (!(format === 1 && [8,16,24,32].includes(bits) || format === 3 && bits === 32)) throw new Error('Supported formats: standard PCM 8/16/24/32-bit or IEEE float32. Unsupported compressed or other WAV format.');
+    const bytes = bits / 8;
+    if (!sampleRate || align !== bytes * channels || byteRate !== sampleRate * align || !data.len || data.len % align) throw new Error('Invalid WAV sample layout.');
+    const frames = data.len / align;
+    function read(p) {
+      if (format === 3) return d.getFloat32(p, true);
+      if (bits === 8) return (d.getUint8(p) - 128) / 128;
+      if (bits === 16) return d.getInt16(p, true) / 32768;
+      if (bits === 24) { let n = d.getUint8(p) | (d.getUint8(p+1) << 8) | (d.getUint8(p+2) << 16); if (n & 0x800000) n -= 0x1000000; return n / 8388608; }
+      return d.getInt32(p, true) / 2147483648;
+    }
+    return {...fmt,bytes,frames,data,read,readAt:(frame,ch)=>read(data.start+frame*align+ch*bytes)};
+  }
+  function analyze(buffer, bins = 420) {
+    const {format,channels,sampleRate,align,bits,bytes,frames,data,read}=openWav(buffer);
+    const count = Math.min(frames, Math.max(1, Math.min(1000, Number.isInteger(bins) ? bins : 420)));
+    const stats = Array.from({length:channels}, () => ({peak:0, sum:0, sq:0, fullScaleSamples:0, nearFullScaleSamples:0}));
+    const envelopes = Array.from({length:channels}, () => Array.from({length:count}, () => [Infinity,-Infinity]));
+    const positiveRail = format === 1 ? 1 - 1 / (2 ** (bits - 1)) : 1;
+    const nearRail = 10 ** (-0.01 / 20);
+    let cross = 0, midSq = 0;
+    const blockFrames=Math.min(frames,Math.max(1,Math.round(sampleRate*.05),Math.ceil(frames/2048)));
+    const blockPowers=Array.from({length:channels},()=>[]), blockSums=new Float64Array(channels);
+    let nextBlock=blockFrames;
+    for (let i = 0, p = data.start; i < frames; i++, p += align) {
+      const bucket = Math.floor(i * count / frames);
+      let left = 0;
+      for (let ch = 0; ch < channels; ch++) {
+        const x = read(p + ch * bytes);
+        if (!Number.isFinite(x)) throw new Error('Non-finite float sample detected.');
+        const a = Math.abs(x), s = stats[ch], e = envelopes[ch][bucket];
+        s.peak = Math.max(s.peak, a); s.sum += x; s.sq += x*x; blockSums[ch]+=x*x;
+        if (x <= -1 || x >= positiveRail) s.fullScaleSamples++;
+        if (a >= nearRail) s.nearFullScaleSamples++;
+        e[0] = Math.min(e[0], x); e[1] = Math.max(e[1], x);
+        if (ch === 0) left = x;
+        else { cross += left*x; midSq += ((left+x)/2)**2; }
+      }
+      if(i+1===nextBlock){for(let ch=0;ch<channels;ch++){blockPowers[ch].push(blockSums[ch]/blockFrames);blockSums[ch]=0;}nextBlock+=blockFrames;}
+    }
+    const perChannel = stats.map(s => ({peakDbfs:db(s.peak), rmsDbfs:db(Math.sqrt(s.sq/frames)), dcOffset:s.sum/frames, fullScaleSamples:s.fullScaleSamples, nearFullScaleSamples:s.nearFullScaleSamples}));
+    let correlation = null, monoFoldDownDb = null, monoFoldDownSilent = false;
+    if (channels === 2) {
+      const [a,b] = stats;
+      const va = Math.max(0, a.sq - a.sum*a.sum/frames), vb = Math.max(0, b.sq - b.sum*b.sum/frames);
+      if (va > 1e-15 * Math.max(1,a.sq) && vb > 1e-15 * Math.max(1,b.sq)) correlation = Math.max(-1, Math.min(1, (cross-a.sum*b.sum/frames)/Math.sqrt(va*vb)));
+      const meanPower = (a.sq+b.sq)/2;
+      if (meanPower > 0) { monoFoldDownDb = db(Math.sqrt(midSq/meanPower)); monoFoldDownSilent = midSq === 0; }
+    }
+    const spectrum=spectralAnalysis(frames,channels,sampleRate,(frame,ch)=>read(data.start+frame*align+ch*bytes));
+    const diagnostics=recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRate,correlation,monoFoldDownSilent);
+    return {sampleRate, channels, bits, encoding:format===1?'PCM integer':'IEEE float', frames, durationSeconds:frames/sampleRate, perChannel, correlation, monoFoldDownDb, monoFoldDownSilent, envelopes, spectrum, diagnostics};
+  }
+  const api = {analyze, openWav, fft, MAX_BYTES};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.TLAudio = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), fmt=(x,d=2)=>x===null?'−∞':x.toFixed(d), na=x=>x===null?'N/A':x.toFixed(3);let current=null, sequence=0;
+function renderWave(r){const c=$('wave'), scale=window.devicePixelRatio||1, w=Math.max(1,c.clientWidth),h=c.clientHeight||200;c.width=Math.round(w*scale);c.height=Math.round(h*scale);const ctx=c.getContext('2d');ctx.scale(scale,scale);const band=h/r.channels;let max=1;for(const env of r.envelopes)for(const pair of env)max=Math.max(max,Math.abs(pair[0]),Math.abs(pair[1]));for(let ch=0;ch<r.channels;ch++){const y=band*(ch+.5);ctx.strokeStyle='#344148';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();ctx.strokeStyle=ch?'#70a7d5':'#8be2c9';ctx.beginPath();const env=r.envelopes[ch];for(let i=0;i<env.length;i++){const x=(i+.5)*w/env.length;ctx.moveTo(x,y-env[i][1]*band*.43/max);ctx.lineTo(x,y-env[i][0]*band*.43/max);}ctx.stroke();ctx.fillStyle='#a1aab6';ctx.font='11px monospace';ctx.fillText(r.channels===1?'M':ch?'R':'L',8,band*ch+14);}}
+const advancedUI=(function installAdvancedUI(){
+  const appendRow=(target,values)=>{const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=String(v);tr.append(td);}$(target).append(tr);};
+  const display=x=>x===null?'N/A':x.toFixed(2);
+  const hz=x=>x===null?'No AC signal':x>=1000?(x/1000).toFixed(3)+' kHz':x.toFixed(1)+' Hz';
+  const selected=r=>$('spec-channel').value==='avg'?r.spectrum.average:r.spectrum.perChannel[Number($('spec-channel').value)]||r.spectrum.average;
+  function plot(r){
+    if(!r.spectrum)return;
+    const s=r.spectrum,p=selected(r),c=$('spectrum'),scale=window.devicePixelRatio||1,w=Math.max(100,c.clientWidth),h=c.clientHeight||240;
+    c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+    const ctx=c.getContext('2d');ctx.scale(scale,scale);
+    const l=46,t=12,aw=Math.max(1,w-l-12),ah=Math.max(1,h-37);
+    const hi=s.nyquistHz,lo=Math.min(Math.max(20,s.binHz),hi/2);
+    const top=Math.max(0,Math.ceil((p.peakBinDbfs??0)/20)*20),bottom=top-120;
+    const x=f=>l+Math.log(f/lo)/Math.log(hi/lo)*aw,y=db=>t+(top-Math.max(bottom,Math.min(top,db)))/120*ah;
+    ctx.font='10px monospace';
+    for(let v=top;v>=bottom;v-=20){ctx.strokeStyle='#303b41';ctx.beginPath();ctx.moveTo(l,y(v));ctx.lineTo(l+aw,y(v));ctx.stroke();ctx.fillStyle='#a1aab6';ctx.fillText(String(v),4,y(v)+3);}
+    let last=-100;
+    for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000]){
+      if(f<lo||f>hi)continue;const xx=x(f);if(xx-last<38||xx>w-26)continue;last=xx;
+      ctx.strokeStyle='#303b41';ctx.beginPath();ctx.moveTo(xx,t);ctx.lineTo(xx,t+ah);ctx.stroke();ctx.fillStyle='#a1aab6';ctx.fillText(f>=1000?f/1000+'k':String(f),xx-9,h-7);
+    }
+    const pixels=new Float64Array(Math.ceil(aw)+1);pixels.fill(-Infinity);
+    for(let k=1;k<p.binDbfs.length;k++){const value=p.binDbfs[k],f=k*s.binHz;if(value===null||f<lo)continue;const ix=Math.max(0,Math.min(pixels.length-1,Math.round(x(f)-l)));pixels[ix]=Math.max(pixels[ix],value);}
+    ctx.strokeStyle='#8be2c9';ctx.beginPath();let started=false;
+    for(let i=0;i<pixels.length;i++)if(Number.isFinite(pixels[i])){if(started)ctx.lineTo(l+i,y(pixels[i]));else{ctx.moveTo(l+i,y(pixels[i]));started=true;}}
+    if(started)ctx.stroke();else{ctx.fillStyle='#a1aab6';ctx.fillText('No measurable AC content',l+8,t+ah/2);}
+    $('spec-info').textContent='Dominant bin: '+hz(p.dominantHz)+' · '+s.fftSize.toLocaleString()+' point FFT · '+s.binHz.toFixed(2)+' Hz bins · '+s.windowCount+' sampled Hann window(s)';
+    $('band-rows').replaceChildren();
+    for(const b of p.bands){const range=b.maxHz===null?b.minHz.toLocaleString()+'+':b.minHz.toLocaleString()+'–'+b.maxHz.toLocaleString();appendRow('band-rows',[b.name,range,b.percent===null?(b.available?'N/A':'No bins'):b.percent.toFixed(2)+'%']);}
+  }
+  function render(r){
+    const select=$('spec-channel');select.replaceChildren();
+    const options=r.channels===1?[['0','Mono']]:[['avg','Stereo mean power'],['0','Left'],['1','Right']];
+    for(const [value,label] of options){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}
+    select.value=options[0][0];select.disabled=!r.spectrum;$('spectrum-csv').disabled=!r.spectrum;
+    $('spectrum').hidden=!r.spectrum;$('band-table').hidden=!r.spectrum;
+    $('spec-info').textContent=r.spectrum?'':'At least 32 samples per channel are needed for FFT analysis.';
+    if(r.spectrum)plot(r);
+    const d=r.diagnostics;$('di-rows').replaceChildren();
+    for(let i=0;i<d.channels.length;i++){const v=d.channels[i];appendRow('di-rows',[r.channels===1?'Mono':i?'Right':'Left',display(v.headroomDb),display(v.crestFactorDb),fmt(v.quietSectionRmsDbfs),fmt(v.loudSectionRmsDbfs),display(v.sectionSpreadDb),v.flags.join('; ')||'No thresholds triggered']);}
+    $('di-info').textContent=d.sectionCount+' complete '+(d.sectionSeconds*1000).toFixed(1)+' ms RMS section(s) · '+d.omittedTailFrames.toLocaleString()+' trailing frames excluded. '+d.flags.join(' ');
+  }
+  function csv(r){
+    const s=r.spectrum;if(!s)return '';
+    const cols=r.channels===1?[s.perChannel[0]]:[s.average,...s.perChannel];
+    const lines=[r.channels===1?'frequency_hz,mono_dbfs':'frequency_hz,mean_power_dbfs,left_dbfs,right_dbfs'];
+    for(let k=1;k<cols[0].binDbfs.length;k++)lines.push([(k*s.binHz).toFixed(6),...cols.map(p=>p.binDbfs[k]===null?'':p.binDbfs[k].toFixed(6))].join(','));
+    return lines.join('\n')+'\n';
+  }
+  function downloadCsv(){
+    if(!current||!current.result.spectrum)return;
+    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv(current.result)],{type:'text/csv;charset=utf-8'}));
+    a.href=url;a.download='spectrum.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function demo(){
+    const sr=48000,n=72000,b=new ArrayBuffer(44+n*4),d=new DataView(b);
+    const word=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+    word(0,'RIFF');d.setUint32(4,b.byteLength-8,true);word(8,'WAVE');word(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,2,true);d.setUint32(24,sr,true);d.setUint32(28,sr*4,true);d.setUint16(32,4,true);d.setUint16(34,16,true);word(36,'data');d.setUint32(40,n*4,true);
+    for(let i=0;i<n;i++){const t=i/sr,g=t<.25?.008:.32;const l=g*(Math.sin(2*Math.PI*110*t)+.3*Math.sin(2*Math.PI*440*t));const r=g*(Math.sin(2*Math.PI*110*t+.3)+.25*Math.sin(2*Math.PI*660*t));d.setInt16(44+i*4,Math.round(l*32767),true);d.setInt16(46+i*4,Math.round(r*32767),true);}
+    return load(new File([b],'synthetic-demo.wav',{type:'audio/wav'}));
+  }
+  $('spec-channel').addEventListener('change',()=>{if(current)plot(current.result);});
+  $('spectrum-csv').addEventListener('click',downloadCsv);
+  $('demo').addEventListener('click',demo);
+  return {render,plot,csv};
+})();
+function render(r){$('result').hidden=false;$('meta').textContent=[`${r.sampleRate.toLocaleString()} Hz`,`${r.bits}-bit ${r.encoding}`,r.channels===1?'MONO':'STEREO',`${r.durationSeconds.toFixed(3)} s`,`${r.frames.toLocaleString()} frames`].join('  /  ');const peaks=r.perChannel.map(x=>x.peakDbfs).filter(x=>x!==null);$('peak').textContent=fmt(peaks.length?Math.max(...peaks):null);const rails=r.perChannel.reduce((a,x)=>a+x.fullScaleSamples,0);$('rail').textContent=rails.toLocaleString();$('rail').classList.toggle('warning',rails>0);$('corr').textContent=na(r.correlation);$('mono').textContent=r.monoFoldDownSilent?'−∞':r.monoFoldDownDb===null?'N/A':fmt(r.monoFoldDownDb);$('rows').replaceChildren();r.perChannel.forEach((s,i)=>{const tr=document.createElement('tr');[r.channels===1?'Mono':i?'Right':'Left',fmt(s.peakDbfs),fmt(s.rmsDbfs),s.dcOffset.toExponential(3),s.fullScaleSamples.toLocaleString(),s.nearFullScaleSamples.toLocaleString()].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});$('rows').append(tr);});renderWave(r);advancedUI.render(r);}
+async function load(file){if(!file)return;const token=++sequence;current=null;$('result').hidden=true;$('status').className='status';$('status').textContent='Analyzing '+file.name+' …';try{if(file.size>TLAudio.MAX_BYTES)throw new Error('File exceeds 128 MiB.');const b=await file.arrayBuffer();if(token!==sequence)return;const r=TLAudio.analyze(b);current={name:file.name,result:r};render(r);$('status').textContent='Analysis complete · '+file.name;}catch(e){if(token!==sequence)return;$('status').className='status error';$('status').textContent=e.message||'Unable to read file.';}}
+$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='';});const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');load(e.dataTransfer.files[0]);});$('export').addEventListener('click',()=>{if(!current)return;const {envelopes,...metrics}=current.result;const report={app:'Tone Legion AudioToolkit',version:'0.7.0',file:current.name,...metrics};const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='audio-inspection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});window.addEventListener('resize',()=>{if(current){renderWave(current.result);advancedUI.plot(current.result);}});
+</script>
+<script id="restore-tools-source">
+/* Original standalone utility modules. */
+(function(root){const api=(function factory(audio){
+ 'use strict';
+ const MAX_OUTPUT=64*1024*1024,MAX_IR=131072,PEAK_LIMIT=4000000;
+ const db=x=>x>0?20*Math.log10(x):null,lu=x=>x>0?-.691+10*Math.log10(x):null;
+ function finite(x){if(!Number.isFinite(x))throw Error("Non-finite audio sample.");return x;}
+ function word(d,p,s){for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));}
+ function open(b){const w=audio.openWav(b);return {...w,readAt:(i,c)=>finite(w.readAt(i,c))};}
+ function biquad(b0,b1,b2,a1,a2){let z1=0,z2=0;return x=>{const y=b0*x+z1;z1=b1*x-a1*y+z2;z2=b2*x-a2*y;return y;};}
+ function loudness(buffer){
+  const w=open(buffer);
+  if(w.sampleRate!==48000)return {available:false,reason:"K-weighted loudness preview supports 48 kHz only."};
+  if(w.frames<19200)return {available:false,reason:"At least 400 ms of audio is required."};
+  const filters=Array.from({length:w.channels},()=>[biquad(1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585),biquad(1,-2,1,-1.99004745483398,.99007225036621)]);
+  const step=4800,blocks=[];let sum=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++){const f=filters[c],y=f[1](f[0](w.readAt(i,c)));sum+=y*y;}if((i+1)%step===0){blocks.push(sum/step);sum=0;}}
+  const moments=[];let maxM=0,maxS=0;
+  for(let i=3;i<blocks.length;i++){let p=0;for(let j=i-3;j<=i;j++)p+=blocks[j];p/=4;moments.push(p);maxM=Math.max(maxM,p);}
+  for(let i=29;i<blocks.length;i++){let p=0;for(let j=i-29;j<=i;j++)p+=blocks[j];maxS=Math.max(maxS,p/30);}
+  const gate=10**((-70+.691)/10),absolute=moments.filter(p=>p>gate),avg=a=>a.reduce((s,p)=>s+p,0)/a.length,relative=absolute.length?avg(absolute)*.1:null,accepted=relative===null?[]:absolute.filter(p=>p>relative);
+  return {available:true,method:"48 kHz BS.1770-style K weighting and two-stage gating; not conformance-tested",integratedLufs:accepted.length?lu(avg(accepted)):null,maxMomentaryLufs:lu(maxM),maxShortTermLufs:blocks.length>=30?lu(maxS):null,relativeGateLufs:relative===null?null:lu(relative),total400msBlocks:moments.length,acceptedBlocks:accepted.length,ignoredTailFrames:w.frames%step};
+ }
+ function interpolatedPeak(buffer){
+  const w=open(buffer);if(w.frames*w.channels>PEAK_LIMIT)return {available:false,reason:"Interpolated peak preview limited to 4 million channel samples."};
+  const radius=12,coeff=[];
+  for(let phase=1;phase<4;phase++){const p=phase/4,a=[];let sum=0;for(let k=-radius+1;k<=radius;k++){const x=p-k,h=Math.abs(x)<radius?Math.sin(Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/radius)):0;a.push(h);sum+=h;}coeff.push(a.map(h=>h/sum));}
+  const perChannel=[];
+  for(let c=0;c<w.channels;c++){
+   const samples=new Float64Array(w.frames);let samplePeak=0;
+   for(let i=0;i<w.frames;i++){samples[i]=w.readAt(i,c);samplePeak=Math.max(samplePeak,Math.abs(samples[i]));}
+   let peak=samplePeak;
+   for(let i=-radius;i<w.frames+radius;i++)for(const a of coeff){let y=0;for(let k=0;k<a.length;k++){const j=i+k-radius+1;if(j>=0&&j<w.frames)y+=samples[j]*a[k];}peak=Math.max(peak,Math.abs(y));}
+   perChannel.push({samplePeakDbfs:db(samplePeak),estimatedPeakDbtp:db(peak)});
+  }
+  const p=perChannel.map(x=>x.estimatedPeakDbtp).filter(x=>x!==null);
+  return {available:true,method:"4x, 24-tap-per-phase Hann-windowed sinc, zero-padded edges; estimate only",estimatedPeakDbtp:p.length?Math.max(...p):null,perChannel};
+ }
+ function encode(src,format){
+  if(!["wav16","wav24","wav32f","aiff16","aiff24"].includes(format))throw Error("Unsupported output format.");
+  const ai=format.startsWith("aiff"),fl=format==="wav32f",bits=fl?32:format.endsWith("16")?16:24;
+  const {sampleRate,channels,frames}=src,width=bits/8,align=channels*width,len=frames*align,header=ai?54:fl?56:44;
+  if(![1,2].includes(channels)||!Number.isInteger(frames)||frames<1||!Number.isInteger(sampleRate)||sampleRate<1||sampleRate>768000||len+header+len%2>MAX_OUTPUT)throw Error("Output exceeds format or 64 MiB limit.");
+  const b=new ArrayBuffer(header+len+len%2),d=new DataView(b);
+  if(ai){word(d,0,"FORM");d.setUint32(4,b.byteLength-8);word(d,8,"AIFF");word(d,12,"COMM");d.setUint32(16,18);d.setUint16(20,channels);d.setUint32(22,frames);d.setUint16(26,bits);const e=Math.floor(Math.log2(sampleRate)),m=BigInt(sampleRate)<<BigInt(63-e);d.setUint16(28,e+16383);d.setUint32(30,Number(m>>32n));d.setUint32(34,Number(m&0xffffffffn));word(d,38,"SSND");d.setUint32(42,len+8);}
+  else{word(d,0,"RIFF");d.setUint32(4,b.byteLength-8,true);word(d,8,"WAVE");word(d,12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,fl?3:1,true);d.setUint16(22,channels,true);d.setUint32(24,sampleRate,true);d.setUint32(28,sampleRate*align,true);d.setUint16(32,align,true);d.setUint16(34,bits,true);if(fl){word(d,36,"fact");d.setUint32(40,4,true);d.setUint32(44,frames,true);word(d,48,"data");d.setUint32(52,len,true);}else{word(d,36,"data");d.setUint32(40,len,true);}}
+  let outOfRangeSamples=0;
+  for(let i=0,p=header;i<frames;i++)for(let c=0;c<channels;c++,p+=width){const x=finite(src.readAt(i,c));if(x>1||x< -1)outOfRangeSamples++;if(fl){d.setFloat32(p,x,true);if(!Number.isFinite(d.getFloat32(p,true)))throw Error("Float32 output overflow.");continue;}const scale=2**(bits-1),v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));if(bits===16)d.setInt16(p,v,!ai);else if(ai){d.setUint8(p,v>>16);d.setUint8(p+1,v>>8);d.setUint8(p+2,v);}else{d.setUint8(p,v);d.setUint8(p+1,v>>8);d.setUint8(p+2,v>>16);}}
+  return {buffer:b,outOfRangeSamples,format,frames,channels,sampleRate};
+ }
+ function convert(buffer,{format="wav24",channelMode="keep",normalizeDb=null}={}){
+  const w=open(buffer);if(!["keep","mono","stereo"].includes(channelMode))throw Error("Invalid channel mode.");
+  if(normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Normalization target must be -60 to 0 dBFS.");
+  const channels=channelMode==="mono"?1:channelMode==="stereo"?2:w.channels,sample=(i,c)=>channels===1&&w.channels===2?(w.readAt(i,0)+w.readAt(i,1))/2:w.readAt(i,w.channels===1?0:c);
+  let peak=0;for(let i=0;i<w.frames;i++)for(let c=0;c<channels;c++)peak=Math.max(peak,Math.abs(sample(i,c)));
+  const gain=normalizeDb!==null&&peak>0?10**(normalizeDb/20)/peak:1;
+  return {...encode({sampleRate:w.sampleRate,channels,frames:w.frames,readAt:(i,c)=>sample(i,c)*gain},format),sourcePeakDbfs:db(peak),appliedGainDb:db(gain)};
+ }
+ function irLab(buffer,{trimLeading=false,trimTrailing=true,thresholdDb=-60,normalizeDb=-1}={}){
+  const w=open(buffer);if(w.frames>MAX_IR)throw Error("IR Lab supports up to 131,072 frames.");
+  if(!Number.isFinite(thresholdDb)||thresholdDb>0||thresholdDb< -120||normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Invalid IR settings.");
+  const mag=new Float64Array(w.frames);let peak=0,peakFrame=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++)mag[i]=Math.max(mag[i],Math.abs(w.readAt(i,c)));if(mag[i]>peak){peak=mag[i];peakFrame=i;}}
+  if(!peak)throw Error("Silent IR: no impulse response to normalize or inspect.");
+  const th=peak*10**(thresholdDb/20);let start=0,end=w.frames;if(trimLeading)while(start<end-1&&mag[start]<th)start++;if(trimTrailing)while(end>start+1&&mag[end-1]<th)end--;
+  const frames=end-start,gain=normalizeDb===null?1:10**(normalizeDb/20)/peak,src={sampleRate:w.sampleRate,channels:w.channels,frames,readAt:(i,c)=>w.readAt(i+start,c)*gain},fftSize=Math.max(2048,2**Math.ceil(Math.log2(frames))),responses=[];
+  for(let c=0;c<w.channels;c++){const re=new Float64Array(fftSize),im=new Float64Array(fftSize);for(let i=0;i<frames;i++)re[i]=src.readAt(i,c);audio.fft(re,im);responses.push(Array.from({length:fftSize/2+1},(_,k)=>db(Math.hypot(re[k],im[k]))));}
+  return {sourceFrames:w.frames,sourcePeakDbfs:db(peak),peakFrame,peakTimeMs:1000*peakFrame/w.sampleRate,trimmedStartFrames:start,trimmedEndFrames:w.frames-end,frames,sampleRate:w.sampleRate,channels:w.channels,appliedGainDb:db(gain),fftSize,binHz:w.sampleRate/fftSize,responses,output:encode(src,"wav24")};
+ }
+ function midiForge({bpm=120,bars=4,numerator=4,denominator=4,style="djent",seed=1,humanize=0}={}){
+  if(!Number.isInteger(bpm)||bpm<40||bpm>240||!Number.isInteger(bars)||bars<1||bars>32||![4,5,6,7].includes(numerator)||![4,8].includes(denominator)||!["djent","thall","groove","straight"].includes(style)||!Number.isInteger(seed)||seed<0||seed>4294967295||!Number.isInteger(humanize)||humanize<0||humanize>20)throw Error("Invalid MIDI settings.");
+  const ppq=480,steps=numerator*16/denominator,barTicks=steps*120,total=barTicks*bars,tempo=Math.round(60000000/bpm),events=[];let state=seed>>>0;
+  const rng=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  const add=(tick,note,velocity)=>{const off=humanize?Math.round((rng()*2-1)*humanize):0,t=Math.max(0,Math.min(total-61,tick+off)),v=Math.max(1,Math.min(127,velocity+(humanize?Math.round((rng()*2-1)*humanize/2):0)));events.push({t,order:1,data:[0x99,note,v]},{t:t+60,order:0,data:[0x89,note,0]});};
+  for(let bar=0;bar<bars;bar++)for(let step=0;step<steps;step++){const t=bar*barTicks+step*120;if(step%2===0)add(t,42,step%4===0?89:70);if(style==="thall"?step===Math.floor(steps/2):step%8===4)add(t,38,110);if(style==="djent"?step%8===0||step%8===3||step%8===6:style==="thall"?step%11===0||step%11===5:style==="groove"?step%8===0||step%8===7||step%8===2:step%4===0)add(t,36,step===0?116:103);}
+  events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
+  const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
+  const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+ }
+ function sessionDoctor(entries,expectedText=""){
+  if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
+  const norm=s=>String(s).replace(/\\/g,"/").replace(/^\.\//,"").normalize("NFC"),valid=p=>p&&p.length<=2048&&!p.startsWith("/")&&!/^[A-Za-z]:/.test(p)&&!p.split("/").some(x=>x===".."||x==="."||!x)&&!p.includes("\0");
+  const exact=new Map(),folded=new Map(),names=new Map(),invalid=[];
+  for(const e of entries){const p=norm(e.path);if(!valid(p)||!Number.isSafeInteger(e.size)||e.size<0){invalid.push(p);continue;}if(exact.has(p))throw Error("Duplicate inventory path: "+p);exact.set(p,e.size);const k=p.toLowerCase();if(!folded.has(k))folded.set(k,[]);folded.get(k).push(p);const name=p.split("/").at(-1).toLowerCase();if(!names.has(name))names.set(name,[]);names.get(name).push(p);}
+  const expected=String(expectedText).split(/\r?\n/).map(s=>norm(s.trim())).filter(s=>s&&!s.startsWith("#"));if(expected.length>20000)throw Error("Expected manifest limited to 20,000 paths.");
+  const found=[],missing=[],caseMismatches=[],invalidExpected=[];for(const p of new Set(expected)){if(!valid(p)){invalidExpected.push(p);continue;}if(exact.has(p))found.push(p);else if(folded.has(p.toLowerCase()))caseMismatches.push({expected:p,candidates:folded.get(p.toLowerCase())});else missing.push(p);}
+  return {fileCount:exact.size,audioFileCount:Array.from(exact.keys()).filter(p=>/\.(wav|aif|aiff|flac|mp3|ogg|m4a|caf|bwf)$/i.test(p)).length,totalBytes:Array.from(exact.values()).reduce((a,b)=>a+b,0),zeroByteFiles:Array.from(exact).filter(([,s])=>s===0).map(([p])=>p),found,missing,caseMismatches,invalidExpected,invalidInventory:invalid,duplicateBasenames:Array.from(names.values()).filter(a=>a.length>1),caseCollisions:Array.from(folded.values()).filter(a=>a.length>1),inventory:Array.from(exact,([path,size])=>({path,size})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)};
+ }
+ function zipStore(entries){
+  if(!Array.isArray(entries)||entries.length<1||entries.length>64)throw Error("ZIP requires 1–64 output files.");
+  const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  const crc32=a=>{let c=0xffffffff;for(const x of a)c=table[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+  const seen=new Set(),items=entries.map(e=>{const name=String(e.name);if(!/^[A-Za-z0-9_.-]{1,120}$/.test(name)||name==="."||name===".."||seen.has(name)||!(e.buffer instanceof ArrayBuffer))throw Error("Invalid ZIP entry.");seen.add(name);return {name,data:new Uint8Array(e.buffer)};});
+  const localLen=items.reduce((s,e)=>s+30+e.name.length+e.data.length,0),centralLen=items.reduce((s,e)=>s+46+e.name.length,0);if(localLen+centralLen+22>MAX_OUTPUT)throw Error("ZIP exceeds 64 MiB output limit.");
+  const b=new ArrayBuffer(localLen+centralLen+22),d=new DataView(b),u=new Uint8Array(b);let p=0,c=localLen;
+  for(const e of items){const n=e.name.length,len=e.data.length,crc=crc32(e.data);d.setUint32(p,0x04034b50,true);d.setUint16(p+4,20,true);d.setUint16(p+12,33,true);d.setUint32(p+14,crc,true);d.setUint32(p+18,len,true);d.setUint32(p+22,len,true);d.setUint16(p+26,n,true);word(d,p+30,e.name);u.set(e.data,p+30+n);d.setUint32(c,0x02014b50,true);d.setUint16(c+4,20,true);d.setUint16(c+6,20,true);d.setUint16(c+14,33,true);d.setUint32(c+16,crc,true);d.setUint32(c+20,len,true);d.setUint32(c+24,len,true);d.setUint16(c+28,n,true);d.setUint32(c+42,p,true);word(d,c+46,e.name);p+=30+n+len;c+=46+n;}
+  d.setUint32(c,0x06054b50,true);d.setUint16(c+8,items.length,true);d.setUint16(c+10,items.length,true);d.setUint32(c+12,centralLen,true);d.setUint32(c+16,localLen,true);return b;
+ }
+function browserBench({rate=48000,block=128,channels=2,calls=300,warmup=30,workload="biquad"}={},clock=()=>performance.now()){
+ if(![44100,48000,88200,96000,192000].includes(rate)||![32,64,128,256,512,1024,2048].includes(block)||![1,2].includes(channels)||!Number.isInteger(calls)||calls<1||calls>1000||!Number.isInteger(warmup)||warmup<0||warmup>100||!["gain","biquad","fft"].includes(workload))throw Error("Invalid browser benchmark settings.");
+ const input=Array.from({length:channels},(_,c)=>Float64Array.from({length:block},(_,i)=>.2*Math.sin(2*Math.PI*110*i/rate+.1*c)+.05*Math.sin(2*Math.PI*997*i/rate)));
+ const output=Array.from({length:channels},()=>new Float64Array(block)),im=Array.from({length:channels},()=>new Float64Array(block));
+ const omega=2*Math.PI*1000/rate,alpha=Math.sin(omega)/(2*Math.SQRT1_2),cos=Math.cos(omega),a0=1+alpha,b0=(1-cos)/(2*a0),b1=2*b0,b2=b0,a1=-2*cos/a0,a2=(1-alpha)/a0,z1=new Float64Array(channels),z2=new Float64Array(channels);
+ function process(){
+  for(let c=0;c<channels;c++){
+   const x=input[c],y=output[c];
+   if(workload==="gain"){for(let i=0;i<block;i++)y[i]=x[i]*.75;}
+   else if(workload==="biquad"){for(let i=0;i<block;i++){const v=b0*x[i]+z1[c];z1[c]=b1*x[i]-a1*v+z2[c];z2[c]=b2*x[i]-a2*v;y[i]=v;}}
+   else{y.set(x);im[c].fill(0);audio.fft(y,im[c]);}
+  }
+ }
+ let checksum=0;
+ function check(){for(let c=0;c<channels;c++)for(let i=0;i<block;i++){const v=output[c][i],w=workload==="fft"?im[c][i]:0;if(!Number.isFinite(v)||!Number.isFinite(w))throw Error("Nonfinite benchmark output.");checksum+=Math.abs(v)+Math.abs(w);}}
+ for(let i=0;i<warmup;i++){process();check();}
+ checksum=0;
+ const times=[];
+ for(let i=0;i<calls;i++){const start=clock();process();const end=clock();if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)throw Error("Invalid benchmark clock.");times.push(end-start);check();}
+ const sorted=times.slice().sort((a,b)=>a-b),percentile=p=>sorted[Math.max(0,Math.ceil(p*calls)-1)],mean=times.reduce((s,v)=>s+v,0)/calls,budget=1000*block/rate,median=calls%2?sorted[(calls-1)/2]:(sorted[calls/2-1]+sorted[calls/2])/2;
+ return {kind:"browser-dsp",workload,sample_rate:rate,block_size:block,channels,calls,warmup_calls:warmup,budget_ms:budget,mean_ms:mean,median_ms:median,p95_ms:percentile(.95),p99_ms:percentile(.99),max_ms:sorted.at(-1),mean_budget_percent:100*mean/budget,p95_budget_percent:100*percentile(.95)/budget,calls_over_budget:times.filter(v=>v>budget).length,zero_duration_calls:times.filter(v=>v===0).length,output_checksum:checksum,note:"Synthetic JavaScript main-thread processing time only; not audio callback, native plugin, DAW CPU, or latency. Timer resolution, JIT and device load affect results."};
+}
+function readBenchReport(report){
+ if(!report||typeof report!=="object"||Array.isArray(report))throw Error("Expected a PluginBench JSON object.");
+ const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?report.plugin.slice(0,180):"Unnamed effect"};
+ const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
+ for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
+ for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);
+ if(out.sample_rate<1||out.block_size<1||![1,2].includes(out.channels)||out.calls<1||out.budget_ms<=0||out.calls_over_budget>out.calls||out.nonfinite_output_calls>out.calls||out.median_ms>out.max_ms||out.p95_ms>out.p99_ms||out.p99_ms>out.max_ms||out.mean_ms>out.max_ms)throw Error("Inconsistent benchmark report.");
+ out.note="Imported local report; provenance and native measurements have not been independently verified.";
+ return out;
+}
+function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18}={}){
+ const w=open(buffer);
+ if(w.frames*w.channels>15000000)throw Error("Restoration supports up to 15 million channel samples.");
+ if(!["reduce-center","center-only","mid-side","denoise"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error("Invalid restoration settings.");
+ const outputs=[],add=(name,src)=>{const rendered=encode(src,"wav32f");outputs.push({name,buffer:rendered.buffer,outOfRangeSamples:rendered.outOfRangeSamples});};
+ const src=(readAt,channels=w.channels)=>({sampleRate:w.sampleRate,frames:w.frames,channels,readAt});
+ // Validate all input samples, including channels not selected for export.
+ for(let i=0;i<w.frames;i++)for(let c=0;c<w.channels;c++)w.readAt(i,c);
+ if(mode!=="denoise"){
+  if(w.channels!==2)throw Error("Center reduction and mid/side require a stereo WAV. For mono voices use AI separation.");
+  const mid=i=>(w.readAt(i,0)+w.readAt(i,1))/2,side=i=>(w.readAt(i,0)-w.readAt(i,1))/2;
+  if(mode==="reduce-center")add("center-reduced",src((i,c)=>w.readAt(i,c)-amount*mid(i)));
+  else if(mode==="center-only")add("center-content",src((i,c)=>mid(i)));
+  else{add("mid-center",src((i,c)=>mid(i)));add("side-difference",src((i,c)=>c?-side(i):side(i)));}
+  return {mode,amount,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stereo matrix only. Center content includes any centered bass, drums, instruments and speech; off-center vocals may remain. These are not AI stems."};
+ }
+ if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>w.frames/w.sampleRate)throw Error("Choose a noise-only region within the recording.");
+ const start=Math.round(noiseStart*w.sampleRate),end=Math.min(w.frames,Math.round(noiseEnd*w.sampleRate)),n=1024,hop=n/2;
+ if(end-start<n)throw Error("Noise reference must contain at least 1024 samples.");
+ const window=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),minimum=10**(-maxReductionDb/20),result=[];
+ for(let c=0;c<w.channels;c++){
+  const re=new Float64Array(n),im=new Float64Array(n),noise=new Float64Array(n),out=new Float32Array(w.frames);
+  const profileWindows=Math.min(128,1+Math.floor((end-start-n)/hop));
+  function transform(offset){im.fill(0);for(let k=0;k<n;k++){const i=offset+k;re[k]=(i>=0&&i<w.frames?w.readAt(i,c):0)*window[k];}audio.fft(re,im);}
+  for(let p=0;p<profileWindows;p++){const offset=profileWindows===1?start:start+Math.round(p*(end-start-n)/(profileWindows-1));transform(offset);for(let k=0;k<n;k++)noise[k]+=(re[k]*re[k]+im[k]*im[k])/profileWindows;}
+  for(let offset=-hop;offset<w.frames;offset+=hop){
+   transform(offset);
+   for(let k=0;k<=n/2;k++){
+    const power=re[k]*re[k]+im[k]*im[k],gain=amount===0||maxReductionDb===0?1:Math.sqrt(Math.max(minimum*minimum,power>0?1-amount*noise[k]/power:minimum*minimum));
+    re[k]*=gain;im[k]*=-gain;
+    if(k>0&&k<n/2){re[n-k]*=gain;im[n-k]*=-gain;}
+   }
+   audio.fft(re,im);
+   for(let k=0;k<n;k++){const i=offset+k;if(i>=0&&i<w.frames){out[i]+=re[k]/n*window[k];}}
+  }
+  result.push(out);
+ }
+ add("noise-reduced",src((i,c)=>result[c][i]));
+ add("removed-residual",src((i,c)=>w.readAt(i,c)-result[c][i]));
+ return {mode,amount,maxReductionDb,noiseStart,noiseEnd,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stationary spectral noise subtraction. Select a noise-only region; speech, music or changing background noises in the reference can damage wanted audio. Residual is not an isolated background source."};
+}
+function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18}={}){
+ const w=open(buffer),rate=w.sampleRate,frames=w.frames,channels=w.channels;
+ if(frames*channels>15000000)throw Error("Repair limit: 15 million channel samples (about 2m50s stereo at 44.1 kHz).");
+ if(rate<8000||rate>192000||!["dehum","declick","decrackle","declip","deess","dialogue","tail","spectral-region"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1)throw Error("Invalid repair settings.");
+ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ if(mode==="dehum"&&(![50,60].includes(mainsHz)||!Number.isInteger(harmonics)||!inRange(harmonics,1,12)||!inRange(q,5,100)))throw Error("Invalid hum settings.");
+ if(["declick","decrackle"].includes(mode)&&!inRange(sensitivity,1,8))throw Error("Sensitivity must be 1–8.");
+ if(mode==="declip"&&(!inRange(clipLevel,.1,1)||!Number.isInteger(clipMax)||!inRange(clipMax,2,256)))throw Error("Invalid clipping settings.");
+ if(mode==="deess"&&(!inRange(essThreshold,-60,0)||!inRange(essReduction,0,24)))throw Error("Invalid de-ess settings.");
+ end=end===null?frames/rate:end;
+ if(mode==="spectral-region"&&(!inRange(start,0,frames/rate)||!inRange(end,0,frames/rate)||end<=start||!inRange(bandLow,0,rate/2)||!inRange(bandHigh,0,rate/2)||bandHigh<=bandLow||!inRange(bandReduction,0,60)))throw Error("Select a valid time and frequency region within the source.");
+ const source=Array.from({length:channels},(_,c)=>Float32Array.from({length:frames},(_,i)=>w.readAt(i,c)));
+ let edits=0,skipped=0;
+ const filt=(kind,hz,Q=.707,gain=0)=>{
+  const x=2*Math.PI*hz/rate,co=Math.cos(x),al=Math.sin(x)/(2*Q),A=10**(gain/40);
+  let b0,b1,b2,a0,a1,a2;
+  if(kind==="notch"){b0=1;b1=-2*co;b2=1;a0=1+al;a1=-2*co;a2=1-al;}
+  else if(kind==="highpass"){b0=(1+co)/2;b1=-(1+co);b2=b0;a0=1+al;a1=-2*co;a2=1-al;}
+  else if(kind==="bandpass"){b0=al;b1=0;b2=-al;a0=1+al;a1=-2*co;a2=1-al;}
+  else{b0=1+al*A;b1=-2*co;b2=1-al*A;a0=1+al/A;a1=-2*co;a2=1-al/A;}
+  let z1=0,z2=0;return v=>{const y=b0/a0*v+z1;z1=b1/a0*v-a1/a0*y+z2;z2=b2/a0*v-a2/a0*y;return y;};
+ };
+ const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Conservative isolated-sample interpolation; sharp musical transients can be mistaken for clicks.",decrackle:"Two passes of isolated-sample repair, not a neural crackle remover.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
+ const result=source.map(x=>{
+  const y=new Float32Array(x);
+  if(!amount)return y;
+  if(mode==="dehum"){
+   const fs=[];for(let k=1;k<=harmonics&&k*mainsHz<rate*.48;k++)fs.push(filt("notch",k*mainsHz,q));
+   for(let i=0;i<frames;i++){let v=x[i];for(const h of fs)v=h(v);y[i]=x[i]+amount*(v-x[i]);}
+  }else if(mode==="declick"||mode==="decrackle"){
+   const passes=mode==="decrackle"?2:1,ratio=(mode==="decrackle"?3.5:6.5)-(sensitivity-1)*.35;
+   for(let pass=0;pass<passes;pass++){
+    const a=pass?new Float32Array(y):x;
+    for(let i=2;i<frames-2;i++){
+     const pred=(a[i-1]+a[i+1])/2,err=Math.abs(a[i]-pred);
+     const base=Math.max(.002,Math.abs(a[i-1]-a[i-2]),Math.abs(a[i+2]-a[i+1]),Math.abs(a[i+1]-a[i-1])*.5);
+     if(err>Math.max(.015,ratio*base)&&Math.abs(a[i]-a[i-1])>ratio*base*.6&&Math.abs(a[i]-a[i+1])>ratio*base*.6){y[i]=a[i]+amount*(pred-a[i]);edits++;}
+    }
+   }
+  }else if(mode==="declip"){
+   for(let i=0;i<frames;){
+    if(Math.abs(x[i])<clipLevel){i++;continue;}
+    const sign=Math.sign(x[i]),a=i;while(i<frames&&sign*x[i]>=clipLevel)i++;
+    const b=i-1,len=b-a+1;
+    if(len<2||len>clipMax||a<2||b+2>=frames||Math.abs(x[a-1])>=clipLevel||Math.abs(x[b+1])>=clipLevel){skipped++;continue;}
+    const left=x[a-1],right=x[b+1],distance=len+1,d0=(left-x[a-2])*distance,d1=(x[b+2]-right)*distance;
+    for(let j=a;j<=b;j++){
+     const u=(j-a+1)/distance,u2=u*u,u3=u2*u,v=(2*u3-3*u2+1)*left+(u3-2*u2+u)*d0+(-2*u3+3*u2)*right+(u3-u2)*d1;
+     const bound=Math.max(Math.abs(x[j]),Math.min(clipLevel*2,Math.max(clipLevel,sign*v))),estimate=sign*bound;
+     y[j]=x[j]+amount*(estimate-x[j]);edits++;
+    }
+   }
+  }else if(mode==="deess"){
+   const h=filt("bandpass",Math.min(6500,rate*.38),1.1),threshold=10**(essThreshold/20),attack=Math.exp(-1/(rate*.002)),release=Math.exp(-1/(rate*.06));let env=0;
+   for(let i=0;i<frames;i++){const band=h(x[i]),v=Math.abs(band),k=v>env?attack:release;env=k*env+(1-k)*v;const reduction=Math.min(essReduction,Math.max(0,20*Math.log10(Math.max(env,1e-12)/threshold)));y[i]=x[i]+amount*band*(10**(-reduction/20)-1);}
+  }else if(mode==="dialogue"){
+   const hp=filt("highpass",80),presence=filt("peak",Math.min(2600,rate*.32),.85,3),attack=Math.exp(-1/(rate*.005)),release=Math.exp(-1/(rate*.09));let env=0;
+   for(let i=0;i<frames;i++){const v=presence(hp(x[i])),a=Math.abs(v),k=a>env?attack:release;env=k*env+(1-k)*a;const g=10**(-Math.min(9,Math.max(0,20*Math.log10(Math.max(env,1e-12)/.15))*.5)/20);y[i]=x[i]+amount*(v*g-x[i]);}
+  }else if(mode==="tail"){
+   const attack=Math.exp(-1/(rate*.003)),release=Math.exp(-1/(rate*.08));let env=0;
+   for(let i=0;i<frames;i++){const a=Math.abs(x[i]),k=a>env?attack:release;env=k*env+(1-k)*a;const atten=Math.min(18,Math.max(0,20*Math.log10(.025/Math.max(env,1e-12))*.7));y[i]=x[i]*(1-amount+amount*10**(-atten/20));}
+  }else{
+   const n=2048,hop=n/2,win=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),re=new Float64Array(n),im=new Float64Array(n),gain=1-amount*(1-10**(-bandReduction/20));y.fill(0);
+   const edge=Math.max(.005,n/rate/2),df=rate/n;
+   for(let off=-hop;off<frames;off+=hop){
+    const center=(off+n/2)/rate,tw=Math.max(0,Math.min(1,(center-start)/edge,(end-center)/edge));
+    im.fill(0);for(let k=0;k<n;k++){const i=off+k;re[k]=(i>=0&&i<frames?x[i]:0)*win[k];}audio.fft(re,im);
+    for(let k=0;k<=n/2;k++){const hz=k*df,fw=Math.max(0,Math.min(1,(hz-bandLow)/df,(bandHigh-hz)/df)),g=1-tw*fw*(1-gain);re[k]*=g;im[k]*=-g;if(k>0&&k<n/2){re[n-k]*=g;im[n-k]*=-g;}}
+    audio.fft(re,im);
+    for(let k=0;k<n;k++){const i=off+k;if(i>=0&&i<frames)y[i]+=re[k]/n*win[k];}
+   }
+  }
+  return y;
+ });
+ const outputs=[];
+ for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]],["removed-residual",(i,c)=>source[c][i]-result[c][i]]]){
+  const o=encode({sampleRate:rate,channels,frames,readAt},"wav32f");outputs.push({name,buffer:o.buffer,outOfRangeSamples:o.outOfRangeSamples});
+ }
+ return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,note:notes[mode]};
+}
+function spectrogramPreview(buffer,{columns=160,rows=80}={}){
+ const w=open(buffer);
+ if(!Number.isInteger(columns)||columns<8||columns>240||!Number.isInteger(rows)||rows<16||rows>128||w.sampleRate<8000||w.sampleRate>192000)throw Error("Invalid spectrogram settings.");
+ const n=1024,win=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/n)),re=new Float64Array(n),im=new Float64Array(n),p=new Float64Array(n/2+1),pixels=new Uint8Array(columns*rows);
+ for(let x=0;x<columns;x++){
+  const center=Math.round(x*(w.frames-1)/(columns-1));p.fill(0);
+  for(let c=0;c<w.channels;c++){im.fill(0);for(let i=0;i<n;i++){const j=center+i-n/2;re[i]=(j>=0&&j<w.frames?w.readAt(j,c):0)*win[i];}audio.fft(re,im);for(let k=0;k<=n/2;k++)p[k]+=(re[k]*re[k]+im[k]*im[k])/(w.channels*(n/4)**2);}
+  for(let y=0;y<rows;y++){const lo=Math.floor(y*(n/2+1)/rows),hi=Math.max(lo+1,Math.floor((y+1)*(n/2+1)/rows));let power=0;for(let k=lo;k<hi;k++)power=Math.max(power,p[k]);const d=power>0?10*Math.log10(power):-100;pixels[(rows-1-y)*columns+x]=Math.round(255*Math.max(0,Math.min(1,(d+100)/100)));}
+ }
+ return {columns,rows,pixels,durationSeconds:w.frames/w.sampleRate,nyquistHz:w.sampleRate/2, note:"Sampled 1024-point FFT, linear frequency, approximate -100 to 0 dB display; not a full-resolution spectrogram."};
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+})(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* Browser workbench; all processing is local. */
+(function initWorkbench(){
+  'use strict';
+  const ids=['signal','loudness','ir','batch','midi','session','bench','restore'];
+  const e=id=>document.getElementById(id),value=id=>e(id).value,num=id=>{const v=value(id);if(!String(v).trim()||!Number.isFinite(Number(v)))throw Error('Enter a valid number.');return Number(v);},checked=id=>e(id).checked;
+  const fmt=(n,unit='')=>n===null?'N/A':Number(n).toFixed(2)+(unit?' '+unit:'');
+  const save=(data,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const json=(data,name)=>save(JSON.stringify(data,null,2)+'\n',name,'application/json');
+  const show=(id,lines)=>{e(id).textContent=Array.isArray(lines)?lines.join('\n'):String(lines);};
+  function panel(id){for(const n of ids){e('tool-'+n).hidden=n!==id;e('nav-'+n).setAttribute('aria-pressed',String(n===id));}if(id==='signal'&&current){renderWave(current.result);advancedUI.plot(current.result);}}
+  for(const id of ids)e('nav-'+id).addEventListener('click',()=>panel(id));
+  async function read(file){if(!file)throw Error('Select a WAV file first.');if(file.size>TLAudio.MAX_BYTES)throw Error('File exceeds 128 MiB.');return file.arrayBuffer();}
+  function run(button,output,fn){e(button).addEventListener('click',async()=>{if(e(button).disabled)return;e(button).disabled=true;show(output,'Working locally…');try{await fn();}catch(err){show(output,'Error: '+(err.message||String(err)));}finally{e(button).disabled=false;}});}
+  let lastLoud=null,lastIR=null,lastBatch=null,lastSession=null;
+  run('loud-run','loud-result',async()=>{
+    lastLoud=null;e('loud-save').disabled=true;
+    const f=e('loud-file').files[0],wantPeak=checked('loud-peak'),b=await read(f),l=TLTools.loudness(b),p=wantPeak?TLTools.interpolatedPeak(b):null;
+    lastLoud={app:'Tone Legion AudioToolkit',version:'0.7.0',file:f.name,loudness:l,interpolatedPeak:p};
+    show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
+  });
+  e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
+  function plotIR(r){
+    const c=e('ir-response');c.hidden=false;const scale=window.devicePixelRatio||1,w=Math.max(100,c.clientWidth),h=c.clientHeight||240;c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+    const ctx=c.getContext('2d');ctx.scale(scale,scale);
+    let top=0;for(const response of r.responses)for(const v of response)if(v!==null)top=Math.max(top,v);top=Math.ceil(top/10)*10;const bottom=top-90,l=42,ww=Math.max(1,w-l-12),hh=h-32,hi=r.sampleRate/2,lo=Math.min(Math.max(20,r.binHz),hi/2);
+    const x=f=>l+ww*Math.log(f/lo)/Math.log(hi/lo),y=v=>12+hh*(top-Math.max(bottom,Math.min(top,v)))/90;
+    ctx.font='10px monospace';
+    for(let v=top;v>=bottom;v-=15){ctx.strokeStyle='#344148';ctx.beginPath();ctx.moveTo(l,y(v));ctx.lineTo(l+ww,y(v));ctx.stroke();ctx.fillStyle='#a1aab6';ctx.fillText(String(v),3,y(v)+3);}
+    let previous=-100;
+    for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){if(f<lo||f>hi)continue;const xx=x(f);if(xx-previous<32||xx>w-23)continue;previous=xx;ctx.fillStyle='#a1aab6';ctx.fillText(f>=1000?f/1000+'k':String(f),xx-8,h-4);}
+    r.responses.forEach((a,ch)=>{ctx.strokeStyle=ch?'#70a7d5':'#8be2c9';ctx.beginPath();let begun=false;for(let k=1;k<a.length;k++){const f=k*r.binHz;if(f<lo)continue;const xx=x(f),yy=y(a[k]===null?bottom:a[k]);if(begun)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);begun=true;}}if(begun)ctx.stroke();});
+  }
+  run('ir-run','ir-result',async()=>{
+    lastIR=null;e('ir-wav').disabled=true;e('ir-csv').disabled=true;e('ir-response').hidden=true;
+    const options={trimLeading:checked('ir-leading'),trimTrailing:checked('ir-trailing'),thresholdDb:num('ir-threshold'),normalizeDb:checked('ir-normalize')?num('ir-target'):null},f=e('ir-file').files[0],b=await read(f),r=TLTools.irLab(b,options);
+    lastIR=r;show('ir-result',[f.name,'Source: '+r.sourceFrames+' frames | Peak at '+fmt(r.peakTimeMs,'ms'),'Prepared: '+r.frames+' frames | '+r.sampleRate+' Hz | '+r.channels+' channel(s)','Trimmed start/end: '+r.trimmedStartFrames+' / '+r.trimmedEndFrames+' frames','Gain: '+fmt(r.appliedGainDb,'dB')+' | Out-of-range output samples: '+r.output.outOfRangeSamples,'Ready to save a new WAV or frequency-response CSV.']);plotIR(r);e('ir-wav').disabled=false;e('ir-csv').disabled=false;
+  });
+  e('ir-wav').addEventListener('click',()=>{if(lastIR)save(lastIR.output.buffer,'prepared-ir.wav','audio/wav');});
+  e('ir-csv').addEventListener('click',()=>{if(!lastIR)return;const r=lastIR,lines=[r.channels===1?'frequency_hz,mono_magnitude_db':'frequency_hz,left_magnitude_db,right_magnitude_db'];for(let k=0;k<r.responses[0].length;k++)lines.push([(k*r.binHz).toFixed(6),...r.responses.map(a=>a[k]===null?'':a[k].toFixed(6))].join(','));save(lines.join('\n')+'\n','ir-response.csv','text/csv');});
+  window.addEventListener('resize',()=>{if(lastIR&&!e('tool-ir').hidden)plotIR(lastIR);});
+  e('nav-ir').addEventListener('click',()=>{if(lastIR)plotIR(lastIR);});
+  run('batch-run','batch-result',async()=>{
+    lastBatch=null;e('batch-save').disabled=true;e('batch-report').disabled=true;
+    const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
+    const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
+    for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
+    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.7.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
+  });
+  e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
+  e('batch-report').addEventListener('click',()=>{if(lastBatch)json(lastBatch.report,'batch-report.json');});
+  run('midi-run','midi-result',async()=>{
+    const [numerator,denominator]=value('midi-meter').split('/').map(Number),r=TLTools.midiForge({bpm:num('midi-bpm'),bars:num('midi-bars'),numerator,denominator,style:value('midi-style'),seed:num('midi-seed'),humanize:num('midi-human')});
+    save(r.buffer,'tone-legion-'+r.style+'-'+r.bpm+'bpm.mid','audio/midi');show('midi-result',[r.notes+' drum notes | '+r.bars+' bars | '+r.numerator+'/'+r.denominator+' | '+r.bpm+' BPM','Style: '+r.style+' | Seed: '+r.seed+' | Humanization: '+r.humanize+' ticks','MIDI download requested. Import into a drum instrument.']);
+  });
+  run('session-run','session-result',async()=>{
+    lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
+    if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
+    const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
+    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.7.0',...r};
+    show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
+  });
+  e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
+  (function attachBench(){
+ let report=null;
+ function lines(r){
+  return [r.kind==='browser-dsp'?'Browser DSP / '+r.workload:'Imported native effect / '+r.plugin,r.sample_rate+' Hz | '+r.block_size+' frames | '+r.channels+' channel(s) | '+r.calls+' measured calls','Block budget: '+fmt(r.budget_ms,'ms'),'Mean: '+fmt(r.mean_ms,'ms')+' | Median: '+fmt(r.median_ms,'ms'),'P95: '+fmt(r.p95_ms,'ms')+' | P99: '+fmt(r.p99_ms,'ms')+' | Max: '+fmt(r.max_ms,'ms'),'Mean / P95 budget: '+fmt(r.mean_budget_percent,'%')+' / '+fmt(r.p95_budget_percent,'%'),'Calls over budget: '+r.calls_over_budget,r.kind==='browser-dsp'?'Zero-duration readings: '+r.zero_duration_calls:'Output frames: '+r.output_frames+' | Nonfinite output calls: '+r.nonfinite_output_calls,r.note];
+ }
+ run('bench-run','bench-result',async()=>{
+  report=null;e('bench-save').disabled=true;
+  const options={workload:value('bench-workload'),rate:num('bench-rate'),block:num('bench-block'),channels:num('bench-channels'),calls:num('bench-calls'),warmup:num('bench-warmup')};
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const r=TLTools.browserBench(options);
+  report={app:'Tone Legion AudioToolkit',version:'0.7.0',...r};
+  show('bench-result',lines(r));e('bench-save').disabled=false;
+ });
+ e('bench-save').addEventListener('click',()=>{if(report)json(report,'browser-dsp-benchmark.json');});
+ run('bench-import','bench-import-result',async()=>{
+  const f=e('bench-import-file').files[0];if(!f)throw Error('Select a native PluginBench JSON file.');if(f.size>1048576)throw Error('Report exceeds 1 MiB.');
+  show('bench-import-result',lines(TLTools.readBenchReport(JSON.parse(await f.text()))));
+ });
+})();
+(function attachRestore(){
+ let result=null,urls=[],worker=null,rejectWork=null,spec=null,selection=null;
+ const matrix=['reduce-center','center-only','mid-side','denoise'];
+ const rows={dehum:['hum','harm','q'],declick:['sens'],decrackle:['sens'],declip:['clip','clipmax'],deess:['ess','essmax'],'spectral-region':['t0','t1','f0','f1','band']};
+ const allRows=Object.values(rows).flat();
+ const setMode=()=>{const m=value('restore-mode'),noise=m==='denoise';for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=!noise;e('restore-amount').disabled=m==='center-only'||m==='mid-side';for(const id of new Set(allRows))e('restore-'+id+'-row').hidden=!(rows[m]||[]).includes(id);e('restore-spectrogram-panel').hidden=m!=='spectral-region';};
+ function clear(){for(const url of urls)URL.revokeObjectURL(url);urls=[];result=null;e('restore-outputs').replaceChildren();e('restore-zip').disabled=true;}
+ function stop(){if(worker)worker.terminate();worker=null;if(rejectWork){const fn=rejectWork;rejectWork=null;fn(Error('Processing cancelled.'));}}
+ function process(buffer,method,options){
+  if(typeof Worker==='undefined'||typeof Blob==='undefined')return Promise.resolve(TLTools[method](buffer,options));
+  let url;try{const code=e('restore-analyzer-source').textContent+'\n'+e('restore-tools-source').textContent+"\nself.onmessage=e=>{try{const {method,buffer,options}=e.data;const r=self.TLTools[method](buffer,options);self.postMessage({result:r},r.outputs?r.outputs.map(x=>x.buffer):r.pixels?[r.pixels.buffer]:[]);}catch(err){self.postMessage({error:String(err.message||err)});}};";url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);}catch(err){if(url)URL.revokeObjectURL(url);worker=null;return Promise.resolve(TLTools[method](buffer,options));}
+  e('restore-cancel').disabled=false;
+  return new Promise((resolve,reject)=>{rejectWork=reject;function done(){if(worker)worker.terminate();worker=null;rejectWork=null;e('restore-cancel').disabled=true;}worker.onmessage=event=>{done();event.data.error?reject(Error(event.data.error)):resolve(event.data.result);};worker.onerror=event=>{done();reject(Error(event.message||'Background worker failed. Try a modern browser.'));};worker.postMessage({method,buffer,options},[buffer]);});
+ }
+ e('restore-cancel').addEventListener('click',()=>{stop();e('restore-cancel').disabled=true;});
+ e('restore-mode').addEventListener('change',setMode);setMode();
+ e('restore-file').addEventListener('change',()=>{spec=null;selection=null;e('restore-spec-info').textContent='Analyze the new source before selecting a region.';const c=e('restore-spectrogram');c.getContext('2d').clearRect(0,0,c.width,c.height);});
+ e('restore-clear').addEventListener('click',()=>{if(e('restore-run').disabled||e('restore-spec').disabled)return;clear();show('restore-result','Results cleared.');});
+ function drawSpec(){
+  if(!spec)return;const c=e('restore-spectrogram'),ctx=c.getContext('2d');c.width=spec.columns;c.height=spec.rows;const img=ctx.createImageData(c.width,c.height);for(let i=0;i<spec.pixels.length;i++){const v=spec.pixels[i]/255;img.data[i*4]=Math.round(255*Math.max(0,(v-.55)*2.2));img.data[i*4+1]=Math.round(225*Math.min(1,v*1.4));img.data[i*4+2]=Math.round(65+160*v);img.data[i*4+3]=255;}ctx.putImageData(img,0,0);if(selection){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(Math.min(selection.x,selection.x2)*c.width,Math.min(selection.y,selection.y2)*c.height,Math.abs(selection.x2-selection.x)*c.width,Math.abs(selection.y2-selection.y)*c.height);}
+ }
+ function coord(event){const r=e('restore-spectrogram').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};}
+ const canvas=e('restore-spectrogram');let dragging=false;
+ canvas.addEventListener('pointerdown',event=>{if(!spec)return;const p=coord(event);selection={...p,x2:p.x,y2:p.y};dragging=true;canvas.setPointerCapture(event.pointerId);drawSpec();});
+ canvas.addEventListener('pointermove',event=>{if(!dragging)return;const p=coord(event);selection.x2=p.x;selection.y2=p.y;drawSpec();});
+ canvas.addEventListener('pointerup',event=>{if(!dragging)return;dragging=false;const p=coord(event);selection.x2=p.x;selection.y2=p.y;e('restore-t0').value=(Math.min(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-t1').value=(Math.max(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-f0').value=Math.round((1-Math.max(selection.y,selection.y2))*spec.nyquistHz);e('restore-f1').value=Math.round((1-Math.min(selection.y,selection.y2))*spec.nyquistHz);drawSpec();});
+ canvas.addEventListener('pointercancel',()=>{dragging=false;selection=null;drawSpec();});
+ run('restore-spec','restore-spec-info',async()=>{if(e('restore-run').disabled)throw Error('Wait for current repair or cancel it.');e('restore-run').disabled=true;try{const f=e('restore-file').files[0];spec=await process(await read(f),'spectrogramPreview',{});selection=null;drawSpec();e('restore-t0').value='0';e('restore-t1').value=String(spec.durationSeconds);e('restore-f0').value='0';e('restore-f1').value=String(spec.nyquistHz);show('restore-spec-info',[spec.note,spec.durationSeconds.toFixed(3)+' s | 0–'+spec.nyquistHz+' Hz. Drag to select.']);}finally{e('restore-run').disabled=false;e('restore-cancel').disabled=true;}});
+ run('restore-run','restore-result',async()=>{
+  if(e('restore-spec').disabled)throw Error('Wait for spectrogram analysis.');e('restore-spec').disabled=true;clear();
+  try{const f=e('restore-file').files[0],mode=value('restore-mode'),options={mode,amount:mode==='center-only'||mode==='mid-side'?1:num('restore-amount')/100};
+  if(mode==='denoise')Object.assign(options,{noiseStart:num('restore-start'),noiseEnd:num('restore-end'),maxReductionDb:num('restore-max')});
+  if(mode==='dehum')Object.assign(options,{mainsHz:num('restore-hum'),harmonics:num('restore-harm'),q:num('restore-q')});
+  if(mode==='declick'||mode==='decrackle')options.sensitivity=num('restore-sens');
+  if(mode==='declip')Object.assign(options,{clipLevel:num('restore-clip'),clipMax:num('restore-clipmax')});
+  if(mode==='deess')Object.assign(options,{essThreshold:num('restore-ess'),essReduction:num('restore-essmax')});
+  if(mode==='spectral-region')Object.assign(options,{start:num('restore-t0'),end:num('restore-t1'),bandLow:num('restore-f0'),bandHigh:num('restore-f1'),bandReduction:num('restore-band')});
+  const r=await process(await read(f),matrix.includes(mode)?'restore':'repair',options);result=r;
+  const all=[{name:'Original (audition)',blob:f,original:true},...r.outputs];
+  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob||new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.className='secondary';download.textContent='Save '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(download);}e('restore-outputs').append(card);}
+  const bytes=r.outputs.reduce((s,o)=>s+o.buffer.byteLength,0);e('restore-zip').disabled=bytes>TLTools.MAX_OUTPUT-65536;
+  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,r.edits!==undefined?'Interpolated sample events: '+r.edits+' | skipped clipped runs: '+r.skipped:'','Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0),e('restore-zip').disabled?'Use individual WAV downloads (ZIP limit).':'Ready for export.'].filter(Boolean));
+  }finally{e('restore-spec').disabled=false;e('restore-cancel').disabled=true;}
+ });
+ e('restore-zip').addEventListener('click',()=>{if(!result)return;try{save(TLTools.zipStore(result.outputs.map(o=>({name:o.name+'.wav',buffer:o.buffer}))), 'restoration-outputs.zip','application/zip');}catch(err){show('restore-result','ZIP error: '+err.message);}});
+})();
+})();
+
+</script><script>
+(()=>{
+ const cards=[...document.querySelectorAll('.tool-nav .tool-card')],filters=[...document.querySelectorAll('.tool-filters button')],search=document.getElementById('tool-search'),count=document.getElementById('tool-count');let category='all';
+ function filter(){const q=search.value.trim().toLowerCase();let visible=0;for(const c of cards){const match=(category==='all'||c.dataset.category.split(' ').includes(category))&&(!q||c.dataset.search.toLowerCase().includes(q));c.hidden=!match;if(match)visible++;}count.textContent=visible?visible+' of '+cards.length+' tools':'No tools found. Try another term.';}
+ for(const b of filters)b.addEventListener('click',()=>{category=b.dataset.filter;for(const x of filters)x.setAttribute('aria-pressed',String(x===b));filter();});
+ search.addEventListener('input',filter);filter();
+ for(const b of cards.filter(c=>c.tagName==='BUTTON'))b.addEventListener('click',()=>{const title=document.getElementById('workspace-title');title.textContent=b.dataset.title;title.focus({preventScroll:true});document.getElementById('workspace').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
+})();
+</script></body></html>
