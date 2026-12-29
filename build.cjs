@@ -1,2 +1,10 @@
 'use strict';
-const fs=require('node:fs');const path=require('node:path');const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');const template=read('index.template.html');if(!template.includes('/* __ANALYZER__ */'))throw new Error('Missing analyzer placeholder');fs.writeFileSync(path.join(__dirname,'index.html'),template.replace('/* __ANALYZER__ */',()=>read('analyzer.js')));console.log('Built index.html');
+const fs=require('node:fs'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
+let html=read('index.template.html');
+for(const [mark,file] of [['/* __ANALYZER__ */','analyzer.js'],['/* __TOOLS__ */','tools.js'],['/* __WORKBENCH__ */','workbench.js']]){
+ if(html.split(mark).length!==2)throw Error('Missing or duplicate '+mark);
+ html=html.replace(mark,()=>read(file));
+}
+fs.writeFileSync(path.join(__dirname,'index.html'),html);
+console.log('Built index.html');

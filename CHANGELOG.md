@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 — development preview
+
+- Added module navigation and browser interfaces for loudness/estimated intersample peak, IR Lab, batch conversion, MIDI Forge and Session Doctor.
+- Added WAV/AIFF output, uncompressed ZIP export, standard MIDI generation and non-destructive session inventory.
+- Added optional native PluginBench effect benchmark CLI and mock-effect tests.
+- Kept previous signal/spectrum/DI tools and dependency-free standalone build.
+- Limitations: loudness 48 kHz only, interpolated peak estimate not certified, batch retains sample rate, manifest-based session checks, native host compatibility untested.
+
 ## 0.2.0 — development preview
 
 - Added offline FFT spectrum, selectable channel view, relative frequency-band energy and CSV export.

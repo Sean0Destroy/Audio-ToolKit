@@ -4,15 +4,62 @@
 <style>
 :root{color-scheme:dark;--bg:#111316;--panel:#1a1e23;--line:#353b43;--txt:#edf0f3;--muted:#a1aab6;--accent:#8be2c9;--warn:#f3bd83}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#232a2f 0,transparent 45%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}main{max-width:1080px;margin:0 auto;padding:30px 24px 48px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 20px;gap:12px}.brand{font-weight:800;letter-spacing:.24em;font-size:12px;color:var(--accent)}.tag{font:11px ui-monospace,monospace;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:4px}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.1;margin:25px 0 8px}h2{font-size:15px;letter-spacing:.025em;margin:0 0 14px}p{color:var(--muted);margin:6px 0 18px}.drop{margin:22px 0 16px;padding:23px 20px;border:1px dashed #52636b;border-radius:10px;background:#171c20;display:flex;align-items:center;justify-content:space-between;gap:12px}.drop.active{border-color:var(--accent);background:#20322f}.drop strong{font-size:16px}.drop small{display:block;color:var(--muted)}button,.pick{display:inline-block;background:var(--accent);border:0;color:#152321;font-weight:700;font-size:14px;border-radius:5px;padding:10px 15px;cursor:pointer;white-space:nowrap}button.secondary{background:transparent;border:1px solid var(--line);color:var(--txt)}button:disabled{opacity:.45;cursor:default}button:focus-visible,.pick:focus-within{outline:2px solid white;outline-offset:4px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.status{min-height:27px;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a5}.panel{border:1px solid var(--line);background:linear-gradient(140deg,#1e2328,#181c20);border-radius:9px;padding:18px;margin:12px 0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.meta{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font:12px ui-monospace,monospace;padding:5px 0 10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:7px;min-width:0}.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font:700 24px/1.4 ui-monospace,monospace;color:var(--txt);overflow-wrap:anywhere}.metric .sub{font-size:11px;color:var(--muted)}canvas{width:100%;height:200px;background:#101417;border:1px solid #30373c;border-radius:5px;display:block}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid #32383e;white-space:nowrap}th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}.foot{font-size:12px;color:var(--muted);margin-top:12px}.warning{color:var(--warn)}[hidden]{display:none!important}@media(max-width:650px){main{padding:20px 13px}.metrics{grid-template-columns:repeat(2,1fr)}.drop{flex-direction:column;align-items:stretch}.pick{text-align:center}.panel{padding:12px}.panel-head{flex-wrap:wrap}.metric .v{font-size:20px}}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.small-label{font-size:12px;color:var(--muted)}select{border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--txt);padding:9px;font:inherit;max-width:100%}.spectrum{height:240px}#di-rows td:last-child{text-align:left;white-space:normal;min-width:160px}#demo{margin:0 0 10px}.panel h2{letter-spacing:.045em}
-</style></head><body><main><header><div class="brand">TONE LEGION / LABS</div><div class="tag">PUBLIC PREVIEW · 0.2.0</div></header>
-<h1>AudioToolkit<span style="color:var(--accent)">.</span></h1><p>Offline signal, spectrum and recording diagnostics. Your audio stays on this device.</p>
-<div id="drop" class="drop"><div><strong>Inspect a WAV recording</strong><small>Mono / stereo · PCM 8–32 bit or float32 · up to 128 MiB</small></div><label class="pick">Choose WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label></div><button id="demo" class="secondary">Try synthetic demo</button><div id="status" role="status" aria-live="polite" class="status">Choose a WAV file or drag one here to begin.</div>
+.tool-nav{display:flex;flex-wrap:wrap;gap:7px;padding:14px 0 8px}.tool-nav button{color:var(--txt);background:var(--panel);border:1px solid var(--line);white-space:normal;padding:9px 12px;font-size:12px}.tool-nav button[aria-pressed=true]{color:#152321;background:var(--accent);border-color:var(--accent)}.toolkit{margin-top:16px}.tool-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.tool-fields label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}.tool-fields .check{flex-direction:row;align-items:center;align-self:center;color:var(--txt)}.tool-fields .full{grid-column:1/-1}.tool-fields input[type=file]{position:static;width:100%;height:auto;opacity:1;font-size:12px;color:var(--txt)}.tool-fields input[type=number],.tool-fields textarea,.tool-fields select{background:#101417;color:var(--txt);border:1px solid var(--line);padding:10px;border-radius:5px;font:inherit;width:100%;min-width:0}.tool-fields input:focus-visible,.tool-fields select:focus-visible,.tool-fields textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.tool-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#101417;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:14px;max-height:360px;overflow:auto;font:12px/1.6 ui-monospace,monospace}.toolkit p{margin-top:8px}.toolkit .actions{margin:10px 0}@media(max-width:650px){.tool-fields{grid-template-columns:1fr}.tool-nav button{flex:1 1 42%}.toolkit .actions button{white-space:normal}}
+</style></head><body><main><header><div class="brand">TONE LEGION / LABS</div><div class="tag">PUBLIC PREVIEW · 0.3.0</div></header>
+<h1>AudioToolkit<span style="color:var(--accent)">.</span></h1><p>A local audio engineering workbench. Analyze, prepare, convert and generate — your files stay on this device.</p>
+<nav class="tool-nav" aria-label="Toolkit modules">
+<button id="nav-signal" aria-pressed="true">Signal &amp; spectrum</button>
+<button id="nav-loudness" aria-pressed="false">Loudness</button>
+<button id="nav-ir" aria-pressed="false">IR Lab</button>
+<button id="nav-batch" aria-pressed="false">Batch convert</button>
+<button id="nav-midi" aria-pressed="false">MIDI Forge</button>
+<button id="nav-session" aria-pressed="false">Session Doctor</button>
+<button id="nav-bench" aria-pressed="false">PluginBench</button>
+</nav>
+<section id="tool-signal"><div id="drop" class="drop"><div><strong>Inspect a WAV recording</strong><small>Mono / stereo · PCM 8–32 bit or float32 · up to 128 MiB</small></div><label class="pick">Choose WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label></div><button id="demo" class="secondary">Try synthetic demo</button><div id="status" role="status" aria-live="polite" class="status">Choose a WAV file or drag one here to begin.</div>
 <section id="result" hidden><div class="panel"><div class="panel-head"><h2>01 / Signal overview</h2><button class="secondary" id="export">Export JSON report</button></div><div class="meta" id="meta"></div><canvas id="wave" role="img" aria-label="Waveform envelope for each channel"></canvas><div class="foot">Waveform envelope · channel peaks per display bucket · not a sample-accurate timeline</div></div>
 <div class="metrics"><div class="metric"><div class="k">Sample peak</div><div class="v" id="peak"></div><div class="sub">dBFS · loudest channel</div></div><div class="metric"><div class="k">Full-scale samples</div><div class="v" id="rail"></div><div class="sub">at or beyond format rail</div></div><div class="metric"><div class="k">Stereo correlation</div><div class="v" id="corr"></div><div class="sub">−1 opposed / +1 aligned</div></div><div class="metric"><div class="k">Mono fold-down</div><div class="v" id="mono"></div><div class="sub">dB vs mean stereo power</div></div></div>
 <div class="panel"><div class="panel-head"><h2>02 / Spectrum analyzer</h2><div class="actions"><label for="spec-channel" class="small-label">View</label><select id="spec-channel" aria-label="Spectrum channel"></select><button id="spectrum-csv" class="secondary">Export spectrum CSV</button></div></div><p class="foot" id="spec-info" role="status"></p><canvas id="spectrum" role="img" aria-label="Log-frequency magnitude spectrum in dBFS" class="spectrum"></canvas><div id="band-table" class="scroll"><table><thead><tr><th>Frequency band</th><th>Range (Hz)</th><th>Relative energy</th></tr></thead><tbody id="band-rows"></tbody></table></div><div class="foot">Sampled, DC-removed Hann windows; channel mean power is not mono summing. Magnitude is per-bin amplitude dBFS (not calibrated SPL or PSD). Relative band energy excludes DC. Peak bin is not a pitch detector.</div></div>
 <div class="panel"><h2>03 / Recording &amp; DI diagnostics</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Headroom (dB)</th><th>Crest (dB)</th><th>Quiet P10 (dBFS)</th><th>Loud P90 (dBFS)</th><th>Spread (dB)</th><th>Checks</th></tr></thead><tbody id="di-rows"></tbody></table></div><p class="foot" id="di-info"></p><div class="foot">P10/P90 are nearest-rank percentiles of complete, equal-length RMS sections (normally 50 ms); not noise floor, SNR, or measured dynamic range. Headroom is relative to 0 dBFS sample peak. Checks are heuristics, not guitar tone ratings or clipping proof.</div></div>
-<div class="panel"><h2>04 / Channel measurements</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Peak dBFS</th><th>RMS dBFS</th><th>DC offset</th><th>Full-scale samples</th><th>Near full scale*</th></tr></thead><tbody id="rows"></tbody></table></div><div class="foot">*Samples at or above −0.01 dBFS. Rail hits can indicate clipping, but are not proof of audible clipping. RMS uses full-scale amplitude as reference; a full-scale sine measures approximately −3.01 dBFS. No true-peak or LUFS measurement.</div></div></section>
-<div class="foot">Local-only prototype. No network requests, uploads, telemetry, plug-in source, or external dependencies. Standard RIFF/WAVE only; WAVE_FORMAT_EXTENSIBLE and RF64 are not supported yet.</div></main>
+<div class="panel"><h2>04 / Channel measurements</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Peak dBFS</th><th>RMS dBFS</th><th>DC offset</th><th>Full-scale samples</th><th>Near full scale*</th></tr></thead><tbody id="rows"></tbody></table></div><div class="foot">*Samples at or above −0.01 dBFS. Rail hits can indicate clipping, but are not proof of audible clipping. RMS uses full-scale amplitude as reference; a full-scale sine measures approximately −3.01 dBFS. Sample measurements only; see the separate Loudness module for experimental K-weighted and interpolated-peak analysis.</div></div></section>
+</section>
+<section id="tool-loudness" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Loudness &amp; interpolated peak</h2><span class="tag">MEASUREMENT PREVIEW</span></div>
+<p>Integrated loudness, maximum momentary and short-term loudness, and an estimated intersample peak.</p>
+<div class="tool-fields"><label class="toolfile">WAV recording<input id="loud-file" type="file" accept=".wav,audio/wav"></label><label class="check"><input id="loud-peak" type="checkbox" checked> Estimate 4× interpolated peak</label></div>
+<div class="actions"><button id="loud-run">Analyze recording</button><button id="loud-save" class="secondary" disabled>Export JSON</button></div>
+<pre id="loud-result" class="tool-output" role="status" aria-live="polite">Choose a WAV file.</pre>
+<p class="foot">48 kHz mono/stereo loudness only; minimum 400 ms. Short-term maximum requires 3 seconds. Interpolated peak is available for up to 4 million channel samples at supported WAV rates. The 4× windowed-sinc estimate is not a certified true-peak meter. No ITU/EBU conformance tests have been run.</p></section>
+<section id="tool-ir" class="panel toolkit" hidden>
+<div class="panel-head"><h2>IR Lab</h2><span class="tag">NONDESTRUCTIVE</span></div><p>Inspect an impulse response, preserve or trim its leading delay, remove quiet trailing samples, normalize and export a new WAV.</p>
+<div class="tool-fields"><label class="toolfile">Impulse response WAV<input id="ir-file" type="file" accept=".wav,audio/wav"></label><label>Trim threshold (dB relative to peak)<input id="ir-threshold" type="number" min="-120" max="0" step="1" value="-60"></label><label class="check"><input id="ir-leading" type="checkbox"> Trim leading samples</label><label class="check"><input id="ir-trailing" type="checkbox" checked> Trim trailing samples</label><label class="check"><input id="ir-normalize" type="checkbox" checked> Apply peak normalization</label><label>Target peak (dBFS)<input id="ir-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
+<div class="actions"><button id="ir-run">Inspect &amp; prepare</button><button id="ir-wav" class="secondary" disabled>Save processed WAV</button><button id="ir-csv" class="secondary" disabled>Export response CSV</button></div>
+<pre id="ir-result" class="tool-output" role="status" aria-live="polite">Choose an impulse response.</pre><canvas id="ir-response" class="spectrum" role="img" aria-label="Impulse response magnitude in decibels" hidden></canvas>
+<p class="foot">Maximum 131,072 frames. Output is 24-bit PCM WAV at the original sample rate. The FFT is the magnitude of the prepared IR (before PCM quantization), not a room correction or cabinet capture process. Threshold trimming can remove quiet tails; check the result before use.</p></section>
+<section id="tool-batch" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Batch Audio Converter</h2><span class="tag">LOCAL EXPORT</span></div><p>Convert selected WAV recordings into new files, with optional peak normalization and channel conversion.</p>
+<div class="tool-fields"><label class="toolfile">WAV files (up to 32)<input id="batch-files" type="file" accept=".wav,audio/wav" multiple></label><label>Output format<select id="batch-format"><option value="wav24">WAV · PCM 24-bit</option><option value="wav16">WAV · PCM 16-bit</option><option value="wav32f">WAV · Float 32-bit</option><option value="aiff24">AIFF · PCM 24-bit</option><option value="aiff16">AIFF · PCM 16-bit</option></select></label><label>Channels<select id="batch-channels"><option value="keep">Keep source</option><option value="mono">Mono (average stereo)</option><option value="stereo">Stereo (duplicate mono)</option></select></label><label class="check"><input id="batch-normalize" type="checkbox"> Peak normalize each file</label><label>Target peak (dBFS)<input id="batch-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
+<div class="actions"><button id="batch-run">Convert files</button><button id="batch-save" class="secondary" disabled>Download ZIP</button><button id="batch-report" class="secondary" disabled>Export report</button></div><pre id="batch-result" class="tool-output" role="status" aria-live="polite">Choose one or more WAV files.</pre>
+<p class="foot">Input: standard mono/stereo RIFF WAV only. Original sample rate retained; no resampling, FLAC/MP3 encoding, dither, metadata retention or destructive edits. Batch input total up to 128 MiB; uncompressed ZIP output up to 64 MiB. Integer output saturates out-of-range samples; float output retains them.</p></section>
+<section id="tool-midi" class="panel toolkit" hidden>
+<div class="panel-head"><h2>MIDI Forge</h2><span class="tag">SEEDED GENERATOR</span></div><p>Create original kick, snare and hi-hat patterns to import into your DAW or drum instrument.</p>
+<div class="tool-fields"><label>Tempo (quarter-note BPM)<input id="midi-bpm" type="number" min="40" max="240" value="140"></label><label>Bars<input id="midi-bars" type="number" min="1" max="32" value="4"></label><label>Meter<select id="midi-meter"><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="6/8">6/8</option></select></label><label>Style<select id="midi-style"><option value="djent">Syncopated / djent</option><option value="thall">Half-time / thall</option><option value="groove">Groove metal</option><option value="straight">Straight</option></select></label><label>Seed<input id="midi-seed" type="number" min="0" max="4294967295" value="1"></label><label>Humanize (0–20 ticks)<input id="midi-human" type="number" min="0" max="20" value="8"></label></div>
+<button id="midi-run">Generate &amp; download MIDI</button><pre id="midi-result" class="tool-output" role="status" aria-live="polite">Set your groove parameters.</pre>
+<p class="foot">Standard MIDI File type 0, 480 PPQ, channel 10 (GM kick 36, snare 38, closed hi-hat 42). Seeded timing and velocity variation; fixed pattern templates, not AI or a full drum composer. Map the notes for your drum library as needed.</p></section>
+<section id="tool-session" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Session Doctor</h2><span class="tag">READ ONLY</span></div><p>Inventory a selected session directory and compare it against an optional expected-file manifest. Detect missing paths, case mismatches, repeated basenames and empty files.</p>
+<div class="tool-fields"><label class="toolfile">Select session folder<input id="session-files" type="file" webkitdirectory multiple></label><label class="full">Expected relative paths (one per line, optional)<textarea id="session-manifest" rows="5" maxlength="2000000" placeholder="Audio/Guitar DI.wav&#10;Audio/Kick.wav"></textarea></label></div>
+<div class="actions"><button id="session-run">Check inventory</button><button id="session-save" class="secondary" disabled>Export JSON inventory</button></div><pre id="session-result" class="tool-output" role="status" aria-live="polite">Select a session folder in a supported browser.</pre>
+<p class="foot">No audio contents are read; no files are moved, modified, deleted or relinked. This compares user-supplied relative paths, not proprietary DAW session references. Same basename does not imply duplicate content. Limit 20,000 files; folder selection depends on browser support. Review filenames and inventory before sharing.</p></section>
+<section id="tool-bench" class="panel toolkit" hidden>
+<div class="panel-head"><h2>PluginBench</h2><span class="tag">NATIVE CLI PREVIEW</span></div><p>Run a controlled, offline audio-effect benchmark against a trusted local VST3 or, on supported macOS hosts, AU component. Browsers cannot directly load native DAW plugins.</p>
+<h2>Install in a Python virtual environment</h2><pre class="tool-output">python -m venv .venv
+# Activate the environment for your OS
+python -m pip install numpy pedalboard
+python native/pluginbench.py --help</pre>
+<h2>Example</h2><pre class="tool-output">python native/pluginbench.py "/path/to/Effect.vst3" --rate 48000 --block 128 --calls 500</pre>
+<p>Reports mean, median, P95/P99 and maximum host-inclusive processing time, callback-budget percentages and output frame counts. Uses synthetic audio. Run only plugins you trust; loading native code is not a sandbox. The optional host is not bundled.</p><p class="foot">Mock-effect timing tests only. Real plugin compatibility, DAW CPU comparison, plugin latency, and multi-instance stress tests have not been validated.</p></section>
+<div class="foot">Local-only browser workbench. No network requests, uploads or telemetry. Native PluginBench is a separate optional command-line tool. Standard RIFF/WAVE only; WAVE_FORMAT_EXTENSIBLE and RF64 are not supported yet.</div></main>
 <script>
 /* Tone Legion AudioToolkit | original standalone prototype | no dependencies. */
 (function (root) {
@@ -91,7 +138,7 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
   if(blockCount<5)flags.push("Fewer than five complete RMS sections; percentiles have limited meaning.");
   return {sectionFrames:blockFrames,sectionSeconds:blockFrames/sampleRate,sectionCount:blockCount,coveredFrames:blockCount*blockFrames,omittedTailFrames:frames-blockCount*blockFrames,channels,flags};
 }
-  function analyze(buffer, bins = 420) {
+  function openWav(buffer) {
     if (!(buffer instanceof ArrayBuffer)) throw new Error('Expected an ArrayBuffer.');
     if (buffer.byteLength > MAX_BYTES) throw new Error('File exceeds the 128 MiB prototype limit.');
     if (buffer.byteLength < 12) throw new Error('Incomplete WAV header.');
@@ -121,6 +168,17 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const bytes = bits / 8;
     if (!sampleRate || align !== bytes * channels || byteRate !== sampleRate * align || !data.len || data.len % align) throw new Error('Invalid WAV sample layout.');
     const frames = data.len / align;
+    function read(p) {
+      if (format === 3) return d.getFloat32(p, true);
+      if (bits === 8) return (d.getUint8(p) - 128) / 128;
+      if (bits === 16) return d.getInt16(p, true) / 32768;
+      if (bits === 24) { let n = d.getUint8(p) | (d.getUint8(p+1) << 8) | (d.getUint8(p+2) << 16); if (n & 0x800000) n -= 0x1000000; return n / 8388608; }
+      return d.getInt32(p, true) / 2147483648;
+    }
+    return {...fmt,bytes,frames,data,read,readAt:(frame,ch)=>read(data.start+frame*align+ch*bytes)};
+  }
+  function analyze(buffer, bins = 420) {
+    const {format,channels,sampleRate,align,bits,bytes,frames,data,read}=openWav(buffer);
     const count = Math.min(frames, Math.max(1, Math.min(1000, Number.isInteger(bins) ? bins : 420)));
     const stats = Array.from({length:channels}, () => ({peak:0, sum:0, sq:0, fullScaleSamples:0, nearFullScaleSamples:0}));
     const envelopes = Array.from({length:channels}, () => Array.from({length:count}, () => [Infinity,-Infinity]));
@@ -130,13 +188,6 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const blockFrames=Math.min(frames,Math.max(1,Math.round(sampleRate*.05),Math.ceil(frames/2048)));
     const blockPowers=Array.from({length:channels},()=>[]), blockSums=new Float64Array(channels);
     let nextBlock=blockFrames;
-    function read(p) {
-      if (format === 3) return d.getFloat32(p, true);
-      if (bits === 8) return (d.getUint8(p) - 128) / 128;
-      if (bits === 16) return d.getInt16(p, true) / 32768;
-      if (bits === 24) { let n = d.getUint8(p) | (d.getUint8(p+1) << 8) | (d.getUint8(p+2) << 16); if (n & 0x800000) n -= 0x1000000; return n / 8388608; }
-      return d.getInt32(p, true) / 2147483648;
-    }
     for (let i = 0, p = data.start; i < frames; i++, p += align) {
       const bucket = Math.floor(i * count / frames);
       let left = 0;
@@ -166,7 +217,7 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const diagnostics=recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRate,correlation,monoFoldDownSilent);
     return {sampleRate, channels, bits, encoding:format===1?'PCM integer':'IEEE float', frames, durationSeconds:frames/sampleRate, perChannel, correlation, monoFoldDownDb, monoFoldDownSilent, envelopes, spectrum, diagnostics};
   }
-  const api = {analyze, MAX_BYTES};
+  const api = {analyze, openWav, fft, MAX_BYTES};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TLAudio = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
@@ -244,5 +295,175 @@ const advancedUI=(function installAdvancedUI(){
 })();
 function render(r){$('result').hidden=false;$('meta').textContent=[`${r.sampleRate.toLocaleString()} Hz`,`${r.bits}-bit ${r.encoding}`,r.channels===1?'MONO':'STEREO',`${r.durationSeconds.toFixed(3)} s`,`${r.frames.toLocaleString()} frames`].join('  /  ');const peaks=r.perChannel.map(x=>x.peakDbfs).filter(x=>x!==null);$('peak').textContent=fmt(peaks.length?Math.max(...peaks):null);const rails=r.perChannel.reduce((a,x)=>a+x.fullScaleSamples,0);$('rail').textContent=rails.toLocaleString();$('rail').classList.toggle('warning',rails>0);$('corr').textContent=na(r.correlation);$('mono').textContent=r.monoFoldDownSilent?'−∞':r.monoFoldDownDb===null?'N/A':fmt(r.monoFoldDownDb);$('rows').replaceChildren();r.perChannel.forEach((s,i)=>{const tr=document.createElement('tr');[r.channels===1?'Mono':i?'Right':'Left',fmt(s.peakDbfs),fmt(s.rmsDbfs),s.dcOffset.toExponential(3),s.fullScaleSamples.toLocaleString(),s.nearFullScaleSamples.toLocaleString()].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});$('rows').append(tr);});renderWave(r);advancedUI.render(r);}
 async function load(file){if(!file)return;const token=++sequence;current=null;$('result').hidden=true;$('status').className='status';$('status').textContent='Analyzing '+file.name+' …';try{if(file.size>TLAudio.MAX_BYTES)throw new Error('File exceeds 128 MiB.');const b=await file.arrayBuffer();if(token!==sequence)return;const r=TLAudio.analyze(b);current={name:file.name,result:r};render(r);$('status').textContent='Analysis complete · '+file.name;}catch(e){if(token!==sequence)return;$('status').className='status error';$('status').textContent=e.message||'Unable to read file.';}}
-$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='';});const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');load(e.dataTransfer.files[0]);});$('export').addEventListener('click',()=>{if(!current)return;const {envelopes,...metrics}=current.result;const report={app:'Tone Legion AudioToolkit',version:'0.2.0',file:current.name,...metrics};const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='audio-inspection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});window.addEventListener('resize',()=>{if(current){renderWave(current.result);advancedUI.plot(current.result);}});
+$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='';});const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');load(e.dataTransfer.files[0]);});$('export').addEventListener('click',()=>{if(!current)return;const {envelopes,...metrics}=current.result;const report={app:'Tone Legion AudioToolkit',version:'0.3.0',file:current.name,...metrics};const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='audio-inspection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});window.addEventListener('resize',()=>{if(current){renderWave(current.result);advancedUI.plot(current.result);}});
+</script>
+<script>
+/* Original standalone utility modules. */
+(function(root){const api=(function factory(audio){
+ 'use strict';
+ const MAX_OUTPUT=64*1024*1024,MAX_IR=131072,PEAK_LIMIT=4000000;
+ const db=x=>x>0?20*Math.log10(x):null,lu=x=>x>0?-.691+10*Math.log10(x):null;
+ function finite(x){if(!Number.isFinite(x))throw Error("Non-finite audio sample.");return x;}
+ function word(d,p,s){for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));}
+ function open(b){const w=audio.openWav(b);return {...w,readAt:(i,c)=>finite(w.readAt(i,c))};}
+ function biquad(b0,b1,b2,a1,a2){let z1=0,z2=0;return x=>{const y=b0*x+z1;z1=b1*x-a1*y+z2;z2=b2*x-a2*y;return y;};}
+ function loudness(buffer){
+  const w=open(buffer);
+  if(w.sampleRate!==48000)return {available:false,reason:"K-weighted loudness preview supports 48 kHz only."};
+  if(w.frames<19200)return {available:false,reason:"At least 400 ms of audio is required."};
+  const filters=Array.from({length:w.channels},()=>[biquad(1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585),biquad(1,-2,1,-1.99004745483398,.99007225036621)]);
+  const step=4800,blocks=[];let sum=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++){const f=filters[c],y=f[1](f[0](w.readAt(i,c)));sum+=y*y;}if((i+1)%step===0){blocks.push(sum/step);sum=0;}}
+  const moments=[];let maxM=0,maxS=0;
+  for(let i=3;i<blocks.length;i++){let p=0;for(let j=i-3;j<=i;j++)p+=blocks[j];p/=4;moments.push(p);maxM=Math.max(maxM,p);}
+  for(let i=29;i<blocks.length;i++){let p=0;for(let j=i-29;j<=i;j++)p+=blocks[j];maxS=Math.max(maxS,p/30);}
+  const gate=10**((-70+.691)/10),absolute=moments.filter(p=>p>gate),avg=a=>a.reduce((s,p)=>s+p,0)/a.length,relative=absolute.length?avg(absolute)*.1:null,accepted=relative===null?[]:absolute.filter(p=>p>relative);
+  return {available:true,method:"48 kHz BS.1770-style K weighting and two-stage gating; not conformance-tested",integratedLufs:accepted.length?lu(avg(accepted)):null,maxMomentaryLufs:lu(maxM),maxShortTermLufs:blocks.length>=30?lu(maxS):null,relativeGateLufs:relative===null?null:lu(relative),total400msBlocks:moments.length,acceptedBlocks:accepted.length,ignoredTailFrames:w.frames%step};
+ }
+ function interpolatedPeak(buffer){
+  const w=open(buffer);if(w.frames*w.channels>PEAK_LIMIT)return {available:false,reason:"Interpolated peak preview limited to 4 million channel samples."};
+  const radius=12,coeff=[];
+  for(let phase=1;phase<4;phase++){const p=phase/4,a=[];let sum=0;for(let k=-radius+1;k<=radius;k++){const x=p-k,h=Math.abs(x)<radius?Math.sin(Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/radius)):0;a.push(h);sum+=h;}coeff.push(a.map(h=>h/sum));}
+  const perChannel=[];
+  for(let c=0;c<w.channels;c++){
+   const samples=new Float64Array(w.frames);let samplePeak=0;
+   for(let i=0;i<w.frames;i++){samples[i]=w.readAt(i,c);samplePeak=Math.max(samplePeak,Math.abs(samples[i]));}
+   let peak=samplePeak;
+   for(let i=-radius;i<w.frames+radius;i++)for(const a of coeff){let y=0;for(let k=0;k<a.length;k++){const j=i+k-radius+1;if(j>=0&&j<w.frames)y+=samples[j]*a[k];}peak=Math.max(peak,Math.abs(y));}
+   perChannel.push({samplePeakDbfs:db(samplePeak),estimatedPeakDbtp:db(peak)});
+  }
+  const p=perChannel.map(x=>x.estimatedPeakDbtp).filter(x=>x!==null);
+  return {available:true,method:"4x, 24-tap-per-phase Hann-windowed sinc, zero-padded edges; estimate only",estimatedPeakDbtp:p.length?Math.max(...p):null,perChannel};
+ }
+ function encode(src,format){
+  if(!["wav16","wav24","wav32f","aiff16","aiff24"].includes(format))throw Error("Unsupported output format.");
+  const ai=format.startsWith("aiff"),fl=format==="wav32f",bits=fl?32:format.endsWith("16")?16:24;
+  const {sampleRate,channels,frames}=src,width=bits/8,align=channels*width,len=frames*align,header=ai?54:fl?56:44;
+  if(![1,2].includes(channels)||!Number.isInteger(frames)||frames<1||!Number.isInteger(sampleRate)||sampleRate<1||sampleRate>768000||len+header+len%2>MAX_OUTPUT)throw Error("Output exceeds format or 64 MiB limit.");
+  const b=new ArrayBuffer(header+len+len%2),d=new DataView(b);
+  if(ai){word(d,0,"FORM");d.setUint32(4,b.byteLength-8);word(d,8,"AIFF");word(d,12,"COMM");d.setUint32(16,18);d.setUint16(20,channels);d.setUint32(22,frames);d.setUint16(26,bits);const e=Math.floor(Math.log2(sampleRate)),m=BigInt(sampleRate)<<BigInt(63-e);d.setUint16(28,e+16383);d.setUint32(30,Number(m>>32n));d.setUint32(34,Number(m&0xffffffffn));word(d,38,"SSND");d.setUint32(42,len+8);}
+  else{word(d,0,"RIFF");d.setUint32(4,b.byteLength-8,true);word(d,8,"WAVE");word(d,12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,fl?3:1,true);d.setUint16(22,channels,true);d.setUint32(24,sampleRate,true);d.setUint32(28,sampleRate*align,true);d.setUint16(32,align,true);d.setUint16(34,bits,true);if(fl){word(d,36,"fact");d.setUint32(40,4,true);d.setUint32(44,frames,true);word(d,48,"data");d.setUint32(52,len,true);}else{word(d,36,"data");d.setUint32(40,len,true);}}
+  let outOfRangeSamples=0;
+  for(let i=0,p=header;i<frames;i++)for(let c=0;c<channels;c++,p+=width){const x=finite(src.readAt(i,c));if(x>1||x< -1)outOfRangeSamples++;if(fl){d.setFloat32(p,x,true);if(!Number.isFinite(d.getFloat32(p,true)))throw Error("Float32 output overflow.");continue;}const scale=2**(bits-1),v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));if(bits===16)d.setInt16(p,v,!ai);else if(ai){d.setUint8(p,v>>16);d.setUint8(p+1,v>>8);d.setUint8(p+2,v);}else{d.setUint8(p,v);d.setUint8(p+1,v>>8);d.setUint8(p+2,v>>16);}}
+  return {buffer:b,outOfRangeSamples,format,frames,channels,sampleRate};
+ }
+ function convert(buffer,{format="wav24",channelMode="keep",normalizeDb=null}={}){
+  const w=open(buffer);if(!["keep","mono","stereo"].includes(channelMode))throw Error("Invalid channel mode.");
+  if(normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Normalization target must be -60 to 0 dBFS.");
+  const channels=channelMode==="mono"?1:channelMode==="stereo"?2:w.channels,sample=(i,c)=>channels===1&&w.channels===2?(w.readAt(i,0)+w.readAt(i,1))/2:w.readAt(i,w.channels===1?0:c);
+  let peak=0;for(let i=0;i<w.frames;i++)for(let c=0;c<channels;c++)peak=Math.max(peak,Math.abs(sample(i,c)));
+  const gain=normalizeDb!==null&&peak>0?10**(normalizeDb/20)/peak:1;
+  return {...encode({sampleRate:w.sampleRate,channels,frames:w.frames,readAt:(i,c)=>sample(i,c)*gain},format),sourcePeakDbfs:db(peak),appliedGainDb:db(gain)};
+ }
+ function irLab(buffer,{trimLeading=false,trimTrailing=true,thresholdDb=-60,normalizeDb=-1}={}){
+  const w=open(buffer);if(w.frames>MAX_IR)throw Error("IR Lab supports up to 131,072 frames.");
+  if(!Number.isFinite(thresholdDb)||thresholdDb>0||thresholdDb< -120||normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Invalid IR settings.");
+  const mag=new Float64Array(w.frames);let peak=0,peakFrame=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++)mag[i]=Math.max(mag[i],Math.abs(w.readAt(i,c)));if(mag[i]>peak){peak=mag[i];peakFrame=i;}}
+  if(!peak)throw Error("Silent IR: no impulse response to normalize or inspect.");
+  const th=peak*10**(thresholdDb/20);let start=0,end=w.frames;if(trimLeading)while(start<end-1&&mag[start]<th)start++;if(trimTrailing)while(end>start+1&&mag[end-1]<th)end--;
+  const frames=end-start,gain=normalizeDb===null?1:10**(normalizeDb/20)/peak,src={sampleRate:w.sampleRate,channels:w.channels,frames,readAt:(i,c)=>w.readAt(i+start,c)*gain},fftSize=Math.max(2048,2**Math.ceil(Math.log2(frames))),responses=[];
+  for(let c=0;c<w.channels;c++){const re=new Float64Array(fftSize),im=new Float64Array(fftSize);for(let i=0;i<frames;i++)re[i]=src.readAt(i,c);audio.fft(re,im);responses.push(Array.from({length:fftSize/2+1},(_,k)=>db(Math.hypot(re[k],im[k]))));}
+  return {sourceFrames:w.frames,sourcePeakDbfs:db(peak),peakFrame,peakTimeMs:1000*peakFrame/w.sampleRate,trimmedStartFrames:start,trimmedEndFrames:w.frames-end,frames,sampleRate:w.sampleRate,channels:w.channels,appliedGainDb:db(gain),fftSize,binHz:w.sampleRate/fftSize,responses,output:encode(src,"wav24")};
+ }
+ function midiForge({bpm=120,bars=4,numerator=4,denominator=4,style="djent",seed=1,humanize=0}={}){
+  if(!Number.isInteger(bpm)||bpm<40||bpm>240||!Number.isInteger(bars)||bars<1||bars>32||![4,5,6,7].includes(numerator)||![4,8].includes(denominator)||!["djent","thall","groove","straight"].includes(style)||!Number.isInteger(seed)||seed<0||seed>4294967295||!Number.isInteger(humanize)||humanize<0||humanize>20)throw Error("Invalid MIDI settings.");
+  const ppq=480,steps=numerator*16/denominator,barTicks=steps*120,total=barTicks*bars,tempo=Math.round(60000000/bpm),events=[];let state=seed>>>0;
+  const rng=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  const add=(tick,note,velocity)=>{const off=humanize?Math.round((rng()*2-1)*humanize):0,t=Math.max(0,Math.min(total-61,tick+off)),v=Math.max(1,Math.min(127,velocity+(humanize?Math.round((rng()*2-1)*humanize/2):0)));events.push({t,order:1,data:[0x99,note,v]},{t:t+60,order:0,data:[0x89,note,0]});};
+  for(let bar=0;bar<bars;bar++)for(let step=0;step<steps;step++){const t=bar*barTicks+step*120;if(step%2===0)add(t,42,step%4===0?89:70);if(style==="thall"?step===Math.floor(steps/2):step%8===4)add(t,38,110);if(style==="djent"?step%8===0||step%8===3||step%8===6:style==="thall"?step%11===0||step%11===5:style==="groove"?step%8===0||step%8===7||step%8===2:step%4===0)add(t,36,step===0?116:103);}
+  events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
+  const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
+  const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+ }
+ function sessionDoctor(entries,expectedText=""){
+  if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
+  const norm=s=>String(s).replace(/\\/g,"/").replace(/^\.\//,"").normalize("NFC"),valid=p=>p&&p.length<=2048&&!p.startsWith("/")&&!/^[A-Za-z]:/.test(p)&&!p.split("/").some(x=>x===".."||x==="."||!x)&&!p.includes("\0");
+  const exact=new Map(),folded=new Map(),names=new Map(),invalid=[];
+  for(const e of entries){const p=norm(e.path);if(!valid(p)||!Number.isSafeInteger(e.size)||e.size<0){invalid.push(p);continue;}if(exact.has(p))throw Error("Duplicate inventory path: "+p);exact.set(p,e.size);const k=p.toLowerCase();if(!folded.has(k))folded.set(k,[]);folded.get(k).push(p);const name=p.split("/").at(-1).toLowerCase();if(!names.has(name))names.set(name,[]);names.get(name).push(p);}
+  const expected=String(expectedText).split(/\r?\n/).map(s=>norm(s.trim())).filter(s=>s&&!s.startsWith("#"));if(expected.length>20000)throw Error("Expected manifest limited to 20,000 paths.");
+  const found=[],missing=[],caseMismatches=[],invalidExpected=[];for(const p of new Set(expected)){if(!valid(p)){invalidExpected.push(p);continue;}if(exact.has(p))found.push(p);else if(folded.has(p.toLowerCase()))caseMismatches.push({expected:p,candidates:folded.get(p.toLowerCase())});else missing.push(p);}
+  return {fileCount:exact.size,audioFileCount:Array.from(exact.keys()).filter(p=>/\.(wav|aif|aiff|flac|mp3|ogg|m4a|caf|bwf)$/i.test(p)).length,totalBytes:Array.from(exact.values()).reduce((a,b)=>a+b,0),zeroByteFiles:Array.from(exact).filter(([,s])=>s===0).map(([p])=>p),found,missing,caseMismatches,invalidExpected,invalidInventory:invalid,duplicateBasenames:Array.from(names.values()).filter(a=>a.length>1),caseCollisions:Array.from(folded.values()).filter(a=>a.length>1),inventory:Array.from(exact,([path,size])=>({path,size})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)};
+ }
+ function zipStore(entries){
+  if(!Array.isArray(entries)||entries.length<1||entries.length>64)throw Error("ZIP requires 1–64 output files.");
+  const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  const crc32=a=>{let c=0xffffffff;for(const x of a)c=table[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+  const seen=new Set(),items=entries.map(e=>{const name=String(e.name);if(!/^[A-Za-z0-9_.-]{1,120}$/.test(name)||name==="."||name===".."||seen.has(name)||!(e.buffer instanceof ArrayBuffer))throw Error("Invalid ZIP entry.");seen.add(name);return {name,data:new Uint8Array(e.buffer)};});
+  const localLen=items.reduce((s,e)=>s+30+e.name.length+e.data.length,0),centralLen=items.reduce((s,e)=>s+46+e.name.length,0);if(localLen+centralLen+22>MAX_OUTPUT)throw Error("ZIP exceeds 64 MiB output limit.");
+  const b=new ArrayBuffer(localLen+centralLen+22),d=new DataView(b),u=new Uint8Array(b);let p=0,c=localLen;
+  for(const e of items){const n=e.name.length,len=e.data.length,crc=crc32(e.data);d.setUint32(p,0x04034b50,true);d.setUint16(p+4,20,true);d.setUint16(p+12,33,true);d.setUint32(p+14,crc,true);d.setUint32(p+18,len,true);d.setUint32(p+22,len,true);d.setUint16(p+26,n,true);word(d,p+30,e.name);u.set(e.data,p+30+n);d.setUint32(c,0x02014b50,true);d.setUint16(c+4,20,true);d.setUint16(c+6,20,true);d.setUint16(c+14,33,true);d.setUint32(c+16,crc,true);d.setUint32(c+20,len,true);d.setUint32(c+24,len,true);d.setUint16(c+28,n,true);d.setUint32(c+42,p,true);word(d,c+46,e.name);p+=30+n+len;c+=46+n;}
+  d.setUint32(c,0x06054b50,true);d.setUint16(c+8,items.length,true);d.setUint16(c+10,items.length,true);d.setUint32(c+12,centralLen,true);d.setUint32(c+16,localLen,true);return b;
+ }
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+})(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* Browser workbench; all processing is local. */
+(function initWorkbench(){
+  'use strict';
+  const ids=['signal','loudness','ir','batch','midi','session','bench'];
+  const e=id=>document.getElementById(id),value=id=>e(id).value,num=id=>{const v=value(id);if(!String(v).trim()||!Number.isFinite(Number(v)))throw Error('Enter a valid number.');return Number(v);},checked=id=>e(id).checked;
+  const fmt=(n,unit='')=>n===null?'N/A':Number(n).toFixed(2)+(unit?' '+unit:'');
+  const save=(data,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const json=(data,name)=>save(JSON.stringify(data,null,2)+'\n',name,'application/json');
+  const show=(id,lines)=>{e(id).textContent=Array.isArray(lines)?lines.join('\n'):String(lines);};
+  function panel(id){for(const n of ids){e('tool-'+n).hidden=n!==id;e('nav-'+n).setAttribute('aria-pressed',String(n===id));}if(id==='signal'&&current){renderWave(current.result);advancedUI.plot(current.result);}}
+  for(const id of ids)e('nav-'+id).addEventListener('click',()=>panel(id));
+  async function read(file){if(!file)throw Error('Select a WAV file first.');if(file.size>TLAudio.MAX_BYTES)throw Error('File exceeds 128 MiB.');return file.arrayBuffer();}
+  function run(button,output,fn){e(button).addEventListener('click',async()=>{if(e(button).disabled)return;e(button).disabled=true;show(output,'Working locally…');try{await fn();}catch(err){show(output,'Error: '+(err.message||String(err)));}finally{e(button).disabled=false;}});}
+  let lastLoud=null,lastIR=null,lastBatch=null,lastSession=null;
+  run('loud-run','loud-result',async()=>{
+    lastLoud=null;e('loud-save').disabled=true;
+    const f=e('loud-file').files[0],wantPeak=checked('loud-peak'),b=await read(f),l=TLTools.loudness(b),p=wantPeak?TLTools.interpolatedPeak(b):null;
+    lastLoud={app:'Tone Legion AudioToolkit',version:'0.3.0',file:f.name,loudness:l,interpolatedPeak:p};
+    show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
+  });
+  e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
+  function plotIR(r){
+    const c=e('ir-response');c.hidden=false;const scale=window.devicePixelRatio||1,w=Math.max(100,c.clientWidth),h=c.clientHeight||240;c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+    const ctx=c.getContext('2d');ctx.scale(scale,scale);
+    let top=0;for(const response of r.responses)for(const v of response)if(v!==null)top=Math.max(top,v);top=Math.ceil(top/10)*10;const bottom=top-90,l=42,ww=Math.max(1,w-l-12),hh=h-32,hi=r.sampleRate/2,lo=Math.min(Math.max(20,r.binHz),hi/2);
+    const x=f=>l+ww*Math.log(f/lo)/Math.log(hi/lo),y=v=>12+hh*(top-Math.max(bottom,Math.min(top,v)))/90;
+    ctx.font='10px monospace';
+    for(let v=top;v>=bottom;v-=15){ctx.strokeStyle='#344148';ctx.beginPath();ctx.moveTo(l,y(v));ctx.lineTo(l+ww,y(v));ctx.stroke();ctx.fillStyle='#a1aab6';ctx.fillText(String(v),3,y(v)+3);}
+    let previous=-100;
+    for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){if(f<lo||f>hi)continue;const xx=x(f);if(xx-previous<32||xx>w-23)continue;previous=xx;ctx.fillStyle='#a1aab6';ctx.fillText(f>=1000?f/1000+'k':String(f),xx-8,h-4);}
+    r.responses.forEach((a,ch)=>{ctx.strokeStyle=ch?'#70a7d5':'#8be2c9';ctx.beginPath();let begun=false;for(let k=1;k<a.length;k++){const f=k*r.binHz;if(f<lo)continue;const xx=x(f),yy=y(a[k]===null?bottom:a[k]);if(begun)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);begun=true;}}if(begun)ctx.stroke();});
+  }
+  run('ir-run','ir-result',async()=>{
+    lastIR=null;e('ir-wav').disabled=true;e('ir-csv').disabled=true;e('ir-response').hidden=true;
+    const options={trimLeading:checked('ir-leading'),trimTrailing:checked('ir-trailing'),thresholdDb:num('ir-threshold'),normalizeDb:checked('ir-normalize')?num('ir-target'):null},f=e('ir-file').files[0],b=await read(f),r=TLTools.irLab(b,options);
+    lastIR=r;show('ir-result',[f.name,'Source: '+r.sourceFrames+' frames | Peak at '+fmt(r.peakTimeMs,'ms'),'Prepared: '+r.frames+' frames | '+r.sampleRate+' Hz | '+r.channels+' channel(s)','Trimmed start/end: '+r.trimmedStartFrames+' / '+r.trimmedEndFrames+' frames','Gain: '+fmt(r.appliedGainDb,'dB')+' | Out-of-range output samples: '+r.output.outOfRangeSamples,'Ready to save a new WAV or frequency-response CSV.']);plotIR(r);e('ir-wav').disabled=false;e('ir-csv').disabled=false;
+  });
+  e('ir-wav').addEventListener('click',()=>{if(lastIR)save(lastIR.output.buffer,'prepared-ir.wav','audio/wav');});
+  e('ir-csv').addEventListener('click',()=>{if(!lastIR)return;const r=lastIR,lines=[r.channels===1?'frequency_hz,mono_magnitude_db':'frequency_hz,left_magnitude_db,right_magnitude_db'];for(let k=0;k<r.responses[0].length;k++)lines.push([(k*r.binHz).toFixed(6),...r.responses.map(a=>a[k]===null?'':a[k].toFixed(6))].join(','));save(lines.join('\n')+'\n','ir-response.csv','text/csv');});
+  window.addEventListener('resize',()=>{if(lastIR&&!e('tool-ir').hidden)plotIR(lastIR);});
+  e('nav-ir').addEventListener('click',()=>{if(lastIR)plotIR(lastIR);});
+  run('batch-run','batch-result',async()=>{
+    lastBatch=null;e('batch-save').disabled=true;e('batch-report').disabled=true;
+    const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
+    const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
+    for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
+    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.3.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
+  });
+  e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
+  e('batch-report').addEventListener('click',()=>{if(lastBatch)json(lastBatch.report,'batch-report.json');});
+  run('midi-run','midi-result',async()=>{
+    const [numerator,denominator]=value('midi-meter').split('/').map(Number),r=TLTools.midiForge({bpm:num('midi-bpm'),bars:num('midi-bars'),numerator,denominator,style:value('midi-style'),seed:num('midi-seed'),humanize:num('midi-human')});
+    save(r.buffer,'tone-legion-'+r.style+'-'+r.bpm+'bpm.mid','audio/midi');show('midi-result',[r.notes+' drum notes | '+r.bars+' bars | '+r.numerator+'/'+r.denominator+' | '+r.bpm+' BPM','Style: '+r.style+' | Seed: '+r.seed+' | Humanization: '+r.humanize+' ticks','MIDI download requested. Import into a drum instrument.']);
+  });
+  run('session-run','session-result',async()=>{
+    lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
+    if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
+    const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
+    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.3.0',...r};
+    show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
+  });
+  e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
+})();
+
 </script></body></html>
