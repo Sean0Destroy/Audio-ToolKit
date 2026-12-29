@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — Restoration Studio expansion
+
+- Added eight repair modes, sampled spectrogram region selection, background worker processing and cancellation.
+- Expanded DSP restoration limit from 4 to 15 million channel samples and reduced overlap-add scratch memory.
+
 ## 0.4.0 — Restoration preview
 
 - Added local stereo matrix and noise-reference restoration, audition and float32 WAV/ZIP exports.

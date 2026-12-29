@@ -15,7 +15,7 @@
   run('loud-run','loud-result',async()=>{
     lastLoud=null;e('loud-save').disabled=true;
     const f=e('loud-file').files[0],wantPeak=checked('loud-peak'),b=await read(f),l=TLTools.loudness(b),p=wantPeak?TLTools.interpolatedPeak(b):null;
-    lastLoud={app:'Tone Legion AudioToolkit',version:'0.4.0',file:f.name,loudness:l,interpolatedPeak:p};
+    lastLoud={app:'Tone Legion AudioToolkit',version:'0.5.0',file:f.name,loudness:l,interpolatedPeak:p};
     show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
   });
   e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
@@ -44,7 +44,7 @@
     const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
     const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
     for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
-    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.4.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.5.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
     show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
   });
   e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
@@ -57,7 +57,7 @@
     lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
     if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
     const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
-    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.4.0',...r};
+    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.5.0',...r};
     show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
   });
   e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
@@ -71,7 +71,7 @@
   const options={workload:value('bench-workload'),rate:num('bench-rate'),block:num('bench-block'),channels:num('bench-channels'),calls:num('bench-calls'),warmup:num('bench-warmup')};
   await new Promise(resolve=>setTimeout(resolve,0));
   const r=TLTools.browserBench(options);
-  report={app:'Tone Legion AudioToolkit',version:'0.4.0',...r};
+  report={app:'Tone Legion AudioToolkit',version:'0.5.0',...r};
   show('bench-result',lines(r));e('bench-save').disabled=false;
  });
  e('bench-save').addEventListener('click',()=>{if(report)json(report,'browser-dsp-benchmark.json');});
@@ -81,19 +81,48 @@
  });
 })();
 (function attachRestore(){
- let result=null,urls=[];
+ let result=null,urls=[],worker=null,rejectWork=null,spec=null,selection=null;
+ const matrix=['reduce-center','center-only','mid-side','denoise'];
+ const rows={dehum:['hum','harm','q'],declick:['sens'],decrackle:['sens'],declip:['clip','clipmax'],deess:['ess','essmax'],'spectral-region':['t0','t1','f0','f1','band']};
+ const allRows=Object.values(rows).flat();
+ const setMode=()=>{const m=value('restore-mode'),noise=m==='denoise';for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=!noise;e('restore-amount').disabled=m==='center-only'||m==='mid-side';for(const id of new Set(allRows))e('restore-'+id+'-row').hidden=!(rows[m]||[]).includes(id);e('restore-spectrogram-panel').hidden=m!=='spectral-region';};
  function clear(){for(const url of urls)URL.revokeObjectURL(url);urls=[];result=null;e('restore-outputs').replaceChildren();e('restore-zip').disabled=true;}
- e('restore-clear').addEventListener('click',()=>{if(e('restore-run').disabled)return;clear();show('restore-result','Results cleared.');});
- e('restore-mode').addEventListener('change',()=>{const noise=value('restore-mode')==='denoise';for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=!noise;e('restore-amount').disabled=!noise&&value('restore-mode')!=='reduce-center';});
- for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=true;
+ function stop(){if(worker)worker.terminate();worker=null;if(rejectWork){const fn=rejectWork;rejectWork=null;fn(Error('Processing cancelled.'));}}
+ function process(buffer,method,options){
+  if(typeof Worker==='undefined'||typeof Blob==='undefined')return Promise.resolve(TLTools[method](buffer,options));
+  let url;try{const code=e('restore-analyzer-source').textContent+'\n'+e('restore-tools-source').textContent+"\nself.onmessage=e=>{try{const {method,buffer,options}=e.data;const r=self.TLTools[method](buffer,options);self.postMessage({result:r},r.outputs?r.outputs.map(x=>x.buffer):r.pixels?[r.pixels.buffer]:[]);}catch(err){self.postMessage({error:String(err.message||err)});}};";url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);}catch(err){if(url)URL.revokeObjectURL(url);worker=null;return Promise.resolve(TLTools[method](buffer,options));}
+  e('restore-cancel').disabled=false;
+  return new Promise((resolve,reject)=>{rejectWork=reject;function done(){if(worker)worker.terminate();worker=null;rejectWork=null;e('restore-cancel').disabled=true;}worker.onmessage=event=>{done();event.data.error?reject(Error(event.data.error)):resolve(event.data.result);};worker.onerror=event=>{done();reject(Error(event.message||'Background worker failed. Try a modern browser.'));};worker.postMessage({method,buffer,options},[buffer]);});
+ }
+ e('restore-cancel').addEventListener('click',()=>{stop();e('restore-cancel').disabled=true;});
+ e('restore-mode').addEventListener('change',setMode);setMode();
+ e('restore-file').addEventListener('change',()=>{spec=null;selection=null;e('restore-spec-info').textContent='Analyze the new source before selecting a region.';const c=e('restore-spectrogram');c.getContext('2d').clearRect(0,0,c.width,c.height);});
+ e('restore-clear').addEventListener('click',()=>{if(e('restore-run').disabled||e('restore-spec').disabled)return;clear();show('restore-result','Results cleared.');});
+ function drawSpec(){
+  if(!spec)return;const c=e('restore-spectrogram'),ctx=c.getContext('2d');c.width=spec.columns;c.height=spec.rows;const img=ctx.createImageData(c.width,c.height);for(let i=0;i<spec.pixels.length;i++){const v=spec.pixels[i]/255;img.data[i*4]=Math.round(255*Math.max(0,(v-.55)*2.2));img.data[i*4+1]=Math.round(225*Math.min(1,v*1.4));img.data[i*4+2]=Math.round(65+160*v);img.data[i*4+3]=255;}ctx.putImageData(img,0,0);if(selection){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(Math.min(selection.x,selection.x2)*c.width,Math.min(selection.y,selection.y2)*c.height,Math.abs(selection.x2-selection.x)*c.width,Math.abs(selection.y2-selection.y)*c.height);}
+ }
+ function coord(event){const r=e('restore-spectrogram').getBoundingClientRect();return {x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};}
+ const canvas=e('restore-spectrogram');let dragging=false;
+ canvas.addEventListener('pointerdown',event=>{if(!spec)return;const p=coord(event);selection={...p,x2:p.x,y2:p.y};dragging=true;canvas.setPointerCapture(event.pointerId);drawSpec();});
+ canvas.addEventListener('pointermove',event=>{if(!dragging)return;const p=coord(event);selection.x2=p.x;selection.y2=p.y;drawSpec();});
+ canvas.addEventListener('pointerup',event=>{if(!dragging)return;dragging=false;const p=coord(event);selection.x2=p.x;selection.y2=p.y;e('restore-t0').value=(Math.min(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-t1').value=(Math.max(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-f0').value=Math.round((1-Math.max(selection.y,selection.y2))*spec.nyquistHz);e('restore-f1').value=Math.round((1-Math.min(selection.y,selection.y2))*spec.nyquistHz);drawSpec();});
+ canvas.addEventListener('pointercancel',()=>{dragging=false;selection=null;drawSpec();});
+ run('restore-spec','restore-spec-info',async()=>{if(e('restore-run').disabled)throw Error('Wait for current repair or cancel it.');e('restore-run').disabled=true;try{const f=e('restore-file').files[0];spec=await process(await read(f),'spectrogramPreview',{});selection=null;drawSpec();e('restore-t0').value='0';e('restore-t1').value=String(spec.durationSeconds);e('restore-f0').value='0';e('restore-f1').value=String(spec.nyquistHz);show('restore-spec-info',[spec.note,spec.durationSeconds.toFixed(3)+' s | 0–'+spec.nyquistHz+' Hz. Drag to select.']);}finally{e('restore-run').disabled=false;e('restore-cancel').disabled=true;}});
  run('restore-run','restore-result',async()=>{
-  clear();const f=e('restore-file').files[0],mode=value('restore-mode'),options={mode,amount:mode==='reduce-center'||mode==='denoise'?num('restore-amount')/100:1};
+  if(e('restore-spec').disabled)throw Error('Wait for spectrogram analysis.');e('restore-spec').disabled=true;clear();
+  try{const f=e('restore-file').files[0],mode=value('restore-mode'),options={mode,amount:mode==='center-only'||mode==='mid-side'?1:num('restore-amount')/100};
   if(mode==='denoise')Object.assign(options,{noiseStart:num('restore-start'),noiseEnd:num('restore-end'),maxReductionDb:num('restore-max')});
-  const r=TLTools.restore(await read(f),options);result=r;
-  const all=[{name:'Original (audition)',buffer:await read(f),original:true},...r.outputs];
-  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.className='secondary';download.textContent='Save '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(download);}e('restore-outputs').append(card);}
-  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,'Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0)]);
-  e('restore-zip').disabled=false;
+  if(mode==='dehum')Object.assign(options,{mainsHz:num('restore-hum'),harmonics:num('restore-harm'),q:num('restore-q')});
+  if(mode==='declick'||mode==='decrackle')options.sensitivity=num('restore-sens');
+  if(mode==='declip')Object.assign(options,{clipLevel:num('restore-clip'),clipMax:num('restore-clipmax')});
+  if(mode==='deess')Object.assign(options,{essThreshold:num('restore-ess'),essReduction:num('restore-essmax')});
+  if(mode==='spectral-region')Object.assign(options,{start:num('restore-t0'),end:num('restore-t1'),bandLow:num('restore-f0'),bandHigh:num('restore-f1'),bandReduction:num('restore-band')});
+  const r=await process(await read(f),matrix.includes(mode)?'restore':'repair',options);result=r;
+  const all=[{name:'Original (audition)',blob:f,original:true},...r.outputs];
+  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob||new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.className='secondary';download.textContent='Save '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(download);}e('restore-outputs').append(card);}
+  const bytes=r.outputs.reduce((s,o)=>s+o.buffer.byteLength,0);e('restore-zip').disabled=bytes>TLTools.MAX_OUTPUT-65536;
+  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,r.edits!==undefined?'Interpolated sample events: '+r.edits+' | skipped clipped runs: '+r.skipped:'','Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0),e('restore-zip').disabled?'Use individual WAV downloads (ZIP limit).':'Ready for export.'].filter(Boolean));
+  }finally{e('restore-spec').disabled=false;e('restore-cancel').disabled=true;}
  });
  e('restore-zip').addEventListener('click',()=>{if(!result)return;try{save(TLTools.zipStore(result.outputs.map(o=>({name:o.name+'.wav',buffer:o.buffer}))), 'restoration-outputs.zip','application/zip');}catch(err){show('restore-result','ZIP error: '+err.message);}});
 })();

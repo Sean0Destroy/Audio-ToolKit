@@ -130,7 +130,7 @@ function readBenchReport(report){
 }
 function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18}={}){
  const w=open(buffer);
- if(w.frames*w.channels>4000000)throw Error("Restoration preview supports up to 4 million channel samples.");
+ if(w.frames*w.channels>15000000)throw Error("Restoration supports up to 15 million channel samples.");
  if(!["reduce-center","center-only","mid-side","denoise"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error("Invalid restoration settings.");
  const outputs=[],add=(name,src)=>{const rendered=encode(src,"wav32f");outputs.push({name,buffer:rendered.buffer,outOfRangeSamples:rendered.outOfRangeSamples});};
  const src=(readAt,channels=w.channels)=>({sampleRate:w.sampleRate,frames:w.frames,channels,readAt});
@@ -149,7 +149,7 @@ function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,
  if(end-start<n)throw Error("Noise reference must contain at least 1024 samples.");
  const window=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),minimum=10**(-maxReductionDb/20),result=[];
  for(let c=0;c<w.channels;c++){
-  const re=new Float64Array(n),im=new Float64Array(n),noise=new Float64Array(n),out=new Float64Array(w.frames),weight=new Float64Array(w.frames);
+  const re=new Float64Array(n),im=new Float64Array(n),noise=new Float64Array(n),out=new Float32Array(w.frames);
   const profileWindows=Math.min(128,1+Math.floor((end-start-n)/hop));
   function transform(offset){im.fill(0);for(let k=0;k<n;k++){const i=offset+k;re[k]=(i>=0&&i<w.frames?w.readAt(i,c):0)*window[k];}audio.fft(re,im);}
   for(let p=0;p<profileWindows;p++){const offset=profileWindows===1?start:start+Math.round(p*(end-start-n)/(profileWindows-1));transform(offset);for(let k=0;k<n;k++)noise[k]+=(re[k]*re[k]+im[k]*im[k])/profileWindows;}
@@ -161,14 +161,104 @@ function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,
     if(k>0&&k<n/2){re[n-k]*=gain;im[n-k]*=-gain;}
    }
    audio.fft(re,im);
-   for(let k=0;k<n;k++){const i=offset+k;if(i>=0&&i<w.frames){out[i]+=re[k]/n*window[k];weight[i]+=window[k]*window[k];}}
+   for(let k=0;k<n;k++){const i=offset+k;if(i>=0&&i<w.frames){out[i]+=re[k]/n*window[k];}}
   }
-  for(let i=0;i<w.frames;i++)out[i]/=weight[i];
   result.push(out);
  }
  add("noise-reduced",src((i,c)=>result[c][i]));
  add("removed-residual",src((i,c)=>w.readAt(i,c)-result[c][i]));
  return {mode,amount,maxReductionDb,noiseStart,noiseEnd,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stationary spectral noise subtraction. Select a noise-only region; speech, music or changing background noises in the reference can damage wanted audio. Residual is not an isolated background source."};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18}={}){
+ const w=open(buffer),rate=w.sampleRate,frames=w.frames,channels=w.channels;
+ if(frames*channels>15000000)throw Error("Repair limit: 15 million channel samples (about 2m50s stereo at 44.1 kHz).");
+ if(rate<8000||rate>192000||!["dehum","declick","decrackle","declip","deess","dialogue","tail","spectral-region"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1)throw Error("Invalid repair settings.");
+ const inRange=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+ if(mode==="dehum"&&(![50,60].includes(mainsHz)||!Number.isInteger(harmonics)||!inRange(harmonics,1,12)||!inRange(q,5,100)))throw Error("Invalid hum settings.");
+ if(["declick","decrackle"].includes(mode)&&!inRange(sensitivity,1,8))throw Error("Sensitivity must be 1–8.");
+ if(mode==="declip"&&(!inRange(clipLevel,.1,1)||!Number.isInteger(clipMax)||!inRange(clipMax,2,256)))throw Error("Invalid clipping settings.");
+ if(mode==="deess"&&(!inRange(essThreshold,-60,0)||!inRange(essReduction,0,24)))throw Error("Invalid de-ess settings.");
+ end=end===null?frames/rate:end;
+ if(mode==="spectral-region"&&(!inRange(start,0,frames/rate)||!inRange(end,0,frames/rate)||end<=start||!inRange(bandLow,0,rate/2)||!inRange(bandHigh,0,rate/2)||bandHigh<=bandLow||!inRange(bandReduction,0,60)))throw Error("Select a valid time and frequency region within the source.");
+ const source=Array.from({length:channels},(_,c)=>Float32Array.from({length:frames},(_,i)=>w.readAt(i,c)));
+ let edits=0,skipped=0;
+ const filt=(kind,hz,Q=.707,gain=0)=>{
+  const x=2*Math.PI*hz/rate,co=Math.cos(x),al=Math.sin(x)/(2*Q),A=10**(gain/40);
+  let b0,b1,b2,a0,a1,a2;
+  if(kind==="notch"){b0=1;b1=-2*co;b2=1;a0=1+al;a1=-2*co;a2=1-al;}
+  else if(kind==="highpass"){b0=(1+co)/2;b1=-(1+co);b2=b0;a0=1+al;a1=-2*co;a2=1-al;}
+  else if(kind==="bandpass"){b0=al;b1=0;b2=-al;a0=1+al;a1=-2*co;a2=1-al;}
+  else{b0=1+al*A;b1=-2*co;b2=1-al*A;a0=1+al/A;a1=-2*co;a2=1-al/A;}
+  let z1=0,z2=0;return v=>{const y=b0/a0*v+z1;z1=b1/a0*v-a1/a0*y+z2;z2=b2/a0*v-a2/a0*y;return y;};
+ };
+ const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Conservative isolated-sample interpolation; sharp musical transients can be mistaken for clicks.",decrackle:"Two passes of isolated-sample repair, not a neural crackle remover.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
+ const result=source.map(x=>{
+  const y=new Float32Array(x);
+  if(!amount)return y;
+  if(mode==="dehum"){
+   const fs=[];for(let k=1;k<=harmonics&&k*mainsHz<rate*.48;k++)fs.push(filt("notch",k*mainsHz,q));
+   for(let i=0;i<frames;i++){let v=x[i];for(const h of fs)v=h(v);y[i]=x[i]+amount*(v-x[i]);}
+  }else if(mode==="declick"||mode==="decrackle"){
+   const passes=mode==="decrackle"?2:1,ratio=(mode==="decrackle"?3.5:6.5)-(sensitivity-1)*.35;
+   for(let pass=0;pass<passes;pass++){
+    const a=pass?new Float32Array(y):x;
+    for(let i=2;i<frames-2;i++){
+     const pred=(a[i-1]+a[i+1])/2,err=Math.abs(a[i]-pred);
+     const base=Math.max(.002,Math.abs(a[i-1]-a[i-2]),Math.abs(a[i+2]-a[i+1]),Math.abs(a[i+1]-a[i-1])*.5);
+     if(err>Math.max(.015,ratio*base)&&Math.abs(a[i]-a[i-1])>ratio*base*.6&&Math.abs(a[i]-a[i+1])>ratio*base*.6){y[i]=a[i]+amount*(pred-a[i]);edits++;}
+    }
+   }
+  }else if(mode==="declip"){
+   for(let i=0;i<frames;){
+    if(Math.abs(x[i])<clipLevel){i++;continue;}
+    const sign=Math.sign(x[i]),a=i;while(i<frames&&sign*x[i]>=clipLevel)i++;
+    const b=i-1,len=b-a+1;
+    if(len<2||len>clipMax||a<2||b+2>=frames||Math.abs(x[a-1])>=clipLevel||Math.abs(x[b+1])>=clipLevel){skipped++;continue;}
+    const left=x[a-1],right=x[b+1],distance=len+1,d0=(left-x[a-2])*distance,d1=(x[b+2]-right)*distance;
+    for(let j=a;j<=b;j++){
+     const u=(j-a+1)/distance,u2=u*u,u3=u2*u,v=(2*u3-3*u2+1)*left+(u3-2*u2+u)*d0+(-2*u3+3*u2)*right+(u3-u2)*d1;
+     const bound=Math.max(Math.abs(x[j]),Math.min(clipLevel*2,Math.max(clipLevel,sign*v))),estimate=sign*bound;
+     y[j]=x[j]+amount*(estimate-x[j]);edits++;
+    }
+   }
+  }else if(mode==="deess"){
+   const h=filt("bandpass",Math.min(6500,rate*.38),1.1),threshold=10**(essThreshold/20),attack=Math.exp(-1/(rate*.002)),release=Math.exp(-1/(rate*.06));let env=0;
+   for(let i=0;i<frames;i++){const band=h(x[i]),v=Math.abs(band),k=v>env?attack:release;env=k*env+(1-k)*v;const reduction=Math.min(essReduction,Math.max(0,20*Math.log10(Math.max(env,1e-12)/threshold)));y[i]=x[i]+amount*band*(10**(-reduction/20)-1);}
+  }else if(mode==="dialogue"){
+   const hp=filt("highpass",80),presence=filt("peak",Math.min(2600,rate*.32),.85,3),attack=Math.exp(-1/(rate*.005)),release=Math.exp(-1/(rate*.09));let env=0;
+   for(let i=0;i<frames;i++){const v=presence(hp(x[i])),a=Math.abs(v),k=a>env?attack:release;env=k*env+(1-k)*a;const g=10**(-Math.min(9,Math.max(0,20*Math.log10(Math.max(env,1e-12)/.15))*.5)/20);y[i]=x[i]+amount*(v*g-x[i]);}
+  }else if(mode==="tail"){
+   const attack=Math.exp(-1/(rate*.003)),release=Math.exp(-1/(rate*.08));let env=0;
+   for(let i=0;i<frames;i++){const a=Math.abs(x[i]),k=a>env?attack:release;env=k*env+(1-k)*a;const atten=Math.min(18,Math.max(0,20*Math.log10(.025/Math.max(env,1e-12))*.7));y[i]=x[i]*(1-amount+amount*10**(-atten/20));}
+  }else{
+   const n=2048,hop=n/2,win=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),re=new Float64Array(n),im=new Float64Array(n),gain=1-amount*(1-10**(-bandReduction/20));y.fill(0);
+   const edge=Math.max(.005,n/rate/2),df=rate/n;
+   for(let off=-hop;off<frames;off+=hop){
+    const center=(off+n/2)/rate,tw=Math.max(0,Math.min(1,(center-start)/edge,(end-center)/edge));
+    im.fill(0);for(let k=0;k<n;k++){const i=off+k;re[k]=(i>=0&&i<frames?x[i]:0)*win[k];}audio.fft(re,im);
+    for(let k=0;k<=n/2;k++){const hz=k*df,fw=Math.max(0,Math.min(1,(hz-bandLow)/df,(bandHigh-hz)/df)),g=1-tw*fw*(1-gain);re[k]*=g;im[k]*=-g;if(k>0&&k<n/2){re[n-k]*=g;im[n-k]*=-g;}}
+    audio.fft(re,im);
+    for(let k=0;k<n;k++){const i=off+k;if(i>=0&&i<frames)y[i]+=re[k]/n*win[k];}
+   }
+  }
+  return y;
+ });
+ const outputs=[];
+ for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]],["removed-residual",(i,c)=>source[c][i]-result[c][i]]]){
+  const o=encode({sampleRate:rate,channels,frames,readAt},"wav32f");outputs.push({name,buffer:o.buffer,outOfRangeSamples:o.outOfRangeSamples});
+ }
+ return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,note:notes[mode]};
+}
+function spectrogramPreview(buffer,{columns=160,rows=80}={}){
+ const w=open(buffer);
+ if(!Number.isInteger(columns)||columns<8||columns>240||!Number.isInteger(rows)||rows<16||rows>128||w.sampleRate<8000||w.sampleRate>192000)throw Error("Invalid spectrogram settings.");
+ const n=1024,win=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/n)),re=new Float64Array(n),im=new Float64Array(n),p=new Float64Array(n/2+1),pixels=new Uint8Array(columns*rows);
+ for(let x=0;x<columns;x++){
+  const center=Math.round(x*(w.frames-1)/(columns-1));p.fill(0);
+  for(let c=0;c<w.channels;c++){im.fill(0);for(let i=0;i<n;i++){const j=center+i-n/2;re[i]=(j>=0&&j<w.frames?w.readAt(j,c):0)*win[i];}audio.fft(re,im);for(let k=0;k<=n/2;k++)p[k]+=(re[k]*re[k]+im[k]*im[k])/(w.channels*(n/4)**2);}
+  for(let y=0;y<rows;y++){const lo=Math.floor(y*(n/2+1)/rows),hi=Math.max(lo+1,Math.floor((y+1)*(n/2+1)/rows));let power=0;for(let k=lo;k<hi;k++)power=Math.max(power,p[k]);const d=power>0?10*Math.log10(power):-100;pixels[(rows-1-y)*columns+x]=Math.round(255*Math.max(0,Math.min(1,(d+100)/100)));}
+ }
+ return {columns,rows,pixels,durationSeconds:w.frames/w.sampleRate,nyquistHz:w.sampleRate/2, note:"Sampled 1024-point FFT, linear frequency, approximate -100 to 0 dB display; not a full-resolution spectrogram."};
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
