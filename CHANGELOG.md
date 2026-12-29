@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0 — development preview
+
+- Added offline FFT spectrum, selectable channel view, relative frequency-band energy and CSV export.
+- Added recording/DI diagnostics for headroom, crest factor, RMS section percentiles and heuristic checks.
+- Added a synthetic stereo demo and extended the JSON report.
+- Preserved the original WAV parser and measurement fields; added 20 deterministic synthetic test cases alongside the original 14.
+- Limitations: not a true-peak, LUFS, pitch, noise-floor or SNR measurement tool. Native browser/device and large-file validation are pending.
+
+## 0.1.0
+
+- Standalone WAV waveform, peak/RMS, stereo correlation, mono fold-down and JSON export.
