@@ -18,3 +18,9 @@ node_modules/
 coverage/
 private/
 recordings/
+
+.venv/
+__pycache__/
+*.pyc
+*.vst3/
+*.component/
