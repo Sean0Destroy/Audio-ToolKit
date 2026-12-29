@@ -1,0 +1,2 @@
+'use strict';
+const fs=require('node:fs');const path=require('node:path');const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');const template=read('index.template.html');if(!template.includes('/* __ANALYZER__ */'))throw new Error('Missing analyzer placeholder');fs.writeFileSync(path.join(__dirname,'index.html'),template.replace('/* __ANALYZER__ */',()=>read('analyzer.js')));console.log('Built index.html');

@@ -1,0 +1,21 @@
+'use strict';
+const {test}=require('node:test'), assert=require('node:assert/strict');
+const {analyze}=require('../analyzer.js');
+function wav(samples,{bits=16,format=1,channels=1,rate=48000,junk=false}={}){
+ const width=bits/8, dataLen=samples.length*width, extra=junk?10:0, len=44+extra+dataLen+(dataLen%2), b=Buffer.alloc(len); b.write('RIFF',0);b.writeUInt32LE(len-8,4);b.write('WAVE',8);b.write('fmt ',12);b.writeUInt32LE(16,16);b.writeUInt16LE(format,20);b.writeUInt16LE(channels,22);b.writeUInt32LE(rate,24);b.writeUInt32LE(rate*width*channels,28);b.writeUInt16LE(width*channels,32);b.writeUInt16LE(bits,34);let p=36;if(junk){b.write('JUNK',p);b.writeUInt32LE(1,p+4);b[p+8]=42;p+=10;}b.write('data',p);b.writeUInt32LE(dataLen,p+4);p+=8;for(const v of samples){if(format===3)b.writeFloatLE(v,p);else if(bits===8)b.writeUInt8(v+128,p);else b.writeIntLE(v,p,width);p+=width;}return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);
+}
+const close=(a,b,e=1e-9)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+test('16-bit rail hits, peak, RMS, and DC',()=>{const r=analyze(wav([-32768,0,32767,0]));assert.equal(r.perChannel[0].peakDbfs,0);assert.equal(r.perChannel[0].fullScaleSamples,2);close(r.perChannel[0].rmsDbfs,20*Math.log10(Math.sqrt((1+(32767/32768)**2)/4)));close(r.perChannel[0].dcOffset,-1/131072);assert.equal(r.correlation,null);});
+test('stereo in phase produces +1 correlation and 0 dB fold-down',()=>{const r=analyze(wav([100,-0,-100,0,100,0],{channels:2}));assert.equal(r.correlation,null);const s=analyze(wav([100,100,-100,-100,200,200],{channels:2}));close(s.correlation,1);close(s.monoFoldDownDb,0);});
+test('stereo opposed produces -1 correlation and silent fold-down',()=>{const r=analyze(wav([100,-100,-100,100,200,-200],{channels:2}));close(r.correlation,-1);assert.equal(r.monoFoldDownSilent,true);assert.equal(r.monoFoldDownDb,null);});
+test('uncorrelated stereo yields -3.01 dB relative fold-down',()=>{const r=analyze(wav([100,100,-100,100,100,-100,-100,-100],{channels:2}));close(r.correlation,0);close(r.monoFoldDownDb,20*Math.log10(Math.sqrt(.5)));});
+test('silence is represented without nonfinite JSON values',()=>{const r=analyze(wav([0,0,0,0],{channels:2}));assert.equal(r.perChannel[0].peakDbfs,null);assert.equal(r.perChannel[0].rmsDbfs,null);assert.equal(r.correlation,null);assert.equal(r.monoFoldDownSilent,false);assert.equal(r.monoFoldDownDb,null);});
+test('8-bit unsigned PCM and odd data chunk padding',()=>{const r=analyze(wav([-128,0,127],{bits:8,junk:true}));assert.equal(r.perChannel[0].peakDbfs,0);assert.equal(r.perChannel[0].fullScaleSamples,2);assert.equal(r.frames,3);});
+test('24-bit sign extension and positive rail',()=>{const r=analyze(wav([-8388608,0,8388607],{bits:24}));assert.equal(r.perChannel[0].peakDbfs,0);assert.equal(r.perChannel[0].fullScaleSamples,2);});
+test('32-bit integer PCM rails',()=>{const r=analyze(wav([-2147483648,2147483647],{bits:32}));assert.equal(r.perChannel[0].fullScaleSamples,2);assert.equal(r.perChannel[0].peakDbfs,0);});
+test('float32 above full scale remains visible, not clamped',()=>{const r=analyze(wav([1.25,-1.5,0.25],{bits:32,format:3}));close(r.perChannel[0].peakDbfs,20*Math.log10(1.5));assert.equal(r.perChannel[0].fullScaleSamples,2);});
+test('reject non-finite floats, compressed WAV, and truncated RIFF',()=>{assert.throws(()=>analyze(wav([NaN],{bits:32,format:3})),/Non-finite/);assert.throws(()=>analyze(wav([0],{format:6})),/Supported formats/);assert.throws(()=>analyze(wav([0]).slice(0,-1)),/Truncated/);});
+test('reject unsupported channel counts and empty data',()=>{assert.throws(()=>analyze(wav([0,0,0],{channels:3})),/mono and stereo/);assert.throws(()=>analyze(wav([])),/Invalid WAV/);});
+test('waveform envelopes preserve extrema and duration',()=>{const r=analyze(wav([0,8192,-16384,0],{rate:44100}),2);assert.deepEqual(r.envelopes,[[[0,.25],[-.5,0]]]);close(r.durationSeconds,4/44100);});
+test('near full-scale is separate from rail count',()=>{const r=analyze(wav([32760,-32760,1000]));assert.equal(r.perChannel[0].nearFullScaleSamples,2);assert.equal(r.perChannel[0].fullScaleSamples,0);});
+test('reject non-WAV data and invalid byte rate',()=>{assert.throws(()=>analyze(new ArrayBuffer(64)),/RIFF\/WAVE/);const b=wav([0]);new DataView(b).setUint32(28,42,true);assert.throws(()=>analyze(b),/Invalid WAV/);});
