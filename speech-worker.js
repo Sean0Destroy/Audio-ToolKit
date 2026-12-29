@@ -5,7 +5,7 @@ self.onmessage=async e=>{
  if(busy||e.data.type!=='run')return;busy=true;let processor;
  const status=(message,progress=null,max=null)=>self.postMessage({type:'status',message,progress,max});
  try{
-  const file=e.data.file;if(!file||file.size>128*1048576)throw Error('Select a WAV up to 128 MiB.');
+  const file=e.data.file;if(!file||file.size>256*1048576)throw Error('Select a WAV up to 256 MiB.');
   status('Preparing local mono speech at 16 kHz…');
   const input=TLSpeech.prepare(await file.arrayBuffer());
   status('Loading pinned GTCRN WASM runtime from jsDelivr…');

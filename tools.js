@@ -260,5 +260,85 @@ function spectrogramPreview(buffer,{columns=160,rows=80}={}){
  }
  return {columns,rows,pixels,durationSeconds:w.frames/w.sampleRate,nyquistHz:w.sampleRate/2, note:"Sampled 1024-point FFT, linear frequency, approximate -100 to 0 dB display; not a full-resolution spectrogram."};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+function floatWriter(frames,channels,sampleRate,maxBytes=256*1048576){
+ const bytes=56+frames*channels*4;
+ if(!Number.isSafeInteger(frames)||frames<1||![1,2].includes(channels)||!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>192000||!Number.isSafeInteger(maxBytes)||maxBytes<56||maxBytes>256*1048576||bytes>maxBytes)throw Error('Float WAV exceeds the permitted output size or format.');
+ const header=new ArrayBuffer(56),h=new DataView(header),word=(p,s)=>{for(let i=0;i<s.length;i++)h.setUint8(p+i,s.charCodeAt(i));};
+ word(0,'RIFF');h.setUint32(4,bytes-8,true);word(8,'WAVE');word(12,'fmt ');h.setUint32(16,16,true);h.setUint16(20,3,true);h.setUint16(22,channels,true);h.setUint32(24,sampleRate,true);h.setUint32(28,sampleRate*channels*4,true);h.setUint16(32,channels*4,true);h.setUint16(34,32,true);word(36,'fact');h.setUint32(40,4,true);h.setUint32(44,frames,true);word(48,'data');h.setUint32(52,bytes-56,true);
+ const parts=[header],blockFrames=32768;let count=0,view=null,pos=0,outOfRangeSamples=0;
+ function write(l,r){
+  if(count>=frames)throw Error('WAV output contains too many frames.');
+  if(count%blockFrames===0){const b=new ArrayBuffer(Math.min(blockFrames,frames-count)*channels*4);parts.push(b);view=new DataView(b);pos=0;}
+  function put(x){if(!Number.isFinite(x)||Math.abs(x)>3.4028234663852886e38)throw Error('Nonfinite or overflowing WAV sample.');if(Math.abs(x)>1)outOfRangeSamples++;view.setFloat32(pos,x,true);pos+=4;}
+  put(l);if(channels===2)put(r);count++;
+ }
+ function finish(){if(count!==frames)throw Error('WAV output frame count mismatch.');return {parts,bytes,frames,channels,sampleRate,format:'wav32f',outOfRangeSamples};}
+ return {write,finish};
+}
+function packFloatWav(src,maxBytes=256*1048576){
+ const w=floatWriter(src.frames,src.channels,src.sampleRate,maxBytes);
+ for(let i=0;i<src.frames;i++)w.write(src.readAt(i,0),src.channels===2?src.readAt(i,1):0);
+ return w.finish();
+}
+function longRestorePlan(frames,channels,sampleRate,mode){
+ if(!Number.isSafeInteger(frames)||frames<1||![1,2].includes(channels)||!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>192000)throw Error('Full-song repair accepts mono/stereo WAV at 8–192 kHz.');
+ if(!['denoise','reduce-center','center-only'].includes(mode))throw Error('Unknown full-song repair mode.');
+ if(mode!=='denoise'&&channels!==2)throw Error('Stereo center processing requires stereo audio. Use AI speech or music separation for mono voices.');
+ const seconds=frames/sampleRate,bytes=56+frames*channels*4,budget=256*1048576;
+ if(seconds>600)throw Error('Recording is '+(seconds/60).toFixed(2)+' minutes; this method supports up to 10 minutes. Choose a shorter selection in Format Lab.');
+ if(bytes>budget)throw Error('The full-resolution result would exceed 256 MiB. Choose a lower sample rate or shorter selection in Format Lab.');
+ return {bytes,seconds,residual:mode==='denoise'&&2*bytes<=budget,budget};
+}
+function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18,onProgress=()=>{}}={}){
+ const w=audio.openWav(buffer,256*1048576),{frames,channels,sampleRate:rate}=w,plan=longRestorePlan(frames,channels,rate,mode);
+ if(!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error('Invalid restoration settings.');
+ const read=(i,c)=>{const v=w.readAt(i,c);if(!Number.isFinite(v))throw Error('Nonfinite source sample.');return v;};
+ const main=floatWriter(frames,channels,rate),residual=plan.residual?floatWriter(frames,channels,rate):null;
+ let name=mode==='reduce-center'?'center-reduced':mode==='center-only'?'center-content':'noise-reduced',note;
+ if(mode!=='denoise'){
+  for(let i=0;i<frames;i++){
+   const l=read(i,0),r=read(i,1),mid=(l+r)/2;
+   if(mode==='reduce-center')main.write(l-amount*mid,r-amount*mid);else main.write(mid,mid);
+   if(i%65536===0)onProgress(i,frames);
+  }
+  note='Stereo matrix only. Centered instruments are also affected; off-center voices may remain. Not AI separation.';
+ }else{
+  if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>frames/rate)throw Error('Choose a noise-only region within the recording.');
+  const n=1024,hop=n/2,start=Math.round(noiseStart*rate),end=Math.min(frames,Math.round(noiseEnd*rate));
+  if(end-start<n)throw Error('Noise reference must contain at least 1024 samples.');
+  const window=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),minimum=10**(-maxReductionDb/20),profileWindows=Math.min(128,1+Math.floor((end-start-n)/hop));
+  const states=Array.from({length:channels},()=>({re:new Float64Array(n),im:new Float64Array(n),noise:new Float64Array(n),tail:new Float32Array(hop),emit:new Float32Array(hop)}));
+  function transform(s,c,offset){s.im.fill(0);for(let k=0;k<n;k++){const i=offset+k;s.re[k]=(i>=0&&i<frames?read(i,c):0)*window[k];}audio.fft(s.re,s.im);}
+  for(let c=0;c<channels;c++){
+   const s=states[c];
+   for(let p=0;p<profileWindows;p++){const offset=profileWindows===1?start:start+Math.round(p*(end-start-n)/(profileWindows-1));transform(s,c,offset);for(let k=0;k<n;k++)s.noise[k]+=(s.re[k]*s.re[k]+s.im[k]*s.im[k])/profileWindows;}
+  }
+  // Each window contributes two half-windows. Keep only the previous overlap;
+  // samples become final after the current window and are written once.
+  for(let off=-hop;off<frames;off+=hop){
+   for(let c=0;c<channels;c++){
+    const s=states[c],{re,im,noise,tail,emit}=s;transform(s,c,off);
+    for(let k=0;k<=n/2;k++){
+     const power=re[k]*re[k]+im[k]*im[k],g=amount===0||maxReductionDb===0?1:Math.sqrt(Math.max(minimum*minimum,power>0?1-amount*noise[k]/power:minimum*minimum));
+     re[k]*=g;im[k]*=-g;if(k>0&&k<n/2){re[n-k]*=g;im[n-k]*=-g;}
+    }
+    audio.fft(re,im);
+    for(let k=0;k<hop;k++){emit[k]=tail[k]+re[k]/n*window[k];tail[k]=re[k+hop]/n*window[k+hop];}
+   }
+   if(off>=0){
+    const count=Math.min(hop,frames-off);
+    for(let k=0;k<count;k++){
+     const l=states[0].emit[k],r=channels===2?states[1].emit[k]:0;main.write(l,r);
+     if(residual)residual.write(read(off+k,0)-l,channels===2?read(off+k,1)-r:0);
+    }
+    if(off%(hop*128)===0)onProgress(off,frames);
+   }
+  }
+  note='Stationary spectral noise subtraction with a shared noise profile across the full recording. Use a noise-only reference; wanted sound can be affected. '+(residual?'Removed residual is an estimate, not an isolated background source.':'Only cleaned audio is exported because both float WAVs would exceed the 256 MiB combined output budget.');
+ }
+ onProgress(frames,frames);
+ const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
+ return {mode,frames,sampleRate:rate,channels,outputs,note};
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

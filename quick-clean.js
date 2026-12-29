@@ -4,39 +4,47 @@
  function plan({task,method,consent=false,cache=false,noiseStart=0,noiseEnd=.5,strength=18}={}){
   if(task==='noise'&&method==='steady'){
    if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||!Number.isFinite(strength)||strength<0||strength>40)throw Error('Choose a valid noise-only time range and reduction level.');
-   return {engine:'dsp',options:{mode:'denoise',noiseStart,noiseEnd,maxReductionDb:strength,amount:1},limit:128*1048576};
+   return {engine:'dsp',options:{mode:'denoise',noiseStart,noiseEnd,maxReductionDb:strength,amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
   }
-  if(task==='voice'&&(method==='stereo-reduce'||method==='stereo-center'))return {engine:'dsp',options:{mode:method==='stereo-reduce'?'reduce-center':'center-only',amount:1},limit:128*1048576};
+  if(task==='voice'&&(method==='stereo-reduce'||method==='stereo-center'))return {engine:'dsp',options:{mode:method==='stereo-reduce'?'reduce-center':'center-only',amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
   if(task==='noise'&&method==='speech'){
    if(consent!==true)throw Error('Allow the optional speech model download before processing.');
-   return {engine:'speech',script:'speech-worker.js',limit:128*1048576};
+   return {engine:'speech',script:'speech-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:16000};
   }
   if(task==='voice'&&['instrumental','vocals','both'].includes(method)){
    if(consent!==true)throw Error('Allow the optional stem model and runtime download before processing.');
-   return {engine:'stems',script:'stem-worker.js',limit:256*1048576,options:{rows:4,mode:method,format:'pcm24',budgetMiB:192,provider:'cpu',useCache:cache===true,modelFile:null}};
+   return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{rows:4,mode:method,format:'pcm24',budgetMiB:384,provider:'cpu',useCache:cache===true,modelFile:null}};
   }
   throw Error('Choose a supported processing method.');
  }
  const labels={'noise-reduced':'Noise-reduced audio','removed-residual':'Removed residual (not an isolated source)','center-reduced':'Stereo center reduced','center-content':'Stereo center content','instrumental':'Instrumental estimate','vocals':'Vocal estimate','speech-enhanced.wav':'Enhanced speech estimate'};
  function label(name){return Object.hasOwn(labels,name)?labels[name]:String(name);}
  function filename(name){return String(name).replace(/\.wav$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64)+'.wav';}
-async function prepareInput(source,{limit=128*1048576,decode,encode,onDecode=()=>{}}={}){
- if(!source||!Number.isSafeInteger(source.size)||source.size<12||source.size>limit)throw Error("Choose a nonempty audio file within this method's size limit.");
+function decodedSpec(audio,{decodeRate=48000,maxSeconds=600,limit=256*1048576}={}){
+ const channels=audio.numberOfChannels,frames=audio.length,sampleRate=audio.sampleRate;
+ if(![1,2].includes(channels))throw Error('Decoded audio has '+channels+' channels. This tool needs mono or stereo; use the Format Lab to explicitly downmix surround audio.');
+ if(!Number.isSafeInteger(frames)||frames<1||sampleRate!==decodeRate||![16000,44100,48000].includes(decodeRate))throw Error('Browser decoder returned an invalid audio layout or sample rate.');
+ const seconds=frames/sampleRate,bytes=56+frames*channels*4;
+ if(seconds>maxSeconds)throw Error('Recording is '+(seconds/60).toFixed(2)+' minutes. This method supports up to '+(maxSeconds/60)+' minutes per job; use Format Lab for a shorter selection.');
+ if(bytes>limit)throw Error('Decoded WAV needs '+(bytes/1048576).toFixed(1)+' MiB, exceeding the '+(limit/1048576)+' MiB processing budget. Use Format Lab for a smaller working file.');
+ return {channels,frames,sampleRate,seconds,bytes};
+}
+async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSeconds=600,decode,pack,onDecode=()=>{}}={}){
+ if(!source||!Number.isSafeInteger(source.size)||source.size<12||source.size>limit)throw Error("Choose a nonempty audio file within this method's "+(limit/1048576)+" MiB size limit.");
  const head=new Uint8Array(await source.slice(0,12).arrayBuffer());
  const text=(start,end)=>String.fromCharCode(...head.subarray(start,end));
  if(text(0,4)==='RIFF'&&text(8,12)==='WAVE')return {source,converted:false};
- if(source.size>32*1048576)throw Error('Non-WAV input exceeds the 32 MiB browser decode limit. Use Format Lab for a shorter working WAV.');
- if(typeof decode!=='function'||typeof encode!=='function')throw Error('Native audio decoding is unavailable. Convert the file in Format Lab first.');
- onDecode();
- let audio;try{audio=await decode(await source.arrayBuffer());}catch(e){throw Error('This browser could not decode the selected file. Try WAV or use Format Lab.');}
- const channels=audio.numberOfChannels,frames=audio.length,sampleRate=audio.sampleRate;
- if(![1,2].includes(channels)||!Number.isSafeInteger(frames)||frames<1||frames*channels>15000000||sampleRate!==48000)throw Error('Decoded audio exceeds mono/stereo or 15 million channel-sample limits. Use Format Lab for a shorter or downmixed WAV.');
+ if(source.size>128*1048576)throw Error('Non-WAV input exceeds the 128 MiB browser decode limit. Use Format Lab to prepare a working WAV.');
+ if(typeof decode!=='function'||typeof pack!=='function')throw Error('Native audio decoding is unavailable. Convert the file in Format Lab first.');
+ onDecode(decodeRate);
+ let audio;try{audio=await decode(await source.arrayBuffer(),decodeRate);}catch(e){throw Error('This browser could not decode the selected file. Try WAV or use Format Lab.');}
+ const meta=decodedSpec(audio,{decodeRate,maxSeconds,limit}),{channels,frames,sampleRate}=meta;
  const data=Array.from({length:channels},(_,c)=>audio.getChannelData(c));
- const r=encode({sampleRate,channels,frames,readAt:(i,c)=>data[c][i]},'wav32f');
- if(!(r.buffer instanceof ArrayBuffer)||r.buffer.byteLength>limit)throw Error('Decoded WAV exceeds the processing limit.');
- return {buffer:r.buffer,converted:true,sampleRate,channels,frames};
+ const r=pack({sampleRate,channels,frames,readAt:(i,c)=>data[c][i]},limit);
+ if(!Array.isArray(r.parts)||r.bytes!==meta.bytes||r.bytes>limit)throw Error('Decoded WAV size mismatch.');
+ return {parts:r.parts,converted:true,...meta};
 }
- return {plan,label,filename,prepareInput};
+ return {plan,label,filename,prepareInput,decodedSpec};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
  const $=id=>document.getElementById(id),status=s=>{$('quick-status').textContent=s;};
@@ -77,7 +85,7 @@ async function prepareInput(source,{limit=128*1048576,decode,encode,onDecode=()=
   $('quick-results-wrap').hidden=false;
  }
  function localWorker(){
-  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const r=self.TLTools.restore(await file.arrayBuffer(),options);self.postMessage({type:"done",outputs:r.outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels}},r.outputs.map(x=>x.buffer));}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
+  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const r=self.TLTools.restoreLong(await file.arrayBuffer(),{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
  }
  async function launch(){
@@ -94,11 +102,11 @@ async function prepareInput(source,{limit=128*1048576,decode,encode,onDecode=()=
    clearResults();try{$('quick-original').pause();}catch{}controls(true);status('Checking the selected audio…');token=++generation;
    let input;preparing=true;
    try{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
-    input=await Q.prepareInput(file,{limit:p.limit,decode:Offline?b=>new Offline(2,1,48000).decodeAudioData(b):undefined,encode:TLTools.encode,onDecode:()=>{if(token===generation)status('Decoding audio locally to 48 kHz float WAV…');}});
+    input=await Q.prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode:Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined,pack:TLTools.packFloatWav,onDecode:hz=>{if(token===generation)status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});
    }finally{preparing=false;}
    if(token!==generation)return;
-   const working=input.converted?new Blob([input.buffer],{type:'audio/wav'}):input.source;
-   status(input.converted?'Audio decoded locally at 48 kHz. Starting processing…':'Starting local processing…');
+   const working=input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
+   status(input.converted?'Audio decoded locally at '+(input.sampleRate/1000)+' kHz · '+input.seconds.toFixed(1)+' seconds. Starting processing…':'Starting local processing…');
    worker=p.engine==='dsp'?localWorker():new Worker(p.script);
    worker.onmessage=e=>{if(token!==generation)return;const m=e.data;
     if(m.type==='status'){status(m.message);if(m.max>0){$('quick-progress').max=m.max;$('quick-progress').value=m.progress||0;}else $('quick-progress').removeAttribute('value');return;}

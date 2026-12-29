@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Full-song homepage cleanup
+
+- Removed the short repair-engine sample limit from Quick Cleanup. Separate method-specific duration, decoded size and sample-rate checks permit full songs up to 10 minutes, within explicit memory budgets.
+- Added block-written float WAVs and rolling overlap-add denoise with one global noise profile; short-file outputs are regression-checked against the original DSP engine. Residual export is omitted with explanation when the 256 MiB combined ceiling would be exceeded.
+- Raised quick music stem export budget to 384 MiB and speech input ceiling to ten minutes / 256 MiB. Non-WAV decoding uses the method's working rate and a 128 MiB compressed-input limit.
+- No changes to neural model quality claims, shorter advanced DSP limits or proprietary plugin code. Real browser codec and neural inference validation remain open.
+
 ## 0.9.0 — Homepage file intake fix
 
 - Replaced the clipped file-input/label arrangement with a visible native file picker. A selected file is recorded independently of audio preview availability, and empty/oversized input is reported clearly.

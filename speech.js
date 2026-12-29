@@ -2,14 +2,14 @@
 (function(root){const api=(function speechFactory(audio,tools,stems){
  'use strict';
  function prepare(buffer){
-  const w=audio.openWav(buffer);if(w.sampleRate<8000||w.sampleRate>96000||w.frames/w.sampleRate>300)throw Error('Speech preview supports 8–96 kHz WAV, up to five minutes / 128 MiB.');
+  const w=audio.openWav(buffer,256*1048576);if(w.sampleRate<8000||w.sampleRate>96000||w.frames/w.sampleRate>600)throw Error('Speech preview supports 8–96 kHz WAV, up to 10 minutes / 256 MiB.');
   const mono=new Float32Array(w.frames);let peak=0;
   for(let i=0;i<w.frames;i++){let v=0;for(let c=0;c<w.channels;c++){const x=w.readAt(i,c);if(!Number.isFinite(x))throw Error('Nonfinite speech input.');v+=x/w.channels;}mono[i]=v;peak=Math.max(peak,Math.abs(v));}
   const gain=peak>1?1/peak:1;if(gain<1)for(let i=0;i<mono.length;i++)mono[i]*=gain;
   return {samples:stems.resample(mono,w.sampleRate,16000),sourceRate:w.sampleRate,sourceChannels:w.channels,gain};
  }
  function process(input,processor,{onProgress=()=>{}}={}){
-  if(!(input.samples instanceof Float32Array)||!input.samples.length||input.samples.length>16000*300||!Number.isFinite(input.gain)||input.gain<=0||!processor||typeof processor.process!=='function')throw Error('Invalid speech processing input.');
+  if(!(input.samples instanceof Float32Array)||!input.samples.length||input.samples.length>16000*600||!Number.isFinite(input.gain)||input.gain<=0||!processor||typeof processor.process!=='function')throw Error('Invalid speech processing input.');
   const hop=256,n=input.samples.length,blocks=Math.ceil(n/hop),out=new Float32Array(n),frame=new Float32Array(hop);
   // The upstream 512-point STFT has a 256-sample hop; feed a final zero hop
   // and remove the initial hop. Timing compensation needs real-model parity testing.
