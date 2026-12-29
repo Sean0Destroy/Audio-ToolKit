@@ -1,12 +1,12 @@
 # Tone Legion AudioToolkit
 
-**v0.3.0 — public development preview**
+**v0.3.1 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
 
 ## Try the browser workbench
 
-Download `index.html` and open it in a modern desktop browser. No server, install, network requests, npm dependencies or telemetry are required. Use the top navigation to switch tools. Analysis is local; reports can contain selected filenames or relative paths. Review them before sharing.
+Open `index.html` in a modern desktop browser, either as a local file or a static website. No backend, installation, npm dependencies or telemetry are required. Audio processing and file export happen on the device. Use the top navigation to switch tools. Analysis is local; reports can contain selected filenames or relative paths. Review them before sharing.
 
 | Module | Current scope |
 | --- | --- |
@@ -16,7 +16,17 @@ Download `index.html` and open it in a modern desktop browser. No server, instal
 | Batch converter | WAV input to WAV PCM16/24/float32 or AIFF PCM16/24; channel conversion, optional peak normalization, ZIP and JSON report |
 | MIDI Forge | Seeded GM drum patterns, 4/4, 5/4, 7/8, 6/8, quarter-note tempo, timing/velocity variation, standard MIDI download |
 | Session Doctor | Read-only directory inventory; optional expected-relative-path manifest, missing/case-mismatched paths, repeated basenames and empty files |
-| PluginBench | Separate native Python audio-effect benchmark (see below); not a browser plugin host |
+| PluginBench / Browser DSP | Synthetic gain, biquad and FFT timing; JSON export; optional native benchmark report import (not a native plugin host) |
+
+## Free static hosting with GitHub Pages
+
+The root `index.html` is the complete application; `.nojekyll` allows it to be served as static files without Jekyll. The repository is ready for branch-based Pages hosting.
+
+1. Open this repository's **Settings → Pages**.
+2. Set source to **Deploy from a branch**, choose `main` and `/ (root)`, then save.
+3. Once GitHub confirms deployment, open the project site at https://sean0destroy.github.io/Audio-ToolKit/.
+
+The URL is the expected Pages address, not confirmation that hosting has been enabled. No third-party CDN, API, analytics, account or backend is required by the app. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
 
 ## Measurement boundaries
 
@@ -30,9 +40,13 @@ Download `index.html` and open it in a modern desktop browser. No server, instal
 - Session Doctor: paths compared relative to one selected root; slash and Unicode NFC normalization; duplicate basenames are not content duplicates. No DAW project parsing, audio content hashing, relinking or deletion. Browser folder selection required; max 20,000 files.
 - Browser processing is synchronous within the analysis step; large files may block the UI. Real-browser and cross-platform verification remain pending.
 
-## Native PluginBench
+## Browser DSP benchmark
 
-Optional, separate from the dependency-free browser app. Use a supported Python environment, install dependencies in a virtual environment, and load only trusted plugins. Pedalboard is an external host, not included in this project; check its license and compatibility.
+Choose gain, a stateful biquad low-pass filter, or an FFT. The browser times repeated synthetic block processing after warm-up using `performance.now()`, excludes the output checksum from timed work, and compares wall-clock durations with a nominal sample-block budget. These results depend on timer granularity, JIT compilation and current device load; they do not represent real-time callback timing, DAW CPU, plugin-only CPU or plugin latency. Export JSON or import an optional native PluginBench report (read-only JSON). Imported measurements are not independently verified and should not be directly compared with browser timings.
+
+## Native PluginBench (optional)
+
+Optional for real VST3/AU measurements only; all seven browser modules run without it. Use a supported Python environment, install dependencies in a virtual environment, and load only trusted plugins. Pedalboard is an external host, not included in this project; check its license and compatibility.
 
 ```sh
 python -m venv .venv

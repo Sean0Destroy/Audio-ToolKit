@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — HTML-first preview
+
+- All seven tool tabs are usable in a standalone HTML app.
+- Added synthetic browser DSP timing for gain, low-pass biquad and FFT, with configurable block size/rate/channels, percentile timing and JSON export.
+- Added local native benchmark JSON report import; native plugin loading remains optional and separate.
+- Prepared the root static application for GitHub Pages hosting; repository owner still needs to enable Pages.
+
 ## 0.3.0 — development preview
 
 - Added module navigation and browser interfaces for loudness/estimated intersample peak, IR Lab, batch conversion, MIDI Forge and Session Doctor.

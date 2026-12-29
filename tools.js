@@ -96,5 +96,37 @@
   for(const e of items){const n=e.name.length,len=e.data.length,crc=crc32(e.data);d.setUint32(p,0x04034b50,true);d.setUint16(p+4,20,true);d.setUint16(p+12,33,true);d.setUint32(p+14,crc,true);d.setUint32(p+18,len,true);d.setUint32(p+22,len,true);d.setUint16(p+26,n,true);word(d,p+30,e.name);u.set(e.data,p+30+n);d.setUint32(c,0x02014b50,true);d.setUint16(c+4,20,true);d.setUint16(c+6,20,true);d.setUint16(c+14,33,true);d.setUint32(c+16,crc,true);d.setUint32(c+20,len,true);d.setUint32(c+24,len,true);d.setUint16(c+28,n,true);d.setUint32(c+42,p,true);word(d,c+46,e.name);p+=30+n+len;c+=46+n;}
   d.setUint32(c,0x06054b50,true);d.setUint16(c+8,items.length,true);d.setUint16(c+10,items.length,true);d.setUint32(c+12,centralLen,true);d.setUint32(c+16,localLen,true);return b;
  }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+function browserBench({rate=48000,block=128,channels=2,calls=300,warmup=30,workload="biquad"}={},clock=()=>performance.now()){
+ if(![44100,48000,88200,96000,192000].includes(rate)||![32,64,128,256,512,1024,2048].includes(block)||![1,2].includes(channels)||!Number.isInteger(calls)||calls<1||calls>1000||!Number.isInteger(warmup)||warmup<0||warmup>100||!["gain","biquad","fft"].includes(workload))throw Error("Invalid browser benchmark settings.");
+ const input=Array.from({length:channels},(_,c)=>Float64Array.from({length:block},(_,i)=>.2*Math.sin(2*Math.PI*110*i/rate+.1*c)+.05*Math.sin(2*Math.PI*997*i/rate)));
+ const output=Array.from({length:channels},()=>new Float64Array(block)),im=Array.from({length:channels},()=>new Float64Array(block));
+ const omega=2*Math.PI*1000/rate,alpha=Math.sin(omega)/(2*Math.SQRT1_2),cos=Math.cos(omega),a0=1+alpha,b0=(1-cos)/(2*a0),b1=2*b0,b2=b0,a1=-2*cos/a0,a2=(1-alpha)/a0,z1=new Float64Array(channels),z2=new Float64Array(channels);
+ function process(){
+  for(let c=0;c<channels;c++){
+   const x=input[c],y=output[c];
+   if(workload==="gain"){for(let i=0;i<block;i++)y[i]=x[i]*.75;}
+   else if(workload==="biquad"){for(let i=0;i<block;i++){const v=b0*x[i]+z1[c];z1[c]=b1*x[i]-a1*v+z2[c];z2[c]=b2*x[i]-a2*v;y[i]=v;}}
+   else{y.set(x);im[c].fill(0);audio.fft(y,im[c]);}
+  }
+ }
+ let checksum=0;
+ function check(){for(let c=0;c<channels;c++)for(let i=0;i<block;i++){const v=output[c][i],w=workload==="fft"?im[c][i]:0;if(!Number.isFinite(v)||!Number.isFinite(w))throw Error("Nonfinite benchmark output.");checksum+=Math.abs(v)+Math.abs(w);}}
+ for(let i=0;i<warmup;i++){process();check();}
+ checksum=0;
+ const times=[];
+ for(let i=0;i<calls;i++){const start=clock();process();const end=clock();if(!Number.isFinite(start)||!Number.isFinite(end)||end<start)throw Error("Invalid benchmark clock.");times.push(end-start);check();}
+ const sorted=times.slice().sort((a,b)=>a-b),percentile=p=>sorted[Math.max(0,Math.ceil(p*calls)-1)],mean=times.reduce((s,v)=>s+v,0)/calls,budget=1000*block/rate,median=calls%2?sorted[(calls-1)/2]:(sorted[calls/2-1]+sorted[calls/2])/2;
+ return {kind:"browser-dsp",workload,sample_rate:rate,block_size:block,channels,calls,warmup_calls:warmup,budget_ms:budget,mean_ms:mean,median_ms:median,p95_ms:percentile(.95),p99_ms:percentile(.99),max_ms:sorted.at(-1),mean_budget_percent:100*mean/budget,p95_budget_percent:100*percentile(.95)/budget,calls_over_budget:times.filter(v=>v>budget).length,zero_duration_calls:times.filter(v=>v===0).length,output_checksum:checksum,note:"Synthetic JavaScript main-thread processing time only; not audio callback, native plugin, DAW CPU, or latency. Timer resolution, JIT and device load affect results."};
+}
+function readBenchReport(report){
+ if(!report||typeof report!=="object"||Array.isArray(report))throw Error("Expected a PluginBench JSON object.");
+ const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?report.plugin.slice(0,180):"Unnamed effect"};
+ const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
+ for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
+ for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);
+ if(out.sample_rate<1||out.block_size<1||![1,2].includes(out.channels)||out.calls<1||out.budget_ms<=0||out.calls_over_budget>out.calls||out.nonfinite_output_calls>out.calls||out.median_ms>out.max_ms||out.p95_ms>out.p99_ms||out.p99_ms>out.max_ms||out.mean_ms>out.max_ms)throw Error("Inconsistent benchmark report.");
+ out.note="Imported local report; provenance and native measurements have not been independently verified.";
+ return out;
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
