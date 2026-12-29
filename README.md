@@ -12,7 +12,7 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 **[Launch the simplified audio cleanup website](https://sean0destroy.github.io/Audio-ToolKit/)** — remove background noise or remove/isolate vocals directly from the homepage.
 
-If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=1a2752c) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
+If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=layout3) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
 
 GitHub Pages reported a successful deployment of the simplified homepage on December 29, 2026 ([deployment run](https://github.com/Sean0Destroy/Audio-ToolKit/actions/runs/52628086332)). Deployment success does not establish that every browser or optional AI engine works.
 
@@ -25,7 +25,7 @@ GitHub Pages reported a successful deployment of the simplified homepage on Dece
 | Advanced repair chains, batch and speech | [Open Restoration](https://sean0destroy.github.io/Audio-ToolKit/restoration-studio.html) |
 | Four/six-stem AI separator | [Open Stem Separator](https://sean0destroy.github.io/Audio-ToolKit/stem-separator.html) |
 
-The simplified homepage puts background noise removal and vocal removal/isolation first. The graphite/cyan visual identity and all 13 searchable engineering tool cards remain available under Advanced tools. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
+The simplified homepage puts background noise removal and vocal removal/isolation first, with a centered responsive layout, aligned controls, and a visible keyboard-accessible file picker. The graphite/cyan visual identity and all 13 searchable engineering tool cards remain available under Advanced tools. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
 
 ## Quick audio cleanup
 

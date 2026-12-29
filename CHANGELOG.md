@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — Homepage alignment fix
+
+- Fixed a legacy CSS specificity conflict that displaced the cleanup panel; aligned the header, headline, panel, footer and Advanced tools summary to a shared responsive width.
+- Added a visible file-picker button with keyboard focus styling, aligned form fields and action buttons, and wrapping for long filenames and results.
+- Checked representative homepage markup and the exact revised CSS in local Chromium at nine viewport widths (320–1920 px) in three interface states. The full deployed app remains unverified.
+- Refreshed the offline cache version and README direct access link. Processing engines and all 13 advanced tools are unchanged.
+
 ## 0.9.0 — Simplified cleanup homepage
 
 - Put background noise reduction and vocal removal/isolation on the front page, with one shared file picker, local audition, processing progress, cancellation and individual WAV downloads.
