@@ -1,12 +1,20 @@
 # Tone Legion AudioToolkit
 
+[![Launch AudioToolkit](https://img.shields.io/badge/Launch-AudioToolkit-168a87?style=for-the-badge)](https://sean0destroy.github.io/Audio-ToolKit/)
+
+**Live website: [https://sean0destroy.github.io/Audio-ToolKit/](https://sean0destroy.github.io/Audio-ToolKit/)**
+
 **v0.9.0 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
 
 ## Launch AudioToolkit
 
-**[Open AudioToolkit website](https://sean0destroy.github.io/Audio-ToolKit/)** (requires GitHub Pages to be deployed from `main`, root).
+**[Launch the simplified audio cleanup website](https://sean0destroy.github.io/Audio-ToolKit/)** — remove background noise or remove/isolate vocals directly from the homepage.
+
+If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=1a2752c) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
+
+GitHub Pages reported a successful deployment of the simplified homepage on December 29, 2026 ([deployment run](https://github.com/Sean0Destroy/Audio-ToolKit/actions/runs/52628086332)). Deployment success does not establish that every browser or optional AI engine works.
 
 | Workspace | Open |
 | --- | --- |
@@ -50,7 +58,7 @@ The root `index.html` is the standalone core workbench and navigation hub; dedic
 2. Set source to **Deploy from a branch**, choose `main` and `/ (root)`, then save.
 3. Once GitHub confirms deployment, open the project site at https://sean0destroy.github.io/Audio-ToolKit/.
 
-The URL is the expected Pages address, not confirmation that hosting has been enabled. The original DSP tools require no third-party CDN, API, analytics, account or backend. Optional neural speech/stem and codec tools load third-party runtimes only after explicit consent. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
+The project is hosted on GitHub Pages; the simplified homepage deployment succeeded on December 29, 2026. Check [Pages deployments](https://github.com/Sean0Destroy/Audio-ToolKit/actions) for the latest status. The steps above are for restoring or configuring hosting if necessary. The original DSP tools require no third-party CDN, API, analytics, account or backend. Optional neural speech/stem and codec tools load third-party runtimes only after explicit consent. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
 
 ## Waveform Editor (v0.9)
 
