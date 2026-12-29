@@ -96,7 +96,7 @@ audio{max-width:100%;width:100%}canvas{max-width:100%}
 .nav button[aria-pressed=true],.workflow-nav button[aria-pressed=true]{background:#1c3a40;color:var(--txt);border-color:var(--accent)}
 .nav button:not(:disabled):hover,.workflow-nav button:not(:disabled):hover{background:#203a42;color:var(--txt)}
 @media(max-width:960px){main{padding:0 20px 40px}.site-nav a{padding:7px 9px}}
-@media(max-width:680px){main{padding:0 13px 32px}header{min-height:0;gap:8px}.site-nav{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}.site-nav a{flex:none}.hero{grid-template-columns:1fr;min-height:0;margin:12px 0 20px}.hero-copy{padding:23px 19px}.hero-visual{min-height:120px;height:120px}.nav,.workflow-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.fields,.tool-fields{grid-template-columns:1fr}.panel{padding:15px}}
+@media(max-width:680px){main{padding:0 13px 32px}header{min-height:0;gap:8px}.site-nav{order:3;width:100%;flex-wrap:wrap}.hero{grid-template-columns:1fr;min-height:0;margin:12px 0 20px}.hero-copy{padding:23px 19px}.hero-visual{min-height:120px;height:120px}.nav,.workflow-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.fields,.tool-fields{grid-template-columns:1fr}.panel{padding:15px}}
 
 #editor .fields,#mixer .fields{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 #render,#play,#convert-run,#export-mix,#inspect{background:var(--accent);color:#062126}
@@ -104,3 +104,5 @@ audio{max-width:100%;width:100%}canvas{max-width:100%}
 #editor>.actions button:not(#inspect),#mixer>.actions button:not(#play):not(#export-mix),#clear,#offline,#cancel{background:#17242c;color:var(--txt);border-color:#3b505d}
 @media(max-width:650px){#editor .fields,#mixer .fields{grid-template-columns:repeat(2,minmax(0,1fr))}#spec{height:220px}}
 @media(max-width:390px){#editor .fields,#mixer .fields{grid-template-columns:1fr}}
+
+main>h1{margin-top:28px}

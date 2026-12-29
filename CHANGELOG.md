@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — One shared menu, browser verification
+
+- All workspace pages now use the same header and main menu, including Editor and Formats. The menu wraps on phones instead of scrolling off screen.
+- Removed the temporary `preview-ff76d53.html` snapshot from the published site.
+- Fixed two stale homepage tests and added a test that keeps the menus identical.
+- Recorded a headless Chromium run of the codec and speech engines in `docs/VALIDATION_V08.md`.
+
 ## 0.9.0 — Full-song homepage cleanup
 
 - Removed the short repair-engine sample limit from Quick Cleanup. Separate method-specific duration, decoded size and sample-rate checks permit full songs up to 10 minutes, within explicit memory budgets.

@@ -68,7 +68,7 @@ Open `editor.html` for sample-aligned trim, cut with optional adjacent-sample cr
 
 Open `media-lab.html` to inspect, convert and extract audio using an optional pinned FFmpeg WebAssembly core. Fifteen output profiles: WAV PCM16/24/float32, AIFF PCM16/24, FLAC, MP3, AAC M4A/ADTS, ALAC M4A, Ogg Vorbis, Opus, WMA, CAF and AU. Input targets include these formats, BWF/RF64 and audio in MP4/MOV/MKV/WebM. Decoder availability depends on the actual runtime. No promise of every codec, DRM or raw/headerless input. Choose explicit mono/stereo downmix for surround. Up to eight files, 128 MiB per input/output, 256 MiB combined, up to 600 seconds per conversion subject to limits. Original metadata is stripped. Use the conversion bridge to make working WAVs for existing tools; automatic conversion inside every module is not yet implemented.
 
-Native FFmpeg previously passed all 15 synthetic round trips; the pinned browser core itself has not been executed in the development environment. Run the on-device codec self-test before relying on a format. The lab also computes clean-reference SI-SDR/SNR, gain projection and baseline improvement; it is not a perceptual or commercial quality certification. See [validation procedure](docs/VALIDATION_V08.md).
+Native FFmpeg previously passed all 15 synthetic round trips, and the pinned browser core passed all 15 in headless Chromium on December 29, 2026 (synthetic audio, one browser). Run the on-device codec self-test before relying on a format. The lab also computes clean-reference SI-SDR/SNR, gain projection and baseline improvement; it is not a perceptual or commercial quality certification. See [validation procedure](docs/VALIDATION_V08.md).
 
 ## Restoration Studio
 

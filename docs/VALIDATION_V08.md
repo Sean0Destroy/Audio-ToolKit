@@ -30,3 +30,12 @@ Suggested initial test set: user-owned vocals, bass, guitar, drums and speech wi
 ## Next gate
 
 Independent non-author review of conversion plans, runtime/supply-chain handling, browser codec results and AI evidence. Test Chromium, Firefox, Safari on desktop and document mobile limits. No numerical commercial-quality rating until the evidence supports it.
+
+## Browser run, December 29, 2026
+
+Headless Chromium 159 (Comet) on macOS, served from localhost, synthetic WAV input. This supersedes the "real WASM execution unverified" statement above for this one browser only.
+
+- @ffmpeg/core 0.13.0: 15/15 on-device profile round trips passed; one WAV to MP3 conversion completed and the MP3 decoded in Quick Cleanup.
+- GTCRN speech cleanup: ran to completion from the homepage and returned one output. Output quality was not measured.
+- Local tools (Quick Cleanup DSP, including a 4-minute file, homepage modules, Waveform Editor operations, Workstation, Restoration Studio chains, batch and mix) completed or returned their documented input-limit errors.
+- Not run: HTDemucs stem separation, Firefox, Safari, mobile devices, listening tests.
