@@ -34,3 +34,31 @@ $('run').addEventListener('click',()=>{
   startWorker(provider).postMessage({type:'run',audioFile,modelFile,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
  }catch(err){setBusy(false);status('Error: '+(err.message||String(err)));}
 });
+
+// Bounded local source preview, independent of model inference.
+{
+ const input=$('audio-file'),player=$('source-player'),canvas=$('source-wave'),empty=$('source-empty'),info=$('source-info');
+ let previewUrl=null,generation=0;
+ function resetPreview(){player.pause();player.removeAttribute('src');player.load();player.hidden=true;canvas.hidden=true;empty.hidden=false;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}}
+ function drawWave(wav){
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable.');
+  const w=canvas.width,h=canvas.height,bins=Math.min(480,wav.frames);
+  ctx.fillStyle='#081319';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#253e47';ctx.lineWidth=1;ctx.beginPath();
+  for(let i=0;i<=8;i++){const x=i*w/8;ctx.moveTo(x,0);ctx.lineTo(x,h);}
+  for(let ch=0;ch<wav.channels;ch++){const y=h*(ch+.5)/wav.channels;ctx.moveTo(0,y);ctx.lineTo(w,y);}ctx.stroke();
+  for(let ch=0;ch<wav.channels;ch++){const center=h*(ch+.5)/wav.channels,scale=h*.42/wav.channels;ctx.strokeStyle=ch===0?'#70e5e7':'#9deff1';ctx.lineWidth=1.5;ctx.beginPath();
+   for(let b=0;b<bins;b++){const start=Math.floor(b*wav.frames/bins),end=Math.floor((b+1)*wav.frames/bins),stride=Math.max(1,Math.ceil((end-start)/48));let lo=Infinity,hi=-Infinity;
+    for(let i=start;i<end;i+=stride){const x=wav.readAt(i,ch);if(!Number.isFinite(x))throw Error('Non-finite sample.');lo=Math.min(lo,x);hi=Math.max(hi,x);}
+    const px=(b+.5)*w/bins,top=center-Math.min(1,Math.max(-1,hi))*scale,bottom=center-Math.min(1,Math.max(-1,lo))*scale;ctx.moveTo(px,top);ctx.lineTo(px,Math.max(top+1,bottom));}ctx.stroke();
+  }
+ }
+ input.addEventListener('change',async()=>{const token=++generation;resetPreview();const file=input.files[0];if(!file){info.textContent='Select a WAV recording.';return;}
+  info.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MiB';if(file.size>256*1048576){info.textContent+=' · exceeds processing limit.';return;}
+  previewUrl=URL.createObjectURL(file);player.src=previewUrl;player.hidden=false;player.volume=.5;
+  if(file.size>16*1048576){info.textContent+=' · waveform omitted for large files.';return;}
+  try{const bytes=await file.arrayBuffer();if(token!==generation)return;const wav=TLAudio.openWav(bytes,16*1048576);drawWave(wav);canvas.hidden=false;empty.hidden=true;info.textContent=file.name+' · '+(wav.frames/wav.sampleRate).toFixed(2)+' s · '+wav.sampleRate+' Hz · '+(wav.channels===1?'mono':'stereo')+' · sampled waveform';}
+  catch(err){if(token===generation)info.textContent+=' · waveform unavailable: '+err.message;}
+ });
+ player.addEventListener('error',()=>{if(previewUrl)info.textContent+=' · Browser audition unavailable; WAV processing may still be supported.';});
+ window.addEventListener('pagehide',e=>{if(!e.persisted){++generation;resetPreview();}});
+}

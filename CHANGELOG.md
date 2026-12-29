@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — Cinematic UI refresh
+
+- Redesigned all four pages with a responsive graphite/cyan visual system, original inline SVG hardware artwork, categorized tool cards and shared navigation.
+- Added searchable tool filtering and keyboard-friendly workspace focus.
+- Reorganized AI stem separation into source, model and export columns with local audition and a bounded sampled waveform preview. Existing consent, formats, fixed 44.1 kHz output, limits and experimental inference status retained.
+- Refreshed the opt-in offline cache key. No new remote UI dependencies.
+
 ## 0.7.0 — Audio Workstation
 
 - Added spectral timeline, zoom, edit history and source-verified project recipes.

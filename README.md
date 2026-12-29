@@ -6,7 +6,7 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 ## Try the browser workbench
 
-Open `index.html` in a modern desktop browser, either as a local file or a static website. No backend, installation, npm dependencies or telemetry are required. Audio processing and file export happen on the device. Use the top navigation to switch tools. Analysis is local; reports can contain selected filenames or relative paths. Review them before sharing.
+Open `index.html` in a modern desktop browser, either as a local file or a static website. No backend, installation, npm dependencies or telemetry are required. Audio processing and file export happen on the device. Use the searchable, category-filtered tool directory to switch tools. AI stems, advanced restoration and the Audio Workstation open dedicated pages. AI stem separation includes source audition and a sampled waveform for WAV files up to 16 MiB; existing model limits and output format still apply. Analysis is local; reports can contain selected filenames or relative paths. Review them before sharing.
 
 | Module | Current scope |
 | --- | --- |
