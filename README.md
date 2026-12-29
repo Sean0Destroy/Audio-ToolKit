@@ -1,6 +1,6 @@
 # Tone Legion AudioToolkit
 
-**v0.5.0 — HTML-first public development preview**
+**v0.6.0 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
 
@@ -27,13 +27,25 @@ The root `index.html` is the complete application; `.nojekyll` allows it to be s
 2. Set source to **Deploy from a branch**, choose `main` and `/ (root)`, then save.
 3. Once GitHub confirms deployment, open the project site at https://sean0destroy.github.io/Audio-ToolKit/.
 
-The URL is the expected Pages address, not confirmation that hosting has been enabled. No third-party CDN, API, analytics, account or backend is required by the app. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
+The URL is the expected Pages address, not confirmation that hosting has been enabled. The original DSP tools require no third-party CDN, API, analytics, account or backend. Optional neural speech/stem tools load third-party runtimes only after explicit consent. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
 
 ## Restoration Studio
 
 All DSP restoration happens locally, without external dependencies. Stereo center suppression can reduce centered vocals but also reduces any centered instrument. Mid and side exports sum to the original stereo signal (up to floating-point rounding). Noise reduction is stationary spectral subtraction using a noise-only region supplied by the user; it is not AI dialogue isolation. It exports both the cleaned signal and the removed residual. Input limit: 15 million channel samples, output float32 WAV at the original rate. Original files are never modified. Avoid clipping on playback; check the output in your DAW.
 
 Additional repair previews: 50/60 Hz harmonic notch de-hum, isolated-click interpolation, two-pass de-crackle, bounded short-plateau de-clip, dynamic high-band de-ess, dialogue high-pass/presence/peak compression, quiet-tail expansion, and a sampled spectrogram with time/frequency attenuation. These are heuristic DSP tools, not exact recovery, source isolation, or blind dereverberation. Original and residual can be auditioned separately. The repair/FFT worker is created from the embedded app code when supported, with cancellation; fallback is synchronous only if worker creation fails. Long jobs remain constrained by browser memory and the 15 million channel-sample limit. Individual exports are available even when the 64 MiB ZIP limit is exceeded.
+
+## Advanced Restoration Workbench
+
+Open `restoration-studio.html` from Restoration Studio or AI Stem Separator.
+
+- Repair Chain: 1–8 ordered stages with editable parameters, reorder/remove controls, example presets and JSON import/export. Each output preserves source rate, frame count and channel count. Float32 WAV outputs. Stage reports record settings and edits. No destructive writes.
+- Auto Scan: flags near-full-scale plateaus, isolated-spike candidates, prominent 50/60 Hz tones and DC. Suggestions are conservative heuristics and never applied automatically; loud instruments and transients can trigger them.
+- Batch Restoration: 1–16 WAV files, 128 MiB combined input and output, 15 million channel samples per source. Applies the configured chain verbatim after confirmation; file-specific failures are reported. Individual WAVs or ZIP up to 64 MiB.
+- Stem Mixer: 1–8 aligned mono/stereo WAVs with identical frames/rates, gain, mute, solo and pan/balance, peak-ceiling scaling and optional normalization. Up to ten minutes per file, 384 MiB combined input and 128 MiB output. Rendered stereo 16/24-bit or float32 WAV. No real-time playback mixing or true-peak guarantee.
+- AI Speech Cleanup: optional pinned [GTCRN WASM 0.0.3](https://github.com/sapphi-red/gtcrn-wasm) runtime, explicitly loaded from jsDelivr. Mono 16 kHz output, input 8–96 kHz up to five minutes/128 MiB. Stateful 256-sample frames, final zero hop and initial-hop compensation. The adapter is tested against mock frames, not real neural output. Speech enhancement is not target speaker extraction or dereverberation. Requires WebAssembly SIMD. Third-party runtime/model MIT and FFT notices are provided by upstream; no weights are bundled. No recording is intentionally uploaded. All advanced jobs run in cancellable dedicated workers.
+
+Research gates: dedicated music guitar specialist and AI dereverberation are not shipped. The existing six-stem HTDemucs configuration exposes guitar/piano estimates. Evaluate [LocalVQE](https://github.com/localai-org/LocalVQE) for speech dereverberation with independently checked license/model provenance, documented model contract and real-browser/audio reference tests. Do not infer certified separation, dereverberation or commercial-grade quality from mock adapter tests.
 
 ## Experimental AI stem separation
 

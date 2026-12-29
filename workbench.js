@@ -15,7 +15,7 @@
   run('loud-run','loud-result',async()=>{
     lastLoud=null;e('loud-save').disabled=true;
     const f=e('loud-file').files[0],wantPeak=checked('loud-peak'),b=await read(f),l=TLTools.loudness(b),p=wantPeak?TLTools.interpolatedPeak(b):null;
-    lastLoud={app:'Tone Legion AudioToolkit',version:'0.5.0',file:f.name,loudness:l,interpolatedPeak:p};
+    lastLoud={app:'Tone Legion AudioToolkit',version:'0.6.0',file:f.name,loudness:l,interpolatedPeak:p};
     show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
   });
   e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
@@ -44,7 +44,7 @@
     const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
     const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
     for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
-    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.5.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.6.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
     show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
   });
   e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
@@ -57,7 +57,7 @@
     lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
     if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
     const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
-    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.5.0',...r};
+    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.6.0',...r};
     show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
   });
   e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
@@ -71,7 +71,7 @@
   const options={workload:value('bench-workload'),rate:num('bench-rate'),block:num('bench-block'),channels:num('bench-channels'),calls:num('bench-calls'),warmup:num('bench-warmup')};
   await new Promise(resolve=>setTimeout(resolve,0));
   const r=TLTools.browserBench(options);
-  report={app:'Tone Legion AudioToolkit',version:'0.5.0',...r};
+  report={app:'Tone Legion AudioToolkit',version:'0.6.0',...r};
   show('bench-result',lines(r));e('bench-save').disabled=false;
  });
  e('bench-save').addEventListener('click',()=>{if(report)json(report,'browser-dsp-benchmark.json');});

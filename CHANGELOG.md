@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — Advanced Restoration Workbench
+
+- Added ordered repair chains, parameter editing, presets and advisory repair scans.
+- Added cancellable batch restoration and offline aligned-stem mixing with solo/mute/pan/gain and peak headroom.
+- Added experimental local GTCRN speech denoising adapter (mono 16 kHz) and explicit runtime consent.
+- Included v0.5 full-song separation and repair expansion; fixed hidden-panel CSS. Real neural inference, dereverberation and guitar specialist validation remain open.
+
 ## 0.5.0 — Restoration Studio expansion
 
 - Added eight repair modes, sampled spectrogram region selection, background worker processing and cancellation.
