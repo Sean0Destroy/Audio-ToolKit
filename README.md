@@ -10,14 +10,22 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 | Workspace | Open |
 | --- | --- |
-| Redesigned home / tool directory | [Website](https://sean0destroy.github.io/Audio-ToolKit/) |
+| Quick audio cleanup / advanced tool directory | [Website](https://sean0destroy.github.io/Audio-ToolKit/) |
 | Waveform editor | [Open editor](https://sean0destroy.github.io/Audio-ToolKit/editor.html) |
 | Universal Format & AI Quality Lab | [Open Format Lab](https://sean0destroy.github.io/Audio-ToolKit/media-lab.html) |
 | Spectral workstation and live stem mixer | [Open Workstation](https://sean0destroy.github.io/Audio-ToolKit/workstation.html) |
 | Advanced repair chains, batch and speech | [Open Restoration](https://sean0destroy.github.io/Audio-ToolKit/restoration-studio.html) |
 | Four/six-stem AI separator | [Open Stem Separator](https://sean0destroy.github.io/Audio-ToolKit/stem-separator.html) |
 
-The graphite/cyan website redesign and searchable tool cards are preserved. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
+The simplified homepage puts background noise removal and vocal removal/isolation first. The graphite/cyan visual identity and all 13 searchable engineering tool cards remain available under Advanced tools. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
+
+## Quick audio cleanup
+
+1. Open the homepage and select **Remove background noise** or **Remove or isolate vocals**.
+2. Choose or drop a mono/stereo WAV. Listen to the original, select a processing method, and review the brief settings.
+3. Process locally, listen to the results and download the generated WAV files.
+
+The default background-noise tool uses stationary spectral noise subtraction and requires a noise-only time range; it is not automatic source isolation. Choose the experimental GTCRN option for speech noise suppression (mono 16 kHz output). For music, the optional verified HTDemucs four-stem model can estimate an instrumental, vocals or both; no-download stereo center reduction/extraction is also available, but is not true vocal separation. AI downloads require explicit consent, HTTPS, enough RAM and a supported browser; the actual neural inference remains unverified. Quick AI music uses 24-bit 44.1 kHz stereo and a 192 MiB combined output budget. The DSP path has the existing 15 million channel-sample limit. Convert non-WAV audio in Format Lab first. Originals are unchanged. Open **Advanced tools** for all existing modules and settings.
 
 ## Try the browser workbench
 

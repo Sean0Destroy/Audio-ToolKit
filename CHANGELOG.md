@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — Simplified cleanup homepage
+
+- Put background noise reduction and vocal removal/isolation on the front page, with one shared file picker, local audition, processing progress, cancellation and individual WAV downloads.
+- Reused the existing local DSP and experimental consent-gated AI workers; no new neural models or paid service.
+- Collapsed the full 13-tool directory under Advanced tools; preserved dedicated workspaces and the graphite/cyan style. Updated README and offline cache version.
+
 ## 0.9.0 — Unified public preview
 
 - Preserved the cinematic homepage and existing redesigned workspaces; added searchable Waveform Editor and Format Lab cards and cross-workspace links.
