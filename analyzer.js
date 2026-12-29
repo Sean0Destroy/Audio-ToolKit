@@ -75,7 +75,7 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
   if(blockCount<5)flags.push("Fewer than five complete RMS sections; percentiles have limited meaning.");
   return {sectionFrames:blockFrames,sectionSeconds:blockFrames/sampleRate,sectionCount:blockCount,coveredFrames:blockCount*blockFrames,omittedTailFrames:frames-blockCount*blockFrames,channels,flags};
 }
-  function analyze(buffer, bins = 420) {
+  function openWav(buffer) {
     if (!(buffer instanceof ArrayBuffer)) throw new Error('Expected an ArrayBuffer.');
     if (buffer.byteLength > MAX_BYTES) throw new Error('File exceeds the 128 MiB prototype limit.');
     if (buffer.byteLength < 12) throw new Error('Incomplete WAV header.');
@@ -105,6 +105,17 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const bytes = bits / 8;
     if (!sampleRate || align !== bytes * channels || byteRate !== sampleRate * align || !data.len || data.len % align) throw new Error('Invalid WAV sample layout.');
     const frames = data.len / align;
+    function read(p) {
+      if (format === 3) return d.getFloat32(p, true);
+      if (bits === 8) return (d.getUint8(p) - 128) / 128;
+      if (bits === 16) return d.getInt16(p, true) / 32768;
+      if (bits === 24) { let n = d.getUint8(p) | (d.getUint8(p+1) << 8) | (d.getUint8(p+2) << 16); if (n & 0x800000) n -= 0x1000000; return n / 8388608; }
+      return d.getInt32(p, true) / 2147483648;
+    }
+    return {...fmt,bytes,frames,data,read,readAt:(frame,ch)=>read(data.start+frame*align+ch*bytes)};
+  }
+  function analyze(buffer, bins = 420) {
+    const {format,channels,sampleRate,align,bits,bytes,frames,data,read}=openWav(buffer);
     const count = Math.min(frames, Math.max(1, Math.min(1000, Number.isInteger(bins) ? bins : 420)));
     const stats = Array.from({length:channels}, () => ({peak:0, sum:0, sq:0, fullScaleSamples:0, nearFullScaleSamples:0}));
     const envelopes = Array.from({length:channels}, () => Array.from({length:count}, () => [Infinity,-Infinity]));
@@ -114,13 +125,6 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const blockFrames=Math.min(frames,Math.max(1,Math.round(sampleRate*.05),Math.ceil(frames/2048)));
     const blockPowers=Array.from({length:channels},()=>[]), blockSums=new Float64Array(channels);
     let nextBlock=blockFrames;
-    function read(p) {
-      if (format === 3) return d.getFloat32(p, true);
-      if (bits === 8) return (d.getUint8(p) - 128) / 128;
-      if (bits === 16) return d.getInt16(p, true) / 32768;
-      if (bits === 24) { let n = d.getUint8(p) | (d.getUint8(p+1) << 8) | (d.getUint8(p+2) << 16); if (n & 0x800000) n -= 0x1000000; return n / 8388608; }
-      return d.getInt32(p, true) / 2147483648;
-    }
     for (let i = 0, p = data.start; i < frames; i++, p += align) {
       const bucket = Math.floor(i * count / frames);
       let left = 0;
@@ -150,7 +154,7 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     const diagnostics=recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRate,correlation,monoFoldDownSilent);
     return {sampleRate, channels, bits, encoding:format===1?'PCM integer':'IEEE float', frames, durationSeconds:frames/sampleRate, perChannel, correlation, monoFoldDownDb, monoFoldDownSilent, envelopes, spectrum, diagnostics};
   }
-  const api = {analyze, MAX_BYTES};
+  const api = {analyze, openWav, fft, MAX_BYTES};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.TLAudio = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

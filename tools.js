@@ -1,0 +1,100 @@
+/* Original standalone utility modules. */
+(function(root){const api=(function factory(audio){
+ 'use strict';
+ const MAX_OUTPUT=64*1024*1024,MAX_IR=131072,PEAK_LIMIT=4000000;
+ const db=x=>x>0?20*Math.log10(x):null,lu=x=>x>0?-.691+10*Math.log10(x):null;
+ function finite(x){if(!Number.isFinite(x))throw Error("Non-finite audio sample.");return x;}
+ function word(d,p,s){for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));}
+ function open(b){const w=audio.openWav(b);return {...w,readAt:(i,c)=>finite(w.readAt(i,c))};}
+ function biquad(b0,b1,b2,a1,a2){let z1=0,z2=0;return x=>{const y=b0*x+z1;z1=b1*x-a1*y+z2;z2=b2*x-a2*y;return y;};}
+ function loudness(buffer){
+  const w=open(buffer);
+  if(w.sampleRate!==48000)return {available:false,reason:"K-weighted loudness preview supports 48 kHz only."};
+  if(w.frames<19200)return {available:false,reason:"At least 400 ms of audio is required."};
+  const filters=Array.from({length:w.channels},()=>[biquad(1.53512485958697,-2.69169618940638,1.19839281085285,-1.69065929318241,.73248077421585),biquad(1,-2,1,-1.99004745483398,.99007225036621)]);
+  const step=4800,blocks=[];let sum=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++){const f=filters[c],y=f[1](f[0](w.readAt(i,c)));sum+=y*y;}if((i+1)%step===0){blocks.push(sum/step);sum=0;}}
+  const moments=[];let maxM=0,maxS=0;
+  for(let i=3;i<blocks.length;i++){let p=0;for(let j=i-3;j<=i;j++)p+=blocks[j];p/=4;moments.push(p);maxM=Math.max(maxM,p);}
+  for(let i=29;i<blocks.length;i++){let p=0;for(let j=i-29;j<=i;j++)p+=blocks[j];maxS=Math.max(maxS,p/30);}
+  const gate=10**((-70+.691)/10),absolute=moments.filter(p=>p>gate),avg=a=>a.reduce((s,p)=>s+p,0)/a.length,relative=absolute.length?avg(absolute)*.1:null,accepted=relative===null?[]:absolute.filter(p=>p>relative);
+  return {available:true,method:"48 kHz BS.1770-style K weighting and two-stage gating; not conformance-tested",integratedLufs:accepted.length?lu(avg(accepted)):null,maxMomentaryLufs:lu(maxM),maxShortTermLufs:blocks.length>=30?lu(maxS):null,relativeGateLufs:relative===null?null:lu(relative),total400msBlocks:moments.length,acceptedBlocks:accepted.length,ignoredTailFrames:w.frames%step};
+ }
+ function interpolatedPeak(buffer){
+  const w=open(buffer);if(w.frames*w.channels>PEAK_LIMIT)return {available:false,reason:"Interpolated peak preview limited to 4 million channel samples."};
+  const radius=12,coeff=[];
+  for(let phase=1;phase<4;phase++){const p=phase/4,a=[];let sum=0;for(let k=-radius+1;k<=radius;k++){const x=p-k,h=Math.abs(x)<radius?Math.sin(Math.PI*x)/(Math.PI*x)*(.5+.5*Math.cos(Math.PI*x/radius)):0;a.push(h);sum+=h;}coeff.push(a.map(h=>h/sum));}
+  const perChannel=[];
+  for(let c=0;c<w.channels;c++){
+   const samples=new Float64Array(w.frames);let samplePeak=0;
+   for(let i=0;i<w.frames;i++){samples[i]=w.readAt(i,c);samplePeak=Math.max(samplePeak,Math.abs(samples[i]));}
+   let peak=samplePeak;
+   for(let i=-radius;i<w.frames+radius;i++)for(const a of coeff){let y=0;for(let k=0;k<a.length;k++){const j=i+k-radius+1;if(j>=0&&j<w.frames)y+=samples[j]*a[k];}peak=Math.max(peak,Math.abs(y));}
+   perChannel.push({samplePeakDbfs:db(samplePeak),estimatedPeakDbtp:db(peak)});
+  }
+  const p=perChannel.map(x=>x.estimatedPeakDbtp).filter(x=>x!==null);
+  return {available:true,method:"4x, 24-tap-per-phase Hann-windowed sinc, zero-padded edges; estimate only",estimatedPeakDbtp:p.length?Math.max(...p):null,perChannel};
+ }
+ function encode(src,format){
+  if(!["wav16","wav24","wav32f","aiff16","aiff24"].includes(format))throw Error("Unsupported output format.");
+  const ai=format.startsWith("aiff"),fl=format==="wav32f",bits=fl?32:format.endsWith("16")?16:24;
+  const {sampleRate,channels,frames}=src,width=bits/8,align=channels*width,len=frames*align,header=ai?54:fl?56:44;
+  if(![1,2].includes(channels)||!Number.isInteger(frames)||frames<1||!Number.isInteger(sampleRate)||sampleRate<1||sampleRate>768000||len+header+len%2>MAX_OUTPUT)throw Error("Output exceeds format or 64 MiB limit.");
+  const b=new ArrayBuffer(header+len+len%2),d=new DataView(b);
+  if(ai){word(d,0,"FORM");d.setUint32(4,b.byteLength-8);word(d,8,"AIFF");word(d,12,"COMM");d.setUint32(16,18);d.setUint16(20,channels);d.setUint32(22,frames);d.setUint16(26,bits);const e=Math.floor(Math.log2(sampleRate)),m=BigInt(sampleRate)<<BigInt(63-e);d.setUint16(28,e+16383);d.setUint32(30,Number(m>>32n));d.setUint32(34,Number(m&0xffffffffn));word(d,38,"SSND");d.setUint32(42,len+8);}
+  else{word(d,0,"RIFF");d.setUint32(4,b.byteLength-8,true);word(d,8,"WAVE");word(d,12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,fl?3:1,true);d.setUint16(22,channels,true);d.setUint32(24,sampleRate,true);d.setUint32(28,sampleRate*align,true);d.setUint16(32,align,true);d.setUint16(34,bits,true);if(fl){word(d,36,"fact");d.setUint32(40,4,true);d.setUint32(44,frames,true);word(d,48,"data");d.setUint32(52,len,true);}else{word(d,36,"data");d.setUint32(40,len,true);}}
+  let outOfRangeSamples=0;
+  for(let i=0,p=header;i<frames;i++)for(let c=0;c<channels;c++,p+=width){const x=finite(src.readAt(i,c));if(x>1||x< -1)outOfRangeSamples++;if(fl){d.setFloat32(p,x,true);if(!Number.isFinite(d.getFloat32(p,true)))throw Error("Float32 output overflow.");continue;}const scale=2**(bits-1),v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));if(bits===16)d.setInt16(p,v,!ai);else if(ai){d.setUint8(p,v>>16);d.setUint8(p+1,v>>8);d.setUint8(p+2,v);}else{d.setUint8(p,v);d.setUint8(p+1,v>>8);d.setUint8(p+2,v>>16);}}
+  return {buffer:b,outOfRangeSamples,format,frames,channels,sampleRate};
+ }
+ function convert(buffer,{format="wav24",channelMode="keep",normalizeDb=null}={}){
+  const w=open(buffer);if(!["keep","mono","stereo"].includes(channelMode))throw Error("Invalid channel mode.");
+  if(normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Normalization target must be -60 to 0 dBFS.");
+  const channels=channelMode==="mono"?1:channelMode==="stereo"?2:w.channels,sample=(i,c)=>channels===1&&w.channels===2?(w.readAt(i,0)+w.readAt(i,1))/2:w.readAt(i,w.channels===1?0:c);
+  let peak=0;for(let i=0;i<w.frames;i++)for(let c=0;c<channels;c++)peak=Math.max(peak,Math.abs(sample(i,c)));
+  const gain=normalizeDb!==null&&peak>0?10**(normalizeDb/20)/peak:1;
+  return {...encode({sampleRate:w.sampleRate,channels,frames:w.frames,readAt:(i,c)=>sample(i,c)*gain},format),sourcePeakDbfs:db(peak),appliedGainDb:db(gain)};
+ }
+ function irLab(buffer,{trimLeading=false,trimTrailing=true,thresholdDb=-60,normalizeDb=-1}={}){
+  const w=open(buffer);if(w.frames>MAX_IR)throw Error("IR Lab supports up to 131,072 frames.");
+  if(!Number.isFinite(thresholdDb)||thresholdDb>0||thresholdDb< -120||normalizeDb!==null&&(!Number.isFinite(normalizeDb)||normalizeDb>0||normalizeDb< -60))throw Error("Invalid IR settings.");
+  const mag=new Float64Array(w.frames);let peak=0,peakFrame=0;
+  for(let i=0;i<w.frames;i++){for(let c=0;c<w.channels;c++)mag[i]=Math.max(mag[i],Math.abs(w.readAt(i,c)));if(mag[i]>peak){peak=mag[i];peakFrame=i;}}
+  if(!peak)throw Error("Silent IR: no impulse response to normalize or inspect.");
+  const th=peak*10**(thresholdDb/20);let start=0,end=w.frames;if(trimLeading)while(start<end-1&&mag[start]<th)start++;if(trimTrailing)while(end>start+1&&mag[end-1]<th)end--;
+  const frames=end-start,gain=normalizeDb===null?1:10**(normalizeDb/20)/peak,src={sampleRate:w.sampleRate,channels:w.channels,frames,readAt:(i,c)=>w.readAt(i+start,c)*gain},fftSize=Math.max(2048,2**Math.ceil(Math.log2(frames))),responses=[];
+  for(let c=0;c<w.channels;c++){const re=new Float64Array(fftSize),im=new Float64Array(fftSize);for(let i=0;i<frames;i++)re[i]=src.readAt(i,c);audio.fft(re,im);responses.push(Array.from({length:fftSize/2+1},(_,k)=>db(Math.hypot(re[k],im[k]))));}
+  return {sourceFrames:w.frames,sourcePeakDbfs:db(peak),peakFrame,peakTimeMs:1000*peakFrame/w.sampleRate,trimmedStartFrames:start,trimmedEndFrames:w.frames-end,frames,sampleRate:w.sampleRate,channels:w.channels,appliedGainDb:db(gain),fftSize,binHz:w.sampleRate/fftSize,responses,output:encode(src,"wav24")};
+ }
+ function midiForge({bpm=120,bars=4,numerator=4,denominator=4,style="djent",seed=1,humanize=0}={}){
+  if(!Number.isInteger(bpm)||bpm<40||bpm>240||!Number.isInteger(bars)||bars<1||bars>32||![4,5,6,7].includes(numerator)||![4,8].includes(denominator)||!["djent","thall","groove","straight"].includes(style)||!Number.isInteger(seed)||seed<0||seed>4294967295||!Number.isInteger(humanize)||humanize<0||humanize>20)throw Error("Invalid MIDI settings.");
+  const ppq=480,steps=numerator*16/denominator,barTicks=steps*120,total=barTicks*bars,tempo=Math.round(60000000/bpm),events=[];let state=seed>>>0;
+  const rng=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+  const add=(tick,note,velocity)=>{const off=humanize?Math.round((rng()*2-1)*humanize):0,t=Math.max(0,Math.min(total-61,tick+off)),v=Math.max(1,Math.min(127,velocity+(humanize?Math.round((rng()*2-1)*humanize/2):0)));events.push({t,order:1,data:[0x99,note,v]},{t:t+60,order:0,data:[0x89,note,0]});};
+  for(let bar=0;bar<bars;bar++)for(let step=0;step<steps;step++){const t=bar*barTicks+step*120;if(step%2===0)add(t,42,step%4===0?89:70);if(style==="thall"?step===Math.floor(steps/2):step%8===4)add(t,38,110);if(style==="djent"?step%8===0||step%8===3||step%8===6:style==="thall"?step%11===0||step%11===5:style==="groove"?step%8===0||step%8===7||step%8===2:step%4===0)add(t,36,step===0?116:103);}
+  events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
+  const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
+  const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+ }
+ function sessionDoctor(entries,expectedText=""){
+  if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
+  const norm=s=>String(s).replace(/\\/g,"/").replace(/^\.\//,"").normalize("NFC"),valid=p=>p&&p.length<=2048&&!p.startsWith("/")&&!/^[A-Za-z]:/.test(p)&&!p.split("/").some(x=>x===".."||x==="."||!x)&&!p.includes("\0");
+  const exact=new Map(),folded=new Map(),names=new Map(),invalid=[];
+  for(const e of entries){const p=norm(e.path);if(!valid(p)||!Number.isSafeInteger(e.size)||e.size<0){invalid.push(p);continue;}if(exact.has(p))throw Error("Duplicate inventory path: "+p);exact.set(p,e.size);const k=p.toLowerCase();if(!folded.has(k))folded.set(k,[]);folded.get(k).push(p);const name=p.split("/").at(-1).toLowerCase();if(!names.has(name))names.set(name,[]);names.get(name).push(p);}
+  const expected=String(expectedText).split(/\r?\n/).map(s=>norm(s.trim())).filter(s=>s&&!s.startsWith("#"));if(expected.length>20000)throw Error("Expected manifest limited to 20,000 paths.");
+  const found=[],missing=[],caseMismatches=[],invalidExpected=[];for(const p of new Set(expected)){if(!valid(p)){invalidExpected.push(p);continue;}if(exact.has(p))found.push(p);else if(folded.has(p.toLowerCase()))caseMismatches.push({expected:p,candidates:folded.get(p.toLowerCase())});else missing.push(p);}
+  return {fileCount:exact.size,audioFileCount:Array.from(exact.keys()).filter(p=>/\.(wav|aif|aiff|flac|mp3|ogg|m4a|caf|bwf)$/i.test(p)).length,totalBytes:Array.from(exact.values()).reduce((a,b)=>a+b,0),zeroByteFiles:Array.from(exact).filter(([,s])=>s===0).map(([p])=>p),found,missing,caseMismatches,invalidExpected,invalidInventory:invalid,duplicateBasenames:Array.from(names.values()).filter(a=>a.length>1),caseCollisions:Array.from(folded.values()).filter(a=>a.length>1),inventory:Array.from(exact,([path,size])=>({path,size})).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)};
+ }
+ function zipStore(entries){
+  if(!Array.isArray(entries)||entries.length<1||entries.length>64)throw Error("ZIP requires 1–64 output files.");
+  const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
+  const crc32=a=>{let c=0xffffffff;for(const x of a)c=table[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
+  const seen=new Set(),items=entries.map(e=>{const name=String(e.name);if(!/^[A-Za-z0-9_.-]{1,120}$/.test(name)||name==="."||name===".."||seen.has(name)||!(e.buffer instanceof ArrayBuffer))throw Error("Invalid ZIP entry.");seen.add(name);return {name,data:new Uint8Array(e.buffer)};});
+  const localLen=items.reduce((s,e)=>s+30+e.name.length+e.data.length,0),centralLen=items.reduce((s,e)=>s+46+e.name.length,0);if(localLen+centralLen+22>MAX_OUTPUT)throw Error("ZIP exceeds 64 MiB output limit.");
+  const b=new ArrayBuffer(localLen+centralLen+22),d=new DataView(b),u=new Uint8Array(b);let p=0,c=localLen;
+  for(const e of items){const n=e.name.length,len=e.data.length,crc=crc32(e.data);d.setUint32(p,0x04034b50,true);d.setUint16(p+4,20,true);d.setUint16(p+12,33,true);d.setUint32(p+14,crc,true);d.setUint32(p+18,len,true);d.setUint32(p+22,len,true);d.setUint16(p+26,n,true);word(d,p+30,e.name);u.set(e.data,p+30+n);d.setUint32(c,0x02014b50,true);d.setUint16(c+4,20,true);d.setUint16(c+6,20,true);d.setUint16(c+14,33,true);d.setUint32(c+16,crc,true);d.setUint32(c+20,len,true);d.setUint32(c+24,len,true);d.setUint16(c+28,n,true);d.setUint32(c+42,p,true);word(d,c+46,e.name);p+=30+n+len;c+=46+n;}
+  d.setUint32(c,0x06054b50,true);d.setUint16(c+8,items.length,true);d.setUint16(c+10,items.length,true);d.setUint32(c+12,centralLen,true);d.setUint32(c+16,localLen,true);return b;
+ }
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+})(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
