@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — Full-width cleanup layout
+
+- Expanded the cleanup workspace to the same content width as the header and advanced-tools summary, eliminating the unused right-side strip. Maximum outer width is 1440 px, with responsive equal gutters.
+- Verified the exact revised CSS with representative homepage markup in local Chromium at 11 viewport widths (320–1920 px), including 1080 px, in noise, AI/results and expanded-directory states. No horizontal overflow or mismatched section edges in these checks. The full hosted page remains to be verified.
+- Preserved the accessible upload button, processing logic and all 13 advanced tools. Updated offline cache and README access link.
+
 ## 0.9.0 — Homepage alignment fix
 
 - Fixed a legacy CSS specificity conflict that displaced the cleanup panel; aligned the header, headline, panel, footer and Advanced tools summary to a shared responsive width.
