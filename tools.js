@@ -128,5 +128,47 @@ function readBenchReport(report){
  out.note="Imported local report; provenance and native measurements have not been independently verified.";
  return out;
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18}={}){
+ const w=open(buffer);
+ if(w.frames*w.channels>4000000)throw Error("Restoration preview supports up to 4 million channel samples.");
+ if(!["reduce-center","center-only","mid-side","denoise"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error("Invalid restoration settings.");
+ const outputs=[],add=(name,src)=>{const rendered=encode(src,"wav32f");outputs.push({name,buffer:rendered.buffer,outOfRangeSamples:rendered.outOfRangeSamples});};
+ const src=(readAt,channels=w.channels)=>({sampleRate:w.sampleRate,frames:w.frames,channels,readAt});
+ // Validate all input samples, including channels not selected for export.
+ for(let i=0;i<w.frames;i++)for(let c=0;c<w.channels;c++)w.readAt(i,c);
+ if(mode!=="denoise"){
+  if(w.channels!==2)throw Error("Center reduction and mid/side require a stereo WAV. For mono voices use AI separation.");
+  const mid=i=>(w.readAt(i,0)+w.readAt(i,1))/2,side=i=>(w.readAt(i,0)-w.readAt(i,1))/2;
+  if(mode==="reduce-center")add("center-reduced",src((i,c)=>w.readAt(i,c)-amount*mid(i)));
+  else if(mode==="center-only")add("center-content",src((i,c)=>mid(i)));
+  else{add("mid-center",src((i,c)=>mid(i)));add("side-difference",src((i,c)=>c?-side(i):side(i)));}
+  return {mode,amount,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stereo matrix only. Center content includes any centered bass, drums, instruments and speech; off-center vocals may remain. These are not AI stems."};
+ }
+ if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>w.frames/w.sampleRate)throw Error("Choose a noise-only region within the recording.");
+ const start=Math.round(noiseStart*w.sampleRate),end=Math.min(w.frames,Math.round(noiseEnd*w.sampleRate)),n=1024,hop=n/2;
+ if(end-start<n)throw Error("Noise reference must contain at least 1024 samples.");
+ const window=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),minimum=10**(-maxReductionDb/20),result=[];
+ for(let c=0;c<w.channels;c++){
+  const re=new Float64Array(n),im=new Float64Array(n),noise=new Float64Array(n),out=new Float64Array(w.frames),weight=new Float64Array(w.frames);
+  const profileWindows=Math.min(128,1+Math.floor((end-start-n)/hop));
+  function transform(offset){im.fill(0);for(let k=0;k<n;k++){const i=offset+k;re[k]=(i>=0&&i<w.frames?w.readAt(i,c):0)*window[k];}audio.fft(re,im);}
+  for(let p=0;p<profileWindows;p++){const offset=profileWindows===1?start:start+Math.round(p*(end-start-n)/(profileWindows-1));transform(offset);for(let k=0;k<n;k++)noise[k]+=(re[k]*re[k]+im[k]*im[k])/profileWindows;}
+  for(let offset=-hop;offset<w.frames;offset+=hop){
+   transform(offset);
+   for(let k=0;k<=n/2;k++){
+    const power=re[k]*re[k]+im[k]*im[k],gain=amount===0||maxReductionDb===0?1:Math.sqrt(Math.max(minimum*minimum,power>0?1-amount*noise[k]/power:minimum*minimum));
+    re[k]*=gain;im[k]*=-gain;
+    if(k>0&&k<n/2){re[n-k]*=gain;im[n-k]*=-gain;}
+   }
+   audio.fft(re,im);
+   for(let k=0;k<n;k++){const i=offset+k;if(i>=0&&i<w.frames){out[i]+=re[k]/n*window[k];weight[i]+=window[k]*window[k];}}
+  }
+  for(let i=0;i<w.frames;i++)out[i]/=weight[i];
+  result.push(out);
+ }
+ add("noise-reduced",src((i,c)=>result[c][i]));
+ add("removed-residual",src((i,c)=>w.readAt(i,c)-result[c][i]));
+ return {mode,amount,maxReductionDb,noiseStart,noiseEnd,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stationary spectral noise subtraction. Select a noise-only region; speech, music or changing background noises in the reference can damage wanted audio. Residual is not an isolated background source."};
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

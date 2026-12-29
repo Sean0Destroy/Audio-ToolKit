@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 — Restoration preview
+
+- Added local stereo matrix and noise-reference restoration, audition and float32 WAV/ZIP exports.
+- Added eight-tool navigation; no original files changed.
+
 ## 0.3.1 — HTML-first preview
 
 - All seven tool tabs are usable in a standalone HTML app.

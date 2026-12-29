@@ -1,6 +1,6 @@
 # Tone Legion AudioToolkit
 
-**v0.3.1 — HTML-first public development preview**
+**v0.4.0 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
 
@@ -16,6 +16,7 @@ Open `index.html` in a modern desktop browser, either as a local file or a stati
 | Batch converter | WAV input to WAV PCM16/24/float32 or AIFF PCM16/24; channel conversion, optional peak normalization, ZIP and JSON report |
 | MIDI Forge | Seeded GM drum patterns, 4/4, 5/4, 7/8, 6/8, quarter-note tempo, timing/velocity variation, standard MIDI download |
 | Session Doctor | Read-only directory inventory; optional expected-relative-path manifest, missing/case-mismatched paths, repeated basenames and empty files |
+| Restoration Studio | Stereo center reduction/isolation, exact mid-side split, reference-based spectral noise reduction, audio audition and WAV/ZIP export |
 | PluginBench / Browser DSP | Synthetic gain, biquad and FFT timing; JSON export; optional native benchmark report import (not a native plugin host) |
 
 ## Free static hosting with GitHub Pages
@@ -27,6 +28,10 @@ The root `index.html` is the complete application; `.nojekyll` allows it to be s
 3. Once GitHub confirms deployment, open the project site at https://sean0destroy.github.io/Audio-ToolKit/.
 
 The URL is the expected Pages address, not confirmation that hosting has been enabled. No third-party CDN, API, analytics, account or backend is required by the app. The hosting provider still receives ordinary web requests for the page itself; selected audio, session inventories and reports stay local.
+
+## Restoration Studio
+
+All DSP restoration happens locally, without external dependencies. Stereo center suppression can reduce centered vocals but also reduces any centered instrument. Mid and side exports sum to the original stereo signal (up to floating-point rounding). Noise reduction is stationary spectral subtraction using a noise-only region supplied by the user; it is not AI dialogue isolation. It exports both the cleaned signal and the removed residual. Input limit: 4 million channel samples, output float32 WAV at the original rate. Original files are never modified. Avoid clipping on playback; check the output in your DAW.
 
 ## Measurement boundaries
 

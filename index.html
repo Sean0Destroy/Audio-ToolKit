@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>Tone Legion | AudioToolkit</title>
 <meta name="description" content="Free browser-based audio analysis, impulse response tools, MIDI generation, file conversion and DSP benchmarking. Audio is processed locally.">
 <meta name="theme-color" content="#111316">
@@ -7,7 +7,8 @@
 :root{color-scheme:dark;--bg:#111316;--panel:#1a1e23;--line:#353b43;--txt:#edf0f3;--muted:#a1aab6;--accent:#8be2c9;--warn:#f3bd83}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#232a2f 0,transparent 45%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}main{max-width:1080px;margin:0 auto;padding:30px 24px 48px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 20px;gap:12px}.brand{font-weight:800;letter-spacing:.24em;font-size:12px;color:var(--accent)}.tag{font:11px ui-monospace,monospace;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:4px}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.1;margin:25px 0 8px}h2{font-size:15px;letter-spacing:.025em;margin:0 0 14px}p{color:var(--muted);margin:6px 0 18px}.drop{margin:22px 0 16px;padding:23px 20px;border:1px dashed #52636b;border-radius:10px;background:#171c20;display:flex;align-items:center;justify-content:space-between;gap:12px}.drop.active{border-color:var(--accent);background:#20322f}.drop strong{font-size:16px}.drop small{display:block;color:var(--muted)}button,.pick{display:inline-block;background:var(--accent);border:0;color:#152321;font-weight:700;font-size:14px;border-radius:5px;padding:10px 15px;cursor:pointer;white-space:nowrap}button.secondary{background:transparent;border:1px solid var(--line);color:var(--txt)}button:disabled{opacity:.45;cursor:default}button:focus-visible,.pick:focus-within{outline:2px solid white;outline-offset:4px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.status{min-height:27px;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a5}.panel{border:1px solid var(--line);background:linear-gradient(140deg,#1e2328,#181c20);border-radius:9px;padding:18px;margin:12px 0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.meta{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font:12px ui-monospace,monospace;padding:5px 0 10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:7px;min-width:0}.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font:700 24px/1.4 ui-monospace,monospace;color:var(--txt);overflow-wrap:anywhere}.metric .sub{font-size:11px;color:var(--muted)}canvas{width:100%;height:200px;background:#101417;border:1px solid #30373c;border-radius:5px;display:block}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid #32383e;white-space:nowrap}th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}.foot{font-size:12px;color:var(--muted);margin-top:12px}.warning{color:var(--warn)}[hidden]{display:none!important}@media(max-width:650px){main{padding:20px 13px}.metrics{grid-template-columns:repeat(2,1fr)}.drop{flex-direction:column;align-items:stretch}.pick{text-align:center}.panel{padding:12px}.panel-head{flex-wrap:wrap}.metric .v{font-size:20px}}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.small-label{font-size:12px;color:var(--muted)}select{border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--txt);padding:9px;font:inherit;max-width:100%}.spectrum{height:240px}#di-rows td:last-child{text-align:left;white-space:normal;min-width:160px}#demo{margin:0 0 10px}.panel h2{letter-spacing:.045em}
 .tool-nav{display:flex;flex-wrap:wrap;gap:7px;padding:14px 0 8px}.tool-nav button{color:var(--txt);background:var(--panel);border:1px solid var(--line);white-space:normal;padding:9px 12px;font-size:12px}.tool-nav button[aria-pressed=true]{color:#152321;background:var(--accent);border-color:var(--accent)}.toolkit{margin-top:16px}.tool-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}.tool-fields label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px}.tool-fields .check{flex-direction:row;align-items:center;align-self:center;color:var(--txt)}.tool-fields .full{grid-column:1/-1}.tool-fields input[type=file]{position:static;width:100%;height:auto;opacity:1;font-size:12px;color:var(--txt)}.tool-fields input[type=number],.tool-fields textarea,.tool-fields select{background:#101417;color:var(--txt);border:1px solid var(--line);padding:10px;border-radius:5px;font:inherit;width:100%;min-width:0}.tool-fields input:focus-visible,.tool-fields select:focus-visible,.tool-fields textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.tool-output{white-space:pre-wrap;overflow-wrap:anywhere;background:#101417;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:14px;max-height:360px;overflow:auto;font:12px/1.6 ui-monospace,monospace}.toolkit p{margin-top:8px}.toolkit .actions{margin:10px 0}@media(max-width:650px){.tool-fields{grid-template-columns:1fr}.tool-nav button{flex:1 1 42%}.toolkit .actions button{white-space:normal}}
-</style></head><body><main><header><div class="brand">TONE LEGION / LABS</div><div class="tag">PUBLIC PREVIEW · 0.3.1</div></header>
+.restore-outputs{display:grid;gap:12px}.restore-output{padding:12px;border:1px solid var(--line);border-radius:8px;display:grid;gap:8px}.restore-output audio{width:100%}.tool-link{color:var(--accent);font-weight:700}.restore-output button{justify-self:start}
+</style></head><body><main><header><div class="brand">TONE LEGION / LABS</div><div class="tag">PUBLIC PREVIEW · 0.4.0</div></header>
 <h1>AudioToolkit<span style="color:var(--accent)">.</span></h1><p>A local audio engineering workbench. Analyze, prepare, convert and generate — your files stay on this device.</p>
 <nav class="tool-nav" aria-label="Toolkit modules">
 <button id="nav-signal" aria-pressed="true">Signal &amp; spectrum</button>
@@ -17,6 +18,7 @@
 <button id="nav-midi" aria-pressed="false">MIDI Forge</button>
 <button id="nav-session" aria-pressed="false">Session Doctor</button>
 <button id="nav-bench" aria-pressed="false">PluginBench</button>
+<button id="nav-restore" aria-pressed="false">Restoration Studio</button>
 </nav>
 <section id="tool-signal"><div id="drop" class="drop"><div><strong>Inspect a WAV recording</strong><small>Mono / stereo · PCM 8–32 bit or float32 · up to 128 MiB</small></div><label class="pick">Choose WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label></div><button id="demo" class="secondary">Try synthetic demo</button><div id="status" role="status" aria-live="polite" class="status">Choose a WAV file or drag one here to begin.</div>
 <section id="result" hidden><div class="panel"><div class="panel-head"><h2>01 / Signal overview</h2><button class="secondary" id="export">Export JSON report</button></div><div class="meta" id="meta"></div><canvas id="wave" role="img" aria-label="Waveform envelope for each channel"></canvas><div class="foot">Waveform envelope · channel peaks per display bucket · not a sample-accurate timeline</div></div>
@@ -53,6 +55,13 @@
 <div class="tool-fields"><label class="toolfile">Select session folder<input id="session-files" type="file" webkitdirectory multiple></label><label class="full">Expected relative paths (one per line, optional)<textarea id="session-manifest" rows="5" maxlength="2000000" placeholder="Audio/Guitar DI.wav&#10;Audio/Kick.wav"></textarea></label></div>
 <div class="actions"><button id="session-run">Check inventory</button><button id="session-save" class="secondary" disabled>Export JSON inventory</button></div><pre id="session-result" class="tool-output" role="status" aria-live="polite">Select a session folder in a supported browser.</pre>
 <p class="foot">No audio contents are read; no files are moved, modified, deleted or relinked. This compares user-supplied relative paths, not proprietary DAW session references. Same basename does not imply duplicate content. Limit 20,000 files; folder selection depends on browser support. Review filenames and inventory before sharing.</p></section>
+<section id="tool-restore" class="panel toolkit" hidden>
+<div class="panel-head"><h2>Restoration Studio</h2><span class="tag">LOCAL DSP PREVIEW</span></div><p>Reduce centered vocals or stationary background noise, extract stereo components, audition the result and export new WAV files. Original recordings remain unchanged.</p>
+<div class="tool-fields"><label class="toolfile">Source WAV<input id="restore-file" type="file" accept=".wav,audio/wav"></label><label>Process<select id="restore-mode"><option value="reduce-center">Vocal reduction (stereo center)</option><option value="center-only">Isolate center content (stereo)</option><option value="mid-side">Split mid and side (stereo)</option><option value="denoise">Background noise reduction (spectral)</option></select></label><label>Processing strength (%)<input id="restore-amount" type="number" min="0" max="100" value="100"></label><label>Maximum noise reduction (dB)<input id="restore-max" type="number" min="0" max="40" value="18"></label><label>Noise-only start (seconds)<input id="restore-start" type="number" min="0" step=".01" value="0"></label><label>Noise-only end (seconds)<input id="restore-end" type="number" min="0" step=".01" value=".5"></label></div>
+<div class="actions"><button id="restore-run">Process WAV</button><button id="restore-zip" class="secondary" disabled>Export outputs ZIP</button><button id="restore-clear" class="secondary">Clear results</button></div><pre id="restore-result" class="tool-output" role="status" aria-live="polite">Choose a WAV and processing mode.</pre>
+<div id="restore-outputs" class="restore-outputs"></div>
+<p class="foot">Center reduction can remove centered instruments as well as voices; mono and off-center vocals are not isolated by stereo math. Noise reduction uses a user-selected noise-only reference, not AI dialogue isolation. Output: original sample rate, float32 WAV (some browsers may not audition this format). Limit 4 million channel samples. ZIP export is limited to 64 MiB. Results may contain overs; check playback level before use.</p>
+<div class="panel" style="margin-top:18px"><h2>AI Stem Separation / Experimental</h2><p>For actual vocals, drums, bass and other instrument stems, use the separate HTDemucs browser engine. Requires a compatible local ONNX model (~166 MB), a first-use runtime download and sufficient device memory. The AI page is not yet validated against real model output.</p><a class="tool-link" href="stem-separator.html" target="_blank" rel="noopener noreferrer">Open AI Stem Separator</a></div></section>
 <section id="tool-bench" class="panel toolkit" hidden>
 <div class="panel-head"><h2>PluginBench / Browser DSP</h2><span class="tag">BROWSER PREVIEW</span></div><p>Measure the time to process synthetic audio blocks on this device. No Python, plug-in installation, microphone access or uploads required.</p>
 <div class="tool-fields"><label>DSP workload<select id="bench-workload"><option value="biquad">Biquad low-pass filter</option><option value="gain">Gain multiplication</option><option value="fft">Forward FFT</option></select></label><label>Sample rate<select id="bench-rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="88200">88.2 kHz</option><option value="96000">96 kHz</option><option value="192000">192 kHz</option></select></label><label>Block size<select id="bench-block"><option>32</option><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option></select></label><label>Channels<select id="bench-channels"><option value="1">Mono</option><option value="2" selected>Stereo</option></select></label><label>Measured calls<input id="bench-calls" type="number" min="1" max="1000" value="300"></label><label>Warm-up calls<input id="bench-warmup" type="number" min="0" max="100" value="30"></label></div>
@@ -297,7 +306,7 @@ const advancedUI=(function installAdvancedUI(){
 })();
 function render(r){$('result').hidden=false;$('meta').textContent=[`${r.sampleRate.toLocaleString()} Hz`,`${r.bits}-bit ${r.encoding}`,r.channels===1?'MONO':'STEREO',`${r.durationSeconds.toFixed(3)} s`,`${r.frames.toLocaleString()} frames`].join('  /  ');const peaks=r.perChannel.map(x=>x.peakDbfs).filter(x=>x!==null);$('peak').textContent=fmt(peaks.length?Math.max(...peaks):null);const rails=r.perChannel.reduce((a,x)=>a+x.fullScaleSamples,0);$('rail').textContent=rails.toLocaleString();$('rail').classList.toggle('warning',rails>0);$('corr').textContent=na(r.correlation);$('mono').textContent=r.monoFoldDownSilent?'−∞':r.monoFoldDownDb===null?'N/A':fmt(r.monoFoldDownDb);$('rows').replaceChildren();r.perChannel.forEach((s,i)=>{const tr=document.createElement('tr');[r.channels===1?'Mono':i?'Right':'Left',fmt(s.peakDbfs),fmt(s.rmsDbfs),s.dcOffset.toExponential(3),s.fullScaleSamples.toLocaleString(),s.nearFullScaleSamples.toLocaleString()].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});$('rows').append(tr);});renderWave(r);advancedUI.render(r);}
 async function load(file){if(!file)return;const token=++sequence;current=null;$('result').hidden=true;$('status').className='status';$('status').textContent='Analyzing '+file.name+' …';try{if(file.size>TLAudio.MAX_BYTES)throw new Error('File exceeds 128 MiB.');const b=await file.arrayBuffer();if(token!==sequence)return;const r=TLAudio.analyze(b);current={name:file.name,result:r};render(r);$('status').textContent='Analysis complete · '+file.name;}catch(e){if(token!==sequence)return;$('status').className='status error';$('status').textContent=e.message||'Unable to read file.';}}
-$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='';});const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');load(e.dataTransfer.files[0]);});$('export').addEventListener('click',()=>{if(!current)return;const {envelopes,...metrics}=current.result;const report={app:'Tone Legion AudioToolkit',version:'0.3.1',file:current.name,...metrics};const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='audio-inspection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});window.addEventListener('resize',()=>{if(current){renderWave(current.result);advancedUI.plot(current.result);}});
+$('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='';});const drop=$('drop');drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');load(e.dataTransfer.files[0]);});$('export').addEventListener('click',()=>{if(!current)return;const {envelopes,...metrics}=current.result;const report={app:'Tone Legion AudioToolkit',version:'0.4.0',file:current.name,...metrics};const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.href=url;a.download='audio-inspection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});window.addEventListener('resize',()=>{if(current){renderWave(current.result);advancedUI.plot(current.result);}});
 </script>
 <script>
 /* Original standalone utility modules. */
@@ -430,7 +439,49 @@ function readBenchReport(report){
  out.note="Imported local report; provenance and native measurements have not been independently verified.";
  return out;
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18}={}){
+ const w=open(buffer);
+ if(w.frames*w.channels>4000000)throw Error("Restoration preview supports up to 4 million channel samples.");
+ if(!["reduce-center","center-only","mid-side","denoise"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error("Invalid restoration settings.");
+ const outputs=[],add=(name,src)=>{const rendered=encode(src,"wav32f");outputs.push({name,buffer:rendered.buffer,outOfRangeSamples:rendered.outOfRangeSamples});};
+ const src=(readAt,channels=w.channels)=>({sampleRate:w.sampleRate,frames:w.frames,channels,readAt});
+ // Validate all input samples, including channels not selected for export.
+ for(let i=0;i<w.frames;i++)for(let c=0;c<w.channels;c++)w.readAt(i,c);
+ if(mode!=="denoise"){
+  if(w.channels!==2)throw Error("Center reduction and mid/side require a stereo WAV. For mono voices use AI separation.");
+  const mid=i=>(w.readAt(i,0)+w.readAt(i,1))/2,side=i=>(w.readAt(i,0)-w.readAt(i,1))/2;
+  if(mode==="reduce-center")add("center-reduced",src((i,c)=>w.readAt(i,c)-amount*mid(i)));
+  else if(mode==="center-only")add("center-content",src((i,c)=>mid(i)));
+  else{add("mid-center",src((i,c)=>mid(i)));add("side-difference",src((i,c)=>c?-side(i):side(i)));}
+  return {mode,amount,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stereo matrix only. Center content includes any centered bass, drums, instruments and speech; off-center vocals may remain. These are not AI stems."};
+ }
+ if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>w.frames/w.sampleRate)throw Error("Choose a noise-only region within the recording.");
+ const start=Math.round(noiseStart*w.sampleRate),end=Math.min(w.frames,Math.round(noiseEnd*w.sampleRate)),n=1024,hop=n/2;
+ if(end-start<n)throw Error("Noise reference must contain at least 1024 samples.");
+ const window=Float64Array.from({length:n},(_,i)=>Math.sin(Math.PI*(i+.5)/n)),minimum=10**(-maxReductionDb/20),result=[];
+ for(let c=0;c<w.channels;c++){
+  const re=new Float64Array(n),im=new Float64Array(n),noise=new Float64Array(n),out=new Float64Array(w.frames),weight=new Float64Array(w.frames);
+  const profileWindows=Math.min(128,1+Math.floor((end-start-n)/hop));
+  function transform(offset){im.fill(0);for(let k=0;k<n;k++){const i=offset+k;re[k]=(i>=0&&i<w.frames?w.readAt(i,c):0)*window[k];}audio.fft(re,im);}
+  for(let p=0;p<profileWindows;p++){const offset=profileWindows===1?start:start+Math.round(p*(end-start-n)/(profileWindows-1));transform(offset);for(let k=0;k<n;k++)noise[k]+=(re[k]*re[k]+im[k]*im[k])/profileWindows;}
+  for(let offset=-hop;offset<w.frames;offset+=hop){
+   transform(offset);
+   for(let k=0;k<=n/2;k++){
+    const power=re[k]*re[k]+im[k]*im[k],gain=amount===0||maxReductionDb===0?1:Math.sqrt(Math.max(minimum*minimum,power>0?1-amount*noise[k]/power:minimum*minimum));
+    re[k]*=gain;im[k]*=-gain;
+    if(k>0&&k<n/2){re[n-k]*=gain;im[n-k]*=-gain;}
+   }
+   audio.fft(re,im);
+   for(let k=0;k<n;k++){const i=offset+k;if(i>=0&&i<w.frames){out[i]+=re[k]/n*window[k];weight[i]+=window[k]*window[k];}}
+  }
+  for(let i=0;i<w.frames;i++)out[i]/=weight[i];
+  result.push(out);
+ }
+ add("noise-reduced",src((i,c)=>result[c][i]));
+ add("removed-residual",src((i,c)=>w.readAt(i,c)-result[c][i]));
+ return {mode,amount,maxReductionDb,noiseStart,noiseEnd,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stationary spectral noise subtraction. Select a noise-only region; speech, music or changing background noises in the reference can damage wanted audio. Residual is not an isolated background source."};
+}
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,encode,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
 
 </script>
@@ -438,7 +489,7 @@ function readBenchReport(report){
 /* Browser workbench; all processing is local. */
 (function initWorkbench(){
   'use strict';
-  const ids=['signal','loudness','ir','batch','midi','session','bench'];
+  const ids=['signal','loudness','ir','batch','midi','session','bench','restore'];
   const e=id=>document.getElementById(id),value=id=>e(id).value,num=id=>{const v=value(id);if(!String(v).trim()||!Number.isFinite(Number(v)))throw Error('Enter a valid number.');return Number(v);},checked=id=>e(id).checked;
   const fmt=(n,unit='')=>n===null?'N/A':Number(n).toFixed(2)+(unit?' '+unit:'');
   const save=(data,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -452,7 +503,7 @@ function readBenchReport(report){
   run('loud-run','loud-result',async()=>{
     lastLoud=null;e('loud-save').disabled=true;
     const f=e('loud-file').files[0],wantPeak=checked('loud-peak'),b=await read(f),l=TLTools.loudness(b),p=wantPeak?TLTools.interpolatedPeak(b):null;
-    lastLoud={app:'Tone Legion AudioToolkit',version:'0.3.1',file:f.name,loudness:l,interpolatedPeak:p};
+    lastLoud={app:'Tone Legion AudioToolkit',version:'0.4.0',file:f.name,loudness:l,interpolatedPeak:p};
     show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
   });
   e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
@@ -481,7 +532,7 @@ function readBenchReport(report){
     const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
     const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
     for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
-    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.3.1',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.4.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
     show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
   });
   e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
@@ -494,7 +545,7 @@ function readBenchReport(report){
     lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
     if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
     const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
-    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.3.1',...r};
+    const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.4.0',...r};
     show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
   });
   e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
@@ -508,7 +559,7 @@ function readBenchReport(report){
   const options={workload:value('bench-workload'),rate:num('bench-rate'),block:num('bench-block'),channels:num('bench-channels'),calls:num('bench-calls'),warmup:num('bench-warmup')};
   await new Promise(resolve=>setTimeout(resolve,0));
   const r=TLTools.browserBench(options);
-  report={app:'Tone Legion AudioToolkit',version:'0.3.1',...r};
+  report={app:'Tone Legion AudioToolkit',version:'0.4.0',...r};
   show('bench-result',lines(r));e('bench-save').disabled=false;
  });
  e('bench-save').addEventListener('click',()=>{if(report)json(report,'browser-dsp-benchmark.json');});
@@ -516,6 +567,23 @@ function readBenchReport(report){
   const f=e('bench-import-file').files[0];if(!f)throw Error('Select a native PluginBench JSON file.');if(f.size>1048576)throw Error('Report exceeds 1 MiB.');
   show('bench-import-result',lines(TLTools.readBenchReport(JSON.parse(await f.text()))));
  });
+})();
+(function attachRestore(){
+ let result=null,urls=[];
+ function clear(){for(const url of urls)URL.revokeObjectURL(url);urls=[];result=null;e('restore-outputs').replaceChildren();e('restore-zip').disabled=true;}
+ e('restore-clear').addEventListener('click',()=>{if(e('restore-run').disabled)return;clear();show('restore-result','Results cleared.');});
+ e('restore-mode').addEventListener('change',()=>{const noise=value('restore-mode')==='denoise';for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=!noise;e('restore-amount').disabled=!noise&&value('restore-mode')!=='reduce-center';});
+ for(const id of ['restore-max','restore-start','restore-end'])e(id).disabled=true;
+ run('restore-run','restore-result',async()=>{
+  clear();const f=e('restore-file').files[0],mode=value('restore-mode'),options={mode,amount:mode==='reduce-center'||mode==='denoise'?num('restore-amount')/100:1};
+  if(mode==='denoise')Object.assign(options,{noiseStart:num('restore-start'),noiseEnd:num('restore-end'),maxReductionDb:num('restore-max')});
+  const r=TLTools.restore(await read(f),options);result=r;
+  const all=[{name:'Original (audition)',buffer:await read(f),original:true},...r.outputs];
+  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.className='secondary';download.textContent='Save '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(download);}e('restore-outputs').append(card);}
+  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,'Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0)]);
+  e('restore-zip').disabled=false;
+ });
+ e('restore-zip').addEventListener('click',()=>{if(!result)return;try{save(TLTools.zipStore(result.outputs.map(o=>({name:o.name+'.wav',buffer:o.buffer}))), 'restoration-outputs.zip','application/zip');}catch(err){show('restore-result','ZIP error: '+err.message);}});
 })();
 })();
 
