@@ -33,6 +33,14 @@ The URL is the expected Pages address, not confirmation that hosting has been en
 
 All DSP restoration happens locally, without external dependencies. Stereo center suppression can reduce centered vocals but also reduces any centered instrument. Mid and side exports sum to the original stereo signal (up to floating-point rounding). Noise reduction is stationary spectral subtraction using a noise-only region supplied by the user; it is not AI dialogue isolation. It exports both the cleaned signal and the removed residual. Input limit: 4 million channel samples, output float32 WAV at the original rate. Original files are never modified. Avoid clipping on playback; check the output in your DAW.
 
+## Experimental AI stem separation
+
+Open `stem-separator.html` via the Restoration Studio tab. This is a separate static HTML page; the normal workbench remains dependency-free and has no network requests. For AI inference, explicitly allow the pinned ONNX Runtime Web 1.18.0 runtime download from jsDelivr and choose a locally downloaded all-stem model from [StemSplit/demucs-onnx's browser guide](https://stemsplit.github.io/demucs-onnx/browser/). Four-stem HTDemucs (~166 MB) predicts drums, bass, other, vocals; six-stem HTDemucs (~136 MB) adds guitar and piano. Do not use the specialist FT model files. Third-party model and runtime licenses apply; neither is bundled. Filename and tensor-shape checks are not a supply-chain verification.
+
+Input limit is 30 seconds, standard 8–96 kHz WAV, mono/stereo. Audio is read locally, converted to stereo 44.1 kHz with bounded windowed-sinc interpolation, and passed to the model in 7.8-second segments with 25% overlap. The app exports individual float32 WAV stems and/or summed instrumental; ZIP is available within the 64 MiB limit. No original audio or model file is uploaded by the application. The external runtime is third-party code, and the page requires network access for its first load. There is no inference server or paid API. Desktop with sufficient RAM recommended. Native file launch and browser compatibility vary; use the hosted static page if possible.
+
+The model adapter has deterministic tests using mock inference, not a real neural model. Model load, execution, browser memory, music separation quality and third-party license review are not yet independently verified. Music vocals are not equivalent to arbitrary spoken dialogue isolation, and separated estimates can leak or have artifacts.
+
 ## Measurement boundaries
 
 - WAV input: standard little-endian RIFF/WAVE PCM 8/16/24/32-bit or IEEE float32, 1–2 channels, maximum 128 MiB. No extensible WAV, RF64, compressed input or surround.

@@ -4,6 +4,7 @@
 
 - Added local stereo matrix and noise-reference restoration, audition and float32 WAV/ZIP exports.
 - Added eight-tool navigation; no original files changed.
+- Added separate experimental four/six-stem HTDemucs ONNX browser adapter with local model selection, progress/cancellation, overlap-add, auditions and float32 WAV/ZIP export. Real-model inference is unverified.
 
 ## 0.3.1 — HTML-first preview
 

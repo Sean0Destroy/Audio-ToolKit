@@ -1,0 +1,18 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');const a=require('../analyzer.js'),t=require('../tools.js'),s=require('../stems.js');
+function stemTests(test,assert,a,t,s){
+ const close=(x,y,e=1e-5)=>assert.ok(Math.abs(x-y)<e,`${x} != ${y}`);
+ const wav=(data,rate=44100)=>t.encode({frames:data.length,channels:1,sampleRate:rate,readAt:i=>data[i]},"wav32f").buffer;
+ test("prepare duplicates mono and keeps 44.1 kHz samples",()=>{const p=s.prepare(wav([.25,-.5,.75]));assert.equal(p.mix[0].length,3);assert.equal(p.mix[0],p.mix[1]);close(p.mix[0][2],.75);});
+ test("48 kHz resampling preserves duration and interior DC",()=>{const p=s.prepare(wav(new Float32Array(4800).fill(.25),48000));assert.equal(p.mix[0].length,4410);close(p.mix[0][2000],.25,1e-5);});
+ test("resampling preserves 1 kHz amplitude away from edges",()=>{const x=Float32Array.from({length:4800},(_,i)=>.5*Math.sin(2*Math.PI*1000*i/48000)),y=s.resample(x,48000,44100);let err=0;for(let i=100;i<y.length-100;i++)err=Math.max(err,Math.abs(y[i]-.5*Math.sin(2*Math.PI*1000*i/44100)));assert.ok(err<.002);});
+ test("above-Nyquist tone suppressed during 96 kHz downsampling",()=>{const x=Float32Array.from({length:9600},(_,i)=>.5*Math.sin(2*Math.PI*30000*i/96000)),y=s.resample(x,96000,44100);let p=0;for(let i=100;i<y.length-100;i++)p+=y[i]*y[i];assert.ok(Math.sqrt(p/(y.length-200))<.02);});
+ const mock=rows=>async(chunk,dims)=>{const n=dims[2],data=new Float32Array(rows*2*n);for(let r=0;r<rows;r++)for(let c=0;c<2;c++)for(let i=0;i<n;i++)data[(r*2+c)*n+i]=chunk[c*n+i]*(r+1)/10;return {data,dims:[1,rows,2,n]};};
+ test("overlap-add covers every sample including first and final edges",async()=>{const x=Float32Array.from({length:23},(_,i)=>.1+i*.01),y=Float32Array.from(x,v=>-v),r=await s.separate([x,y],4,mock(4),{segment:8,overlap:2});assert.equal(r.chunks,4);assert.equal(r.frames,23);for(let i=0;i<23;i++){close(r.stems[3].channels[0][i],x[i]*.4);close(r.stems[3].channels[1][i],y[i]*.4);}});
+ test("short padded clip exports exact original frame count",async()=>{const x=Float32Array.from([.2,.3]),r=await s.separate([x,x],4,mock(4),{segment:8,overlap:2});assert.equal(r.chunks,1);assert.equal(r.frames,2);close(r.stems[0].channels[0][0],.02);});
+ test("six-stem rows include guitar and piano; instrumental sums non-vocals",async()=>{const x=Float32Array.from([.25,-.25]),r=await s.separate([x,x],6,mock(6),{segment:8,overlap:2}),o=s.outputs(r,"all");assert.equal(o.length,7);assert.equal(o[4].name,"guitar");assert.equal(o[5].name,"piano");const w=a.openWav(o[6].buffer);close(w.readAt(0,0),.25*1.7);assert.equal(w.sampleRate,44100);assert.equal(w.channels,2);});
+ test("vocal and instrumental export modes have correct sums",async()=>{const x=Float32Array.from([.5]),r=await s.separate([x,x],4,mock(4),{segment:8,overlap:2});const o=s.outputs(r,"both");assert.deepEqual(o.map(v=>v.name),["vocals","instrumental"]);close(a.openWav(o[0].buffer).readAt(0,0),.2);close(a.openWav(o[1].buffer).readAt(0,0),.3);});
+ test("reject incorrect model tensor dimensions and nonfinite output",async()=>{const x=Float32Array.from([.1]);await assert.rejects(()=>s.separate([x,x],4,async()=>({data:new Float32Array(64),dims:[1,2,4,8]}),{segment:8,overlap:2}),/Incompatible model/);await assert.rejects(()=>s.separate([x,x],4,async()=>({data:new Float32Array(64).fill(NaN),dims:[1,4,2,8]}),{segment:8,overlap:2}),/Nonfinite/);});
+ test("cancellation prevents subsequent inference",async()=>{const x=new Float32Array(16);let count=0;await assert.rejects(()=>s.separate([x,x],4,async(c,d)=>{count++;return mock(4)(c,d);},{segment:8,overlap:2,isCancelled:()=>count>0}),/cancelled/);assert.equal(count,1);});
+}
+stemTests(test,assert,a,t,s);
