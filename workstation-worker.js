@@ -1,0 +1,7 @@
+importScripts('analyzer.js','tools.js','studio.js','workstation.js');
+self.onmessage=async e=>{try{const m=e.data;let r;
+if(m.type==='preview'){const b=await m.file.arrayBuffer();r=TLWorkstation.preview(b,m.options);if(m.hash)r.sha256=await TLWorkstation.fingerprint(b);self.postMessage({result:r},[r.pixels.buffer,...r.wave.map(x=>x.buffer)]);}
+else if(m.type==='render'){r=TLWorkstation.applyRegions(await m.file.arrayBuffer(),m.regions,{onProgress:(i,n)=>self.postMessage({status:'Rendering edit '+i+' / '+n})});self.postMessage({blob:new Blob([r.buffer],{type:'audio/wav'}),name:'spectral-restored.wav'});}
+else if(m.type==='mix'){const tracks=[];for(const t of m.tracks){const {file,...settings}=t;tracks.push({...settings,buffer:await file.arrayBuffer()});}r=TLStudio.mixer(tracks,{format:'pcm24'});self.postMessage({blob:new Blob([r.buffer],{type:'audio/wav'}),name:'custom-mix.wav'});}
+else if(m.type==='validate'){const outputs=[];for(const f of m.files)outputs.push({name:f.name.replace(/\.wav$/i,''),buffer:await f.arrayBuffer()});r=TLWorkstation.validateModelOutput(await m.reference.arrayBuffer(),outputs,{kind:m.kind});self.postMessage({result:r});}
+else throw Error('Unknown task.');}catch(err){self.postMessage({error:String(err.message||err)});}};

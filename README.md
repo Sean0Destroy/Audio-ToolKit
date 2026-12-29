@@ -1,6 +1,6 @@
 # Tone Legion AudioToolkit
 
-**v0.6.0 — HTML-first public development preview**
+**v0.7.0 — HTML-first public development preview**
 
 A free-to-use audio engineering workbench by Tone Legion Labs, built independently of Tone Legion's commercial plugin code.
 
@@ -34,6 +34,16 @@ The URL is the expected Pages address, not confirmation that hosting has been en
 All DSP restoration happens locally, without external dependencies. Stereo center suppression can reduce centered vocals but also reduces any centered instrument. Mid and side exports sum to the original stereo signal (up to floating-point rounding). Noise reduction is stationary spectral subtraction using a noise-only region supplied by the user; it is not AI dialogue isolation. It exports both the cleaned signal and the removed residual. Input limit: 15 million channel samples, output float32 WAV at the original rate. Original files are never modified. Avoid clipping on playback; check the output in your DAW.
 
 Additional repair previews: 50/60 Hz harmonic notch de-hum, isolated-click interpolation, two-pass de-crackle, bounded short-plateau de-clip, dynamic high-band de-ess, dialogue high-pass/presence/peak compression, quiet-tail expansion, and a sampled spectrogram with time/frequency attenuation. These are heuristic DSP tools, not exact recovery, source isolation, or blind dereverberation. Original and residual can be auditioned separately. The repair/FFT worker is created from the embedded app code when supported, with cancellation; fallback is synchronous only if worker creation fails. Long jobs remain constrained by browser memory and the 15 million channel-sample limit. Individual exports are available even when the 64 MiB ZIP limit is exceeded.
+
+## Audio Workstation (v0.7)
+
+Open workstation.html from the root page. Includes zoomed waveform and sampled FFT spectrogram with linear/log axis, eight non-destructive time-frequency attenuation edits, bounded undo/redo, and JSON project recipes tied to the SHA-256 of the original WAV. Reopen by selecting the exact original source. No audio is stored in recipes.
+
+Synchronized Web Audio stem monitor: aligned WAVs, up to 120 seconds / 96 MiB decoded and input budgets, eight tracks, shared-clock playback, gain, balance/pan, mute/solo and loop. Offline PCM24 mix export is separate and uses peak protection. Browser format import decodes MP3/FLAC and other supported codecs to 48 kHz float WAV; availability varies and no compressed encoding is provided. Decoder memory may exceed the compressed input budget.
+
+AI validation tab checks actual exported model outputs for expected dimensions, finite samples and mixture reconstruction residual (not separation quality). Real model execution and perceptual tests remain unverified. For stem checks, use a 44.1 kHz source reference and all isolated stems, not the instrumental sum.
+
+Optional service worker caches only core static app assets after explicit activation on the workstation page. No recordings or third-party model downloads are cached by this service worker. Installability depends on browser; SVG icon provided. Ordinary GitHub Pages still needs deployment enabled. Dedicated guitar/bass specialist models and true AI dereverberation remain research gates.
 
 ## Advanced Restoration Workbench
 

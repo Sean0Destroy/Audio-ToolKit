@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — Audio Workstation
+
+- Added spectral timeline, zoom, edit history and source-verified project recipes.
+- Added synchronized Web Audio stem monitor, offline mix rendering, browser format import and model-output smoke checks.
+- Added opt-in offline static asset cache and manifest; corrected pinned stem runtime entry to classic script.
+- Real neural inference and perceptual validation remain open.
+
 ## 0.6.0 — Advanced Restoration Workbench
 
 - Added ordered repair chains, parameter editing, presets and advisory repair scans.

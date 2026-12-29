@@ -27,7 +27,7 @@ async function setup(rows,file,useCache,provider){
  await release();
  const desired=provider==='gpu'&&self.navigator.gpu?'gpu':'cpu';
  if(loadedRuntime&&loadedRuntime!==desired)throw Error('Runtime changed; release/restart the worker and retry.');
- if(!loadedRuntime){report('Loading pinned third-party ONNX Runtime Web…');const runtime=await import(RUNTIME+(desired==='gpu'?'ort.webgpu.min.mjs':'ort.min.mjs'));self.ort=runtime;loadedRuntime=desired;}
+ if(!loadedRuntime){report('Loading pinned third-party ONNX Runtime Web…');importScripts(RUNTIME+(desired==='gpu'?'ort.webgpu.min.js':'ort.min.js'));loadedRuntime=desired;}
  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,self.navigator.hardwareConcurrency||1):1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=RUNTIME;
  let bytes=await getModel(rows,file,useCache);
  report('Initializing verified model ('+(desired==='gpu'?'experimental GPU + WASM fallback':'WASM CPU')+')…');
