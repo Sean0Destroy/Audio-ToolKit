@@ -4,6 +4,8 @@
 
 - Added eight repair modes, sampled spectrogram region selection, background worker processing and cancellation.
 - Expanded DSP restoration limit from 4 to 15 million channel samples and reduced overlap-add scratch memory.
+- Added hash-verified automatic/local model loading, optional model cache, dedicated AI worker, instant cancellation, selectable output formats/stems, bounded full-song (up to 10 minute) chunked export and optional experimental WebGPU path.
+- Added full-width PCM/float WAVE_FORMAT_EXTENSIBLE input support. Real-model inference and browser-memory benchmarks remain untested.
 
 ## 0.4.0 — Restoration preview
 

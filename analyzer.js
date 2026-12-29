@@ -75,9 +75,9 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
   if(blockCount<5)flags.push("Fewer than five complete RMS sections; percentiles have limited meaning.");
   return {sectionFrames:blockFrames,sectionSeconds:blockFrames/sampleRate,sectionCount:blockCount,coveredFrames:blockCount*blockFrames,omittedTailFrames:frames-blockCount*blockFrames,channels,flags};
 }
-  function openWav(buffer) {
+  function openWav(buffer, maxBytes=MAX_BYTES) {
     if (!(buffer instanceof ArrayBuffer)) throw new Error('Expected an ArrayBuffer.');
-    if (buffer.byteLength > MAX_BYTES) throw new Error('File exceeds the 128 MiB prototype limit.');
+    if (!Number.isSafeInteger(maxBytes) || maxBytes<12 || maxBytes>256*1024*1024 || buffer.byteLength>maxBytes) throw new Error('File exceeds the permitted WAV byte limit.');
     if (buffer.byteLength < 12) throw new Error('Incomplete WAV header.');
     const d = new DataView(buffer);
     const str = (i) => String.fromCharCode(d.getUint8(i), d.getUint8(i + 1), d.getUint8(i + 2), d.getUint8(i + 3));
@@ -92,6 +92,13 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
       if (id === 'fmt ') {
         if (fmt || len < 16) throw new Error('Missing or duplicate WAV format information.');
         fmt = { format: d.getUint16(start, true), channels: d.getUint16(start + 2, true), sampleRate: d.getUint32(start + 4, true), byteRate: d.getUint32(start + 8, true), align: d.getUint16(start + 12, true), bits: d.getUint16(start + 14, true) };
+        if(fmt.format===65534){
+          if(len<40||d.getUint16(start+16,true)<22||18+d.getUint16(start+16,true)>len)throw Error('Invalid extensible WAV format.');
+          const valid=d.getUint16(start+18,true),subtype=d.getUint32(start+24,true);
+          const tail=[0,0,16,0,128,0,0,170,0,56,155,113];
+          if(![1,3].includes(subtype)||valid!==fmt.bits||tail.some((v,i)=>d.getUint8(start+28+i)!==v))throw Error('Unsupported extensible WAV subtype or packed valid bits.');
+          fmt.format=subtype;
+        }
       } else if (id === 'data') {
         if (data) throw new Error('Multiple data chunks are not supported.');
         data = { start, len };
@@ -101,7 +108,7 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     if (!fmt || !data) throw new Error('WAV must contain fmt and data chunks.');
     const {format, channels, sampleRate, align, bits, byteRate} = fmt;
     if (![1, 2].includes(channels)) throw new Error('Only mono and stereo files are supported.');
-    if (!(format === 1 && [8,16,24,32].includes(bits) || format === 3 && bits === 32)) throw new Error('Supported formats: standard PCM 8/16/24/32-bit or IEEE float32. Extensible, compressed and other WAV formats are not supported.');
+    if (!(format === 1 && [8,16,24,32].includes(bits) || format === 3 && bits === 32)) throw new Error('Supported formats: standard PCM 8/16/24/32-bit or IEEE float32. Unsupported compressed or other WAV format.');
     const bytes = bits / 8;
     if (!sampleRate || align !== bytes * channels || byteRate !== sampleRate * align || !data.len || data.len % align) throw new Error('Invalid WAV sample layout.');
     const frames = data.len / align;

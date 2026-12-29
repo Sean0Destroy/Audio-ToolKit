@@ -53,5 +53,83 @@
   if(chosen.includes(instrumental))for(const s of stems)if(s!==vocals)for(let c=0;c<2;c++)for(let i=0;i<result.frames;i++)instrumental.channels[c][i]+=s.channels[c][i];
   return chosen.map(s=>{const r=tools.encode({frames:result.frames,channels:2,sampleRate:RATE,readAt:(i,c)=>s.channels[c][i]},"wav32f");return {name:s.name,buffer:r.buffer,outOfRangeSamples:r.outOfRangeSamples};});
  }
- return {RATE,SEGMENT,MAX_SECONDS,prepare,resample,separate,outputs};
+function sourceLong(buffer){
+ const w=audio.openWav(buffer,256*1024*1024),from=w.sampleRate;
+ if(from<8000||from>192000||w.frames/from>600)throw Error("Full-song preview supports 8–192 kHz WAV up to 10 minutes and 256 MiB.");
+ const frames=Math.max(1,Math.round(w.frames*RATE/from));let peak=0;
+ for(let i=0;i<w.frames;i++)for(let c=0;c<w.channels;c++){const v=w.readAt(i,c);if(!Number.isFinite(v))throw Error("Nonfinite audio sample.");peak=Math.max(peak,Math.abs(v));}
+ const gain=peak>1?1/peak:1;
+ const radius=24,phases=256,table=[],cutoff=.94*Math.min(1,RATE/from);
+ if(from!==RATE)for(let p=0;p<phases;p++){
+  const a=new Float64Array(radius*2),frac=p/phases;let sum=0;
+  for(let k=0;k<a.length;k++){const x=k-radius+1-frac,s=cutoff*x;a[k]=Math.abs(x)<radius?cutoff*(s===0?1:Math.sin(Math.PI*s)/(Math.PI*s))*(.5+.5*Math.cos(Math.PI*x/radius)):0;sum+=a[k];}
+  for(let k=0;k<a.length;k++)a[k]/=sum;table.push(a);
+ }
+ function chunk(start,count,segment){
+  if(!Number.isInteger(start)||!Number.isInteger(count)||!Number.isInteger(segment)||start<0||count<1||count>segment||start+count>frames||segment>SEGMENT)throw Error("Invalid source window.");
+  const out=new Float32Array(2*segment);
+  if(from===RATE){for(let c=0;c<2;c++)for(let i=0;i<count;i++)out[c*segment+i]=w.readAt(start+i,w.channels===1?0:c)*gain;return out;}
+  const first=Math.floor(start*from/RATE)-radius,last=Math.floor((start+count-1)*from/RATE)+radius;
+  const temp=Array.from({length:w.channels},(_,c)=>Float32Array.from({length:last-first+1},(_,i)=>{const j=first+i;return j>=0&&j<w.frames?w.readAt(j,c)*gain:0;}));
+  for(let c=0;c<2;c++)for(let i=0;i<count;i++){
+   const p=(start+i)*from/RATE,base=Math.floor(p),frac=Math.floor((p-base)*phases),a=table[frac],x=temp[w.channels===1?0:c];let v=0;
+   for(let k=0;k<a.length;k++)v+=x[base-radius+1+k-first]*a[k];
+   out[c*segment+i]=Math.max(-1,Math.min(1,v));
+  }
+  return out;
+ }
+ return {frames,sourceRate:from,sourceFrames:w.frames,sourceChannels:w.channels,inputGain:gain,sourcePeak:peak,chunk};
+}
+function wavHeader(frames,format){
+ const bits={pcm16:16,pcm24:24,float32:32}[format],isFloat=format==="float32";
+ if(!bits||!Number.isSafeInteger(frames)||frames<1||frames>RATE*600)throw Error("Invalid stem WAV header.");
+ const width=bits/8,len=frames*2*width,head=isFloat?56:44,b=new ArrayBuffer(head),d=new DataView(b),word=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+ word(0,"RIFF");d.setUint32(4,len+head-8,true);word(8,"WAVE");word(12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,isFloat?3:1,true);d.setUint16(22,2,true);d.setUint32(24,RATE,true);d.setUint32(28,RATE*2*width,true);d.setUint16(32,2*width,true);d.setUint16(34,bits,true);
+ if(isFloat){word(36,"fact");d.setUint32(40,4,true);d.setUint32(44,frames,true);word(48,"data");d.setUint32(52,len,true);}else{word(36,"data");d.setUint32(40,len,true);}
+ return {buffer:b,width,bits,bytes:len+head};
+}
+function selectOutputs(rows,mode){
+ if(!LABELS[rows])throw Error("Unknown model.");
+ const labels=LABELS[rows];
+ if(mode==="all")return [...labels,"instrumental"];
+ if(mode==="stems")return [...labels];
+ if(mode==="both")return ["vocals","instrumental"];
+ if(mode==="instrumental")return ["instrumental"];
+ if(labels.includes(mode))return [mode];
+ throw Error("Invalid export mode for the selected model.");
+}
+function estimate(frames,rows,mode,format,budgetMiB=384){
+ if(![96,192,384,512].includes(budgetMiB))throw Error("Invalid output budget.");
+ const labels=selectOutputs(rows,mode),header=wavHeader(frames,format),bytes=header.bytes*labels.length,budget=budgetMiB*1048576;
+ if(bytes>budget)throw Error("Estimated outputs "+(bytes/1048576).toFixed(1)+" MiB exceed "+budgetMiB+" MiB. Choose fewer stems, PCM16/24, a shorter selection, or a larger desktop budget.");
+ return {labels,bytes,budget,perFileBytes:header.bytes,format};
+}
+async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.floor(segment/4),mode="both",format="pcm24",budgetMiB=384,onProgress=()=>{},onBlock=()=>{},isCancelled=()=>false}={}){
+ if(!source||!Number.isInteger(source.frames)||source.frames<1||source.frames>RATE*600||typeof source.chunk!=="function"||!Number.isInteger(segment)||segment<4||segment>SEGMENT||!Number.isInteger(overlap)||overlap<1||overlap>=segment/2)throw Error("Invalid streaming separation input.");
+ const plan=estimate(source.frames,rows,mode,format,budgetMiB),h=wavHeader(source.frames,format),stride=segment-overlap,frames=source.frames,total=1+Math.max(0,Math.ceil((frames-segment)/stride)),scale=1/(source.inputGain||1);
+ const states=plan.labels.map(name=>({name,row:LABELS[rows].indexOf(name),tail:new Float32Array(2*overlap),outOfRangeSamples:0,clippedSamples:0,parts:[h.buffer],framesWritten:0}));
+ for(let step=0;step<total;step++){
+  if(isCancelled())throw Error("Separation cancelled.");
+  const start=step*stride,count=Math.min(segment,frames-start),last=step===total-1,emit=last?count:stride;
+  onProgress(step,total);
+  const output=await infer(source.chunk(start,count,segment),[1,2,segment]);
+  if(isCancelled())throw Error("Separation cancelled.");
+  if(!output||!(output.data instanceof Float32Array)||output.data.length!==rows*2*segment||!Array.isArray(output.dims)||output.dims.some((v,i)=>v!==[1,rows,2,segment][i])||output.dims.length!==4)throw Error("Incompatible model output tensor.");
+  const raw=(s,c,i)=>{let v=0;if(s.row>=0)v=output.data[(s.row*2+c)*segment+i];else for(let r=0;r<rows;r++)if(LABELS[rows][r]!=="vocals")v+=output.data[(r*2+c)*segment+i];if(!Number.isFinite(v))throw Error("Nonfinite model output.");return v;};
+  for(const s of states){
+   const block=new ArrayBuffer(emit*2*h.width),d=new DataView(block);
+   for(let i=0,p=0;i<emit;i++)for(let c=0;c<2;c++,p+=h.width){
+    let v=raw(s,c,i);if(step>0&&i<overlap){const a=(i+.5)/overlap;v=s.tail[c*overlap+i]*(1-a)+v*a;}v*=scale;
+    if(!Number.isFinite(v))throw Error("Nonfinite restored output.");if(Math.abs(v)>1)s.outOfRangeSamples++;
+    if(format==="float32"){d.setFloat32(p,v,true);if(!Number.isFinite(d.getFloat32(p,true)))throw Error("Float output overflow.");}
+    else{const full=2**(h.bits-1),q=Math.round(v*full),clamped=Math.max(-full,Math.min(full-1,q));if(clamped!==q)s.clippedSamples++;if(format==="pcm16")d.setInt16(p,clamped,true);else{d.setUint8(p,clamped);d.setUint8(p+1,clamped>>8);d.setUint8(p+2,clamped>>16);}}
+   }
+   if(!last)for(let c=0;c<2;c++)for(let j=0;j<overlap;j++)s.tail[c*overlap+j]=raw(s,c,stride+j);
+   s.parts.push(block);s.framesWritten+=emit;onBlock(s.name,emit);
+  }
+  onProgress(step+1,total);
+ }
+ return {frames,sampleRate:RATE,chunks:total,sourceRate:source.sourceRate,sourceChannels:source.sourceChannels,inputGain:source.inputGain||1,format,estimatedBytes:plan.bytes,outputs:states.map(s=>{if(s.framesWritten!==frames)throw Error("Stem frame mismatch.");return {name:s.name,parts:s.parts,outOfRangeSamples:s.outOfRangeSamples,clippedSamples:s.clippedSamples,bytes:h.bytes};})};
+}
+ return {RATE,SEGMENT,MAX_SECONDS,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);
