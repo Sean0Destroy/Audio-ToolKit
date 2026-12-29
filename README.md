@@ -12,7 +12,7 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 **[Launch the simplified audio cleanup website](https://sean0destroy.github.io/Audio-ToolKit/)** — remove background noise or remove/isolate vocals directly from the homepage.
 
-If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=wide4) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
+If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=upload5) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
 
 GitHub Pages reported a successful deployment of the simplified homepage on December 29, 2026 ([deployment run](https://github.com/Sean0Destroy/Audio-ToolKit/actions/runs/52628086332)). Deployment success does not establish that every browser or optional AI engine works.
 
@@ -30,10 +30,10 @@ The simplified homepage puts background noise removal and vocal removal/isolatio
 ## Quick audio cleanup
 
 1. Open the homepage and select **Remove background noise** or **Remove or isolate vocals**.
-2. Choose or drop a mono/stereo WAV. Listen to the original, select a processing method, and review the brief settings.
+2. Use the visible native file picker or drop a mono/stereo WAV, MP3, FLAC, or another format supported by your browser. Listen to the original, select a processing method, and review the brief settings.
 3. Process locally, listen to the results and download the generated WAV files.
 
-The default background-noise tool uses stationary spectral noise subtraction and requires a noise-only time range; it is not automatic source isolation. Choose the experimental GTCRN option for speech noise suppression (mono 16 kHz output). For music, the optional verified HTDemucs four-stem model can estimate an instrumental, vocals or both; no-download stereo center reduction/extraction is also available, but is not true vocal separation. AI downloads require explicit consent, HTTPS, enough RAM and a supported browser; the actual neural inference remains unverified. Quick AI music uses 24-bit 44.1 kHz stereo and a 192 MiB combined output budget. The DSP path has the existing 15 million channel-sample limit. Convert non-WAV audio in Format Lab first. Originals are unchanged. Open **Advanced tools** for all existing modules and settings.
+The default background-noise tool uses stationary spectral noise subtraction and requires a noise-only time range; it is not automatic source isolation. Choose the experimental GTCRN option for speech noise suppression (mono 16 kHz output). For music, the optional verified HTDemucs four-stem model can estimate an instrumental, vocals or both; no-download stereo center reduction/extraction is also available, but is not true vocal separation. AI downloads require explicit consent, HTTPS, enough RAM and a supported browser; the actual neural inference remains unverified. Quick AI music uses 24-bit 44.1 kHz stereo and a 192 MiB combined output budget. The DSP path has the existing 15 million channel-sample limit. The homepage preserves RIFF/WAVE sources directly; other browser-supported audio is decoded locally to 48 kHz float32 WAV with a 32 MiB input limit and 15 million decoded channel samples. If native decoding fails, use Format Lab. Selecting a file does not send it to a server. Some embedded browsers may restrict file selection; open the site in a normal browser if needed. Originals are unchanged. Open **Advanced tools** for all existing modules and settings.
 
 ## Try the browser workbench
 

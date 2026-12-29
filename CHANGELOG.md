@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 — Homepage file intake fix
+
+- Replaced the clipped file-input/label arrangement with a visible native file picker. A selected file is recorded independently of audio preview availability, and empty/oversized input is reported clearly.
+- Added local browser-native decoding for supported non-WAV formats to 48 kHz float WAV, with explicit input/decoded size bounds and Format Lab fallback. Original WAV files remain on the direct path. Cancellation suppresses stale decoding results; browser decoding itself cannot be interrupted.
+- Refreshed README and offline cache. No audio is uploaded by the application.
+
 ## 0.9.0 — Full-width cleanup layout
 
 - Expanded the cleanup workspace to the same content width as the header and advanced-tools summary, eliminating the unused right-side strip. Maximum outer width is 1440 px, with responsive equal gutters.
