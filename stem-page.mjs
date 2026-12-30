@@ -1,18 +1,18 @@
 const $=id=>document.getElementById(id);
-let busy=false,worker=null,workerProvider=null,urls=[],outputs=[];
+let busy=false,worker=null,workerProvider=null,urls=[],outputs=[],job=0;
 const status=s=>{$('status').textContent=s;};
 function clear(){for(const u of urls)URL.revokeObjectURL(u);urls=[];outputs=[];$('tracks').replaceChildren();$('zip').disabled=true;$('progress').value=0;}
 function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
 const fields=['run','clear','model-kind','model-source','model-file','audio-file','mode','consent','provider','format','budget','cache-model','clear-cache','release'];
 function setBusy(v){busy=v;for(const id of fields)$(id).disabled=v;$('cancel').disabled=!v;if(!v)updateChoices();}
 function dropWorker(){if(worker)worker.terminate();worker=null;workerProvider=null;}
-function updateChoices(){const six=$('model-kind').value==='6';for(const o of $('mode').options)if(['guitar','piano'].includes(o.value))o.disabled=!six;if(!six&&['guitar','piano'].includes($('mode').value))$('mode').value='both';$('model-local').hidden=$('model-source').value!=='file';}
+function updateChoices(){const kind=$('model-kind').value;for(const o of $('mode').options)o.disabled=kind==='vocals'?!['both','vocals','instrumental'].includes(o.value):kind!=='6'&&['guitar','piano'].includes(o.value);if($('mode').selectedOptions[0].disabled)$('mode').value='both';$('model-local').hidden=$('model-source').value!=='file';}
 $('model-kind').addEventListener('change',updateChoices);$('model-source').addEventListener('change',updateChoices);updateChoices();
 function track(item){const row=document.createElement('div');row.className='track';const label=document.createElement('strong');label.textContent=item.name+' · '+(item.bytes/1048576).toFixed(1)+' MiB · '+item.outOfRangeSamples+' overs · '+item.clippedSamples+' clipped PCM samples';const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob);urls.push(player.src);const button=document.createElement('button');button.className='secondary';button.textContent='Save '+item.name+'.wav';button.addEventListener('click',()=>save(item.blob,item.name+'.wav'));row.append(label,player,button);$('tracks').append(row);}
 $('clear').addEventListener('click',()=>{if(!busy){clear();status('Results cleared.');}});
 $('release').addEventListener('click',()=>{if(!busy){dropWorker();status('Model worker and inference memory released.');}});
 $('clear-cache').addEventListener('click',async()=>{if(busy)return;try{if(typeof caches==='undefined')throw Error('Browser Cache Storage is unavailable.');const removed=await caches.delete(TLModels.CACHE);status(removed?'Verified model cache cleared.':'No verified model cache found.');}catch(e){status('Cache error: '+e.message);}});
-$('cancel').addEventListener('click',()=>{if(!busy)return;dropWorker();clear();setBusy(false);status('Processing cancelled; model worker terminated.');});
+$('cancel').addEventListener('click',()=>{if(!busy)return;job++;dropWorker();clear();setBusy(false);status('Processing cancelled; model worker terminated.');});
 $('zip').addEventListener('click',async()=>{if(busy||!outputs.length)return;try{const entries=[];for(const x of outputs)entries.push({name:x.name+'.wav',buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'tone-legion-stems.zip');}catch(e){status('ZIP unavailable: '+e.message+'. Use individual WAV exports.');}});
 function startWorker(provider){
  if(worker&&workerProvider===provider)return worker;
@@ -23,16 +23,19 @@ function startWorker(provider){
  worker.onerror=event=>{dropWorker();clear();setBusy(false);status('Worker failed: '+(event.message||'insufficient memory or unsupported browser')+'. Try a shorter file or CPU mode.');};
  return worker;
 }
-$('run').addEventListener('click',()=>{
- if(busy)return;clear();
+$('run').addEventListener('click',async()=>{
+ if(busy)return;clear();const token=++job;
  try{
   if(typeof Worker==='undefined'||!globalThis.crypto?.subtle)throw Error('Use a modern HTTPS desktop browser (worker and secure SHA-256 support required).');
   if(!$('consent').checked)throw Error('Allow third-party downloads first.');
-  const audioFile=$('audio-file').files[0],rows=Number($('model-kind').value),modelFile=$('model-source').value==='file'?$('model-file').files[0]:null,provider=$('provider').value;
+  let audioFile=$('audio-file').files[0];const kind=$('model-kind').value,model=kind==='vocals'?kind:undefined,rows=model?4:Number(kind),modelFile=$('model-source').value==='file'?$('model-file').files[0]:null,provider=$('provider').value;
   if(!audioFile||($('model-source').value==='file'&&!modelFile))throw Error('Choose the required source files.');
-  setBusy(true);status('Starting background worker…');
-  startWorker(provider).postMessage({type:'run',audioFile,modelFile,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
- }catch(err){setBusy(false);status('Error: '+(err.message||String(err)));}
+  setBusy(true);
+  const info=await TLTools.wavInfo(audioFile);if(token!==job)return;
+  if(info&&(audioFile.size>256*1048576||info.rate>192000))audioFile=await TLTools.shrinkWav(audioFile,info,44100,{onProgress:(i,n)=>{if(token!==job)throw Error('Cancelled.');status('Converting your large WAV to 44.1 kHz: '+Math.floor(100*i/n)+'%');$('progress').max=n;$('progress').value=i;}});
+  if(token!==job)return;status('Starting background worker…');
+  startWorker(provider).postMessage({type:'run',audioFile,modelFile,model,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
+ }catch(err){if(token!==job)return;setBusy(false);status('Error: '+(err.message||String(err)));}
 });
 
 // Bounded local source preview, independent of model inference.
@@ -53,7 +56,10 @@ $('run').addEventListener('click',()=>{
   }
  }
  input.addEventListener('change',async()=>{const token=++generation;resetPreview();const file=input.files[0];if(!file){info.textContent='Select a WAV recording.';return;}
-  info.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MiB';if(file.size>256*1048576){info.textContent+=' · exceeds processing limit.';return;}
+  info.textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MiB';
+  let head=null;try{head=await TLTools.wavInfo(file);}catch{}if(token!==generation)return;
+  if(head&&head.seconds>600){info.textContent+=' · too long: '+(head.seconds/60).toFixed(1)+' minutes, and the limit is 10. Trim it and choose it again.';return;}
+  if(file.size>256*1048576)info.textContent+=head?' · large WAV: it will be converted to 44.1 kHz as it loads.':' · this file cannot be read in pieces. Export it as a standard mono or stereo WAV.';
   previewUrl=URL.createObjectURL(file);player.src=previewUrl;player.hidden=false;player.volume=.5;
   if(file.size>16*1048576){info.textContent+=' · waveform omitted for large files.';return;}
   try{const bytes=await file.arrayBuffer();if(token!==generation)return;const wav=TLAudio.openWav(bytes,16*1048576);drawWave(wav);canvas.hidden=false;empty.hidden=true;info.textContent=file.name+' · '+(wav.frames/wav.sampleRate).toFixed(2)+' s · '+wav.sampleRate+' Hz · '+(wav.channels===1?'mono':'stereo')+' · sampled waveform';}

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- New task-first homepage: six task cards, each opening a tool that already works, with every advanced tool still one click away.
+- Every task card now opens a quick flow of the same shape: pick a file, choose, watch real progress, listen, download. Separate instruments (4 or 6 parts), Clean up audio (steady noise or speech), Improve levels (peak -1, -3 or -6 dBFS), Convert audio (WAV, FLAC, MP3, M4A, AIFF, OGG) and Repair audio (mains hum, clicks, crackle, clipped peaks) join Remove vocals. The advanced pages are one tap away from each.
+- Improve levels works block by block, so full-length songs fit. It sets the peak level and is not a loudness (LUFS) master.
+- The Tone Legion hexagon logo is on every page, the browser tab and the installed-app icon.
+- New Remove vocals flow on the homepage: pick a song, keep the music, the vocals or both, watch real download and separation progress, compare with the original, then download files named after the song. It uses the same model and engine as before.
+- The previous homepage panel is kept under Clean up audio → More options (`index.html#quick-clean`), with the noise strength setting and the stereo centre tricks.
+- WAV files over 256 MiB now work on the homepage and in Stem Separator: they are converted in pieces (44.1 or 48 kHz float) as they load. Files over 10 minutes are refused as soon as they are picked.
+- Vocal removal now uses the HTDemucs FT vocal model, on the homepage and by default in Stem Separator. The instrumental is the mix minus the vocals.
+- Speech cleanup now uses DeepFilterNet3 at 48 kHz and keeps stereo. It replaces GTCRN (16 kHz mono).
+- Steady noise removal on the homepage now finds a noise-only moment by itself, and changes nothing when there is none, instead of always treating the first half second as noise.
 - Fixed: AIFF, CAF, Apple Lossless and 64-bit float WAV files could not be processed on the homepage. It now converts them on the device with the existing FFmpeg engine, after consent.
 
 ## 0.9.0 — One shared menu, browser verification
