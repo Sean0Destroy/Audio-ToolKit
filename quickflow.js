@@ -41,7 +41,7 @@
   separate:{name:'Separate instruments',intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
    choices:[['4','Four parts','Vocals, drums, bass and everything else.','Separate into 4 parts','Your four parts are ready'],['6','Six parts','Also pulls out guitar and piano. Piano is the weakest.','Separate into 6 parts','Your six parts are ready']],
    consent:c=>model(c==='6'?136:166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the parts'],advanced:['stem-separator.html','Advanced'],
-   fine:'This takes longer than the song itself. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
+   fine:'This takes longer than the song itself. Long songs are saved as 16-bit so the files fit. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
   clean:{name:'Clean up audio',intro:'Reduce hiss, hum and fan noise, or clean up speech.',noun:'recording',legend:'What needs cleaning?',
    choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready']],
    consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:null,
@@ -54,27 +54,34 @@
   convert:{name:'Convert audio',intro:'Change an audio file to another format.',noun:'file',legend:'Convert to',compact:true,
    choices:[['wav24','WAV 24-bit','Lossless'],['wav16','WAV 16-bit','Lossless'],['flac','FLAC','Lossless, smaller'],['mp3','MP3','320 kbps'],['m4a','M4A','AAC 256 kbps'],['aiff24','AIFF 24-bit','Lossless'],['ogg','OGG','Vorbis']].map(([v,n,d])=>[v,n,d,'Convert to '+n,'Your '+n+' file is ready']),
    consent:()=>CONVERTER,steps:()=>['Load the converter','Convert your file'],advanced:['media-lab.html','Advanced'],
-   fine:'Files up to 128 MB and 10 minutes.',note:'Tags and artwork are not copied. MP3, M4A and OGG lose some quality.'},
+   fine:'Up to 128 MB and 10 minutes. In stereo, MP3, M4A and OGG fit about 6 minutes, 24-bit and FLAC about 8.',note:'Tags and artwork are not copied. MP3, M4A and OGG lose some quality.'},
   repair:{name:'Repair audio',intro:'Fix mains hum, clicks, crackle or clipped peaks.',noun:'clip',legend:'What is wrong with it?',
    choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Single sharp ticks.'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
    consent:()=>null,steps:()=>['Read your clip','Repair it'],advanced:['restoration-studio.html','Advanced'],
    fine:'For short clips: up to about 2 minutes 50 seconds of stereo.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
  };
- const REPAIR_SAMPLES=15000000;
+ const REPAIR_SAMPLES=15000000,REPAIR_LIMIT='Repair works on short clips, up to about 2 minutes 50 seconds of stereo. ';
+ // The converter's own envelope (formats.js): decoded size at the output rate must stay under 128 MiB.
+ function convertSeconds(choice,{rate,channels}){const lossy=['mp3','m4a','ogg'].includes(choice),width={wav16:2,wav24:3,aiff24:3,flac:3}[choice]||4,out=lossy&&rate!==44100&&rate!==48000?48000:rate;return (128*1048576-65536)/(out*channels*width);}
  // Why a picked file cannot work for this task. Empty when it is fine.
  function problem(key,{size,seconds=null,info=null},choice,quick){
   if(seconds>600)return quick.tooLong(seconds);
-  if(key==='convert')return size>128*1048576?'The converter takes files up to 128 MB; this one is '+megabytes(size)+'.':'';
+  if(key==='convert'){
+   if(size>128*1048576)return 'The converter takes files up to 128 MB; this one is '+Math.ceil(size/1048576)+' MB.';
+   const fits=info&&convertSeconds(choice,info);
+   return fits&&info.seconds>fits?'This format fits about '+clock(fits)+' of this recording; it is '+clock(info.seconds)+'. Choose WAV 16-bit, or trim it.':'';
+  }
   if(key==='separate'&&choice==='6'&&seconds>500)return 'Six parts fits recordings up to 8 minutes 20 seconds. Choose four parts, or trim the song.';
-  if(key==='repair'&&info&&info.seconds*info.channels*Math.min(info.rate,size>64*1048576?44100:info.rate)>REPAIR_SAMPLES)return 'Repair works on short clips, up to about 2 minutes 50 seconds of stereo. This one is '+clock(info.seconds)+'. Trim it and choose it again.';
+  if(key==='repair'&&info&&info.seconds*info.channels*Math.min(info.rate,size>64*1048576?44100:info.rate)>REPAIR_SAMPLES)return REPAIR_LIMIT+'This one is '+clock(info.seconds)+'. Trim it and choose it again.';
+  if(key==='repair'&&!info&&seconds>REPAIR_SAMPLES/44100)return REPAIR_LIMIT+'This one is '+clock(seconds)+'. Trim it and choose it again.';
   return quick.pickProblem({size},info);
  }
- return {clock,megabytes,outputName,describe,peaks,progressView,TASKS,problem};
+ return {clock,megabytes,outputName,describe,peaks,progressView,TASKS,problem,convertSeconds};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=F;else{root.TLFlow=F;(function flowPage(F,Q,T){
  'use strict';
  const {clock,TASKS}=F,$=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,MiB=1048576;
  const PARTS={vocals:'Vocals',instrumental:'Instrumental',drums:'Drums',bass:'Bass',other:'Everything else',guitar:'Guitar',piano:'Piano'};
- let decks=[],stemWorker=null,decoding=false,latest=null;
+ let decks=[],stemWorker=null,latest=null;
  const flows={};
 
  /* ---- Waveform player ---- */
@@ -122,16 +129,18 @@
   worker.postMessage(message);
  });
  // Turn the picked file into a WAV the engine can read.
- const read=(job,plan)=>job.peek(Q.workingFile(job.file,plan,{tools:T,decode:Q.browserDecoder(),live:job.live,decoding:v=>{decoding=v;},
+ const read=(job,plan)=>job.peek(Q.workingFile(job.file,plan,{tools:T,decode:Q.browserDecoder(),live:job.live,
   status:t=>job.show({step:0,detail:/^Decoding/.test(t)?'Decoding':/^Converting/.test(t)?'Converting to WAV':''}),
   progress:(i,n)=>job.show({step:0,ratio:i/n,caption:'converted'}),
-  convert:job.converter?f=>Q.convertToWav(f,{started:w=>job.hold(w),status:t=>job.show({step:0,detail:t})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null}));
+  convert:job.converter?f=>Q.convertToWav(f,{started:w=>job.hold(w),status:t=>job.show({step:0,detail:/^Loading/.test(t)?'Downloading the converter':'Converting to WAV'})}).catch(e=>{throw Error('The converter could not read this file. '+(/Codec operation failed/.test(e.message)?'It may be damaged, or not be audio.':e.message));}):null}));
  const local=decodeRate=>({engine:'dsp',limit:256*MiB,maxSeconds:600,decodeRate});
+ const header=async blob=>{const info=await T.wavInfo(blob);if(!info)throw Error('This WAV uses a layout that cannot be read here. Export it as a 16- or 24-bit WAV and try again.');return info;};
 
  async function separate(job,plan){
   Q.checkEngine(plan);const working=await read(job,plan);if(!working)return null;
   const options={...plan.options};
-  if(options.mode==='stems'&&(await T.wavInfo(working)).seconds*44100*6*options.rows>options.budgetMiB*MiB)options.format='pcm16';
+  if(options.mode==='stems'&&((await header(working)).seconds*44100*6+4096)*options.rows>options.budgetMiB*MiB)options.format='pcm16';
+  if(!job.live())return null;
   stemWorker||=new Worker(plan.script);job.hold(stemWorker);
   const m=await ask(job,stemWorker,{type:'run',audioFile:working,...options},s=>job.show(F.progressView(s)));
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
@@ -158,21 +167,23 @@
   },
   async levels(job){
    let source=job.file,info=await T.wavInfo(source);
-   if(!info){source=await read(job,local(44100));if(!source)return null;info=await T.wavInfo(source);}
+   if(!info){source=await read(job,local(44100));if(!source)return null;info=await header(source);}
    if(info.seconds>600)throw Error(Q.tooLong(info.seconds));
    const r=await T.peakNormalize(source,info,Number(job.choice),{live:job.live,onProgress:(i,n)=>job.show({step:1,ratio:i/n,caption:'done'})});if(!r)return null;
-   return {items:[{kind:'peak '+job.choice+' dB',title:'Adjusted',blob:r.blob}],message:'The loudest peak was '+r.sourcePeakDbfs.toFixed(1)+' dBFS. The level was turned '+(r.gainDb<0?'down':'up')+' by '+Math.abs(r.gainDb).toFixed(1)+' dB.'};
+   return {items:[{kind:'peak '+job.choice+' dB',title:'Adjusted',blob:r.blob}],message:'The loudest peak was '+r.sourcePeakDbfs.toFixed(1)+' dBFS. '+(Math.abs(r.gainDb)<.05?'It was already at that level.':'The level was turned '+(r.gainDb<0?'down':'up')+' by '+Math.abs(r.gainDb).toFixed(1)+' dB.')};
   },
   async convert(job){
    let m;
    try{m=await ask(job,job.hold(new Worker('media-worker.js')),{type:'convert',consent:true,files:[job.file],options:{profile:job.choice}},s=>job.show(/^Loading/.test(s.message)?{step:0,detail:'Downloading'}:{step:1,detail:/^Encoding/.test(s.message)?'Encoding':'Reading the file'}));}
-   catch(e){throw /Codec operation failed/.test(e.message)?Error('The converter could not read or write this file. It may be damaged, or not be audio.'):e;}
+   catch(e){throw /Codec operation failed/.test(e.message)?Error('The converter could not read or write this file. It may be damaged, or not be audio.'):/Estimated audio exceeds/.test(e.message)?Error('This recording is too long for this format here. Choose WAV 16-bit, or trim it.'):e;}
    const r=m.report.files[0];
    return {items:[{kind:'converted',title:'Converted',blob:m.outputs[0].blob,ext:r.plan.ext}],format:TASKS.convert.choices.find(c=>c[0]===job.choice)[1],actual:r.actual,message:r.plan.notes.join(' ')};
   },
   async repair(job){
-   const working=await read(job,{...local(44100),limit:64*MiB});if(!working)return null;
-   const info=await T.wavInfo(working);if(info.frames*info.channels>15000000)throw Error('Repair works on short clips, up to about 2 minutes 50 seconds of stereo. Trim it and choose it again.');
+   const tooBig=Error('Repair works on short clips, up to about 2 minutes 50 seconds of stereo. Trim it and choose it again.');
+   const working=await read(job,{...local(44100),limit:64*MiB}).catch(e=>{throw /processing budget/.test(e.message)?tooBig:e;});if(!working)return null;
+   const info=await header(working);if(info.frames*info.channels>15000000)throw tooBig;
+   if(!job.live())return null;
    job.show({step:1});
    const hum=job.choice.startsWith('hum');
    const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice}},()=>{});
@@ -195,7 +206,7 @@
   el('advanced').href=task.advanced[0];el('advanced').textContent=task.advanced[1];
   el('drop-title').textContent='Drop your '+task.noun+' here';el('another').textContent='Process another '+task.noun;
   el('input').id=key+'-input';el('pick').htmlFor=key+'-input';
-  if(key==='convert')el('limits').textContent='Up to 10 minutes and 128 MB.';
+  if(key==='convert')el('limits').textContent='Up to 10 minutes and 128 MB. Long recordings fit fewer formats.';
   if(key==='repair')el('limits').textContent='Short clips: up to about 2 minutes 50 seconds of stereo.';
   const choices=el('choices');choices.classList.toggle('compact',!!task.compact);
   for(const [value,name,note] of task.choices){
@@ -256,12 +267,13 @@
   function fail(error){
    cancel();show('setup');
    if(error.needsConverter)el('convert-row').hidden=false;
-   say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':error.message.replace(/[^.!?]$/,'$&.')+' Your '+task.noun+' is unchanged.',true);
+   const reason=/Failed to fetch|NetworkError|Load failed|importScripts/.test(error.message)?'A download did not finish. Check your connection and try again.':error.message.replace(/[^.!?]$/,'$&.');
+   say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':reason+' Your '+task.noun+' is unchanged.',true);
    if(view===key)el(error.needsConverter?'convert':'run').focus();
   }
   async function run(){
    if(state==='working'||!file||checking||why())return;
-   if(decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
+   if(Q.busy.decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
    const choice=chosen()[0];
    if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
    if(Q.busy.flow){say(TASKS[Q.busy.flow].name+' is still working. Let it finish or cancel it first.',true);return;}
@@ -292,7 +304,7 @@
    items.forEach((item,i)=>{
     const url=URL.createObjectURL(item.blob),d=deck({title:item.title,url,tone:'result',seconds:length});
     results.push({deck:d,url});el('decks').append(d.el);clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
-    F.peaks(item.blob,T).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
+    F.peaks(item.blob,T,360,()=>results.some(x=>x.deck===d)).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
     const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.kind,item.ext);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+item.title.toLowerCase());el('downloads').append(a);
    });
    const out=first||r.actual,facts=!out?[]:[['Format',r.format||'WAV, '+(first.float?'32-bit float':first.bits+'-bit')],['Quality',(out.rate/1000)+' kHz '+(out.channels===1?'mono':'stereo')],['Length',clock(length)],[items.length>1?'Largest file':'Size',F.megabytes(bytes)]];
@@ -321,7 +333,7 @@
  /* ---- Homepage: file picked first, job strip, routes ---- */
  let waiting=null,view='';
  function hold(f){waiting=f||null;$('home').classList.toggle('has-file',!!waiting);$('home-file-bar').hidden=!waiting;if(!waiting){$('home-input').value='';return;}$('home-file-name').textContent=waiting.name;$('tasks').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$('tasks').focus({preventScroll:true});}
- function hand(id){if(!waiting)return;const d=new DataTransfer();d.items.add(waiting);$(id).files=d.files;$(id).dispatchEvent(new Event('change'));hold(null);}
+ function hand(id){if(!waiting||Q.busy.clean)return;const d=new DataTransfer();d.items.add(waiting);$(id).files=d.files;$(id).dispatchEvent(new Event('change'));hold(null);}
  function strip(){
   const key=Q.busy.flow||latest,flow=flows[key];$('home-strip').hidden=!flow;if(!flow)return;
   $('home-strip-text').textContent=TASKS[key].name+': '+flow.summary();$('home-strip-link').textContent=Q.busy.flow?'View progress':'Open results';$('home-strip-link').href='#'+key;

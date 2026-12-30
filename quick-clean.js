@@ -95,9 +95,9 @@ async function workingFile(file,p,{tools,decode,convert,live=()=>true,status=()=
   const small=await tools.shrinkWav(file,info,p.decodeRate,{onProgress:(i,n)=>{if(!live())throw Error('Cancelled.');status('Converting your large WAV to '+(p.decodeRate/1000)+' kHz: '+Math.floor(100*i/n)+'%');progress(i,n);}});
   if(!live())return null;status('Starting local processing…');return small;
  }
- let input;decoding(true);
+ let input;busy.decoding=true;decoding(true);
  try{input=await prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode,pack:tools.packFloatWav,onDecode:hz=>{if(live())status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});}
- catch(e){if(!e.needsConverter)throw e;}finally{decoding(false);}
+ catch(e){if(!e.needsConverter)throw e;}finally{busy.decoding=false;decoding(false);}
  if(!live())return null;
  if(!input){
   if(!convert)throw needsConverter('This browser cannot read this file type on its own. Tick “Allow the converter” below, then press the button again.');
@@ -109,11 +109,12 @@ async function workingFile(file,p,{tools,decode,convert,live=()=>true,status=()=
  return input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
 }
 const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;return Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined;};
- return {plan,label,filename,prepareInput,decodedSpec,tooLong,pickProblem,checkEngine,convertToWav,workingFile,browserDecoder,busy:{clean:false,flow:''}};
+ const busy={clean:false,flow:'',decoding:false};
+ return {plan,label,filename,prepareInput,decodedSpec,tooLong,pickProblem,checkEngine,convertToWav,workingFile,browserDecoder,busy};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
  const $=id=>document.getElementById(id),status=(s,bad=false)=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',bad||/^(Unable|Processing failed|Output error)/.test(s));};
- let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,preparing=false,blocked='',picked=0;
+ let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,blocked='',picked=0;
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
  const hints={steady:'Reduce steady hiss, hum or fan noise. It needs a moment with only the noise: it can find one itself (and changes nothing if there is none), or you can enter the range.',speech:'Neural speech noise suppression (DeepFilterNet3). Best for spoken recordings, at full 48 kHz. It is not speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
@@ -144,7 +145,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   else if(info&&f.size>256*1048576&&!busy)status('Large WAV selected. It will be converted as it loads. Ready to process.');
  }
  function choose(f){
-  if(busy)return;blocked='';picked++;clearResults();$('quick-convert-row').hidden=true;const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
+  if(busy)return;blocked='';picked++;clearResults();$('quick-convert-row').hidden=true;$('quick-convert').checked=false;const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
   try{p.pause();p.removeAttribute('src');p.load();}catch{}
   if(!f){$('quick-file-info').textContent='WAV, MP3, FLAC and browser-supported audio';status('Choose an audio file to begin.');controls(false);return;}
   if(!Number.isSafeInteger(f.size)||f.size<12){$('quick-file-info').textContent='That file is empty.';status('Choose a nonempty audio file.',true);$('quick-file').value='';controls(false);return;}
@@ -165,7 +166,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  }
  async function launch(){
   if(busy)return;
-  if(preparing){status('The previous browser decoder is still releasing memory. Try processing again once it finishes.');return;}
+  if(Q.busy.decoding){status('The previous browser decoder is still releasing memory. Try processing again once it finishes.');return;}
   let token=null;
   try{
    if(!file)throw Error('Choose an audio file first.');const method=$('quick-method').value;
@@ -175,7 +176,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    clearResults();try{$('quick-original').pause();}catch{}controls(true);status('Checking the selected audio…');token=++generation;
    const live=()=>token===generation;
    const working=await Q.workingFile(file,p,{tools:TLTools,decode:Q.browserDecoder(),live,status,
-    progress:(i,n)=>{$('quick-progress').max=n;$('quick-progress').value=i;},decoding:v=>{preparing=v;},
+    progress:(i,n)=>{$('quick-progress').max=n;$('quick-progress').value=i;},
     convert:$('quick-convert').checked?f=>Q.convertToWav(f,{status,started:w=>{worker=w;}}):null});
    if(!live())return;
    worker=p.engine==='dsp'?localWorker():new Worker(p.script);

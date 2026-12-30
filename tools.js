@@ -347,7 +347,7 @@ async function peakNormalize(blob,info,targetDb,{onProgress=()=>{},live=()=>true
   if(!live())return null;onProgress(start,2*frames);const view=await block(start);
   for(let p=0;p+width<=view.byteLength;p+=width)peak=Math.max(peak,Math.abs(finite(sample(view,p))));
  }
- if(!peak)throw Error('This recording is silent, so there is nothing to adjust.');
+ if(peak<1e-9)throw Error('This recording is silent, so there is nothing to adjust.');
  const gain=10**(targetDb/20)/peak,header=new DataView(new ArrayBuffer(44)),parts=[header.buffer];
  word(header,0,'RIFF');header.setUint32(4,36+len+len%2,true);word(header,8,'WAVE');word(header,12,'fmt ');header.setUint32(16,16,true);header.setUint16(20,1,true);header.setUint16(22,channels,true);header.setUint32(24,rate,true);header.setUint32(28,rate*channels*3,true);header.setUint16(32,channels*3,true);header.setUint16(34,24,true);word(header,36,'data');header.setUint32(40,len,true);
  for(let start=0;start<frames;start+=step){

@@ -38,7 +38,7 @@ Each card on the homepage works the same way: choose a file, pick an option, wat
 | Convert audio | WAV, FLAC, MP3, M4A, AIFF or OGG | ~10 MB FFmpeg, after consent |
 | Repair audio | Mains hum, clicks, crackle or clipped peaks, on short clips | None |
 
-Limits: recordings up to 10 minutes. WAV files of any size are read in pieces for the noise, speech, vocal, separation and level tasks; other formats are limited to 128 MiB. Convert takes files up to 128 MiB. Repair takes about 2 minutes 50 seconds of stereo. Six-part separation takes up to 8 minutes 20 seconds. AI tasks need HTTPS, a lot of memory and are best on a computer.
+Limits: recordings up to 10 minutes. WAV files of any size are read in pieces for the noise, speech, vocal, separation and level tasks; other formats are limited to 128 MiB. Convert takes files up to 128 MiB; in stereo, MP3, M4A and OGG fit about 6 minutes, and 24-bit WAV, AIFF and FLAC about 8. Repair takes about 2 minutes 50 seconds of stereo. Six-part separation takes up to 8 minutes 20 seconds. AI tasks need HTTPS, a lot of memory and are best on a computer.
 
 ## How the cleanup engines work
 

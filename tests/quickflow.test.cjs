@@ -35,7 +35,8 @@ test('files that can never work are refused at pick time',()=>{
 test('an oversized WAV is converted in blocks, not loaded whole, and cancel stops it',async()=>{
  const p={...Q.plan({task:'voice',method:'instrumental',consent:true}),limit:1000},seen=[];
  const out=await Q.workingFile(wav(4800),p,{tools:T,progress:(i,n)=>seen.push([i,n])});assert.equal((await T.wavInfo(out)).rate,44100);assert.ok(seen.length);
- let live=true;assert.equal(await Q.workingFile(wav(4800),p,{tools:T,live:()=>{const was=live;live=false;return was&&false;}}),null);
+ let checks=0;await assert.rejects(()=>Q.workingFile(wav(4800),p,{tools:T,live:()=>++checks<3}),/Cancelled/);
+ assert.equal(await Q.workingFile(wav(4800),p,{tools:T,live:()=>false}),null);
 });
 test('unreadable files ask for the converter, then use it once allowed',async()=>{
  const p=Q.plan({task:'voice',method:'vocals',consent:true}),aiff=new Blob(['FORM....AIFF and more bytes']),decode=async()=>{throw Error('no');};
@@ -72,4 +73,16 @@ test('every page carries the hexagon logo, its favicon and no wave logo',()=>{
  const hexagon='M32 4L56.2 18V46L32 60L7.8 46V18Z';
  for(const p of ['index.template.html','editor.html','media-lab.html','workstation.html','restoration-studio.html','stem-separator.html']){const s=read(p),brand=s.match(/<a class="tl-brand".*?<\/a>/s)[0];assert.ok(brand.includes(hexagon),p);assert.ok(s.includes('href="favicon.svg"'),p);assert.doesNotMatch(s,/M2 12h3l2-7|M440 115h7/,p);}
  for(const f of ['icon.svg','favicon.svg'])assert.ok(read(f).includes(hexagon),f);
+});
+test('convert refuses at pick time exactly what the converter would refuse',()=>{
+ const formats=require('../formats.js');
+ for(const [choice] of F.TASKS.convert.choices)for(const rate of [44100,48000,96000])for(const channels of [1,2])for(const seconds of [200,340,390,460,520,600]){
+  const info={rate,channels,seconds},said=F.problem('convert',{size:9e6,seconds,info},choice,Q);let refused=false;
+  try{formats.plan({rate,channels,duration:seconds},{profile:choice});}catch(e){assert.match(e.message,/128 MiB/);refused=true;}
+  assert.equal(!!said,refused,[choice,rate,channels,seconds].join(' '));
+ }
+});
+test('repair refuses a long compressed file at pick time, and Cancel cannot start a worker late',()=>{
+ assert.match(F.problem('repair',{size:8e6,seconds:400,info:null},'declick',Q),/short clips/);assert.equal(F.problem('repair',{size:8e6,seconds:200,info:null},'declick',Q),'');
+ const s=read('quickflow.js');assert.match(s,/options\.format='pcm16';\n  if\(!job\.live\(\)\)return null;/);assert.match(s,/throw tooBig;\n   if\(!job\.live\(\)\)return null;/);
 });
