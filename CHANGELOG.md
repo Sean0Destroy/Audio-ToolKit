@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Vocal removal now uses the HTDemucs FT vocal model, on the homepage and by default in Stem Separator. The instrumental is the mix minus the vocals.
+- Speech cleanup now uses DeepFilterNet3 at 48 kHz and keeps stereo. It replaces GTCRN (16 kHz mono).
+- Steady noise removal now finds a noise-only moment by itself, and changes nothing when there is none, instead of always treating the first half second as noise.
 - Fixed: AIFF, CAF, Apple Lossless and 64-bit float WAV files could not be processed on the homepage. It now converts them on the device with the existing FFmpeg engine, after consent.
 
 ## 0.9.0 — One shared menu, browser verification

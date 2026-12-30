@@ -104,7 +104,7 @@ function estimate(frames,rows,mode,format,budgetMiB=384){
  if(bytes>budget)throw Error("Estimated outputs "+(bytes/1048576).toFixed(1)+" MiB exceed "+budgetMiB+" MiB. Choose fewer stems, PCM16/24, a shorter selection, or a larger desktop budget.");
  return {labels,bytes,budget,perFileBytes:header.bytes,format};
 }
-async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.floor(segment/4),mode="both",format="pcm24",budgetMiB=384,onProgress=()=>{},onBlock=()=>{},isCancelled=()=>false}={}){
+async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.floor(segment/4),mode="both",format="pcm24",budgetMiB=384,vocalsOnly=false,onProgress=()=>{},onBlock=()=>{},isCancelled=()=>false}={}){
  if(!source||!Number.isInteger(source.frames)||source.frames<1||source.frames>RATE*600||typeof source.chunk!=="function"||!Number.isInteger(segment)||segment<4||segment>SEGMENT||!Number.isInteger(overlap)||overlap<1||overlap>=segment/2)throw Error("Invalid streaming separation input.");
  const plan=estimate(source.frames,rows,mode,format,budgetMiB),h=wavHeader(source.frames,format),stride=segment-overlap,frames=source.frames,total=1+Math.max(0,Math.ceil((frames-segment)/stride)),scale=1/(source.inputGain||1);
  const states=plan.labels.map(name=>({name,row:LABELS[rows].indexOf(name),tail:new Float32Array(2*overlap),outOfRangeSamples:0,clippedSamples:0,parts:[h.buffer],framesWritten:0}));
@@ -112,10 +112,10 @@ async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.fl
   if(isCancelled())throw Error("Separation cancelled.");
   const start=step*stride,count=Math.min(segment,frames-start),last=step===total-1,emit=last?count:stride;
   onProgress(step,total);
-  const output=await infer(source.chunk(start,count,segment),[1,2,segment]);
+  const mix=source.chunk(start,count,segment),output=await infer(mix,[1,2,segment]);
   if(isCancelled())throw Error("Separation cancelled.");
   if(!output||!(output.data instanceof Float32Array)||output.data.length!==rows*2*segment||!Array.isArray(output.dims)||output.dims.some((v,i)=>v!==[1,rows,2,segment][i])||output.dims.length!==4)throw Error("Incompatible model output tensor.");
-  const raw=(s,c,i)=>{let v=0;if(s.row>=0)v=output.data[(s.row*2+c)*segment+i];else for(let r=0;r<rows;r++)if(LABELS[rows][r]!=="vocals")v+=output.data[(r*2+c)*segment+i];if(!Number.isFinite(v))throw Error("Nonfinite model output.");return v;};
+  const raw=(s,c,i)=>{let v=0;if(s.row>=0)v=output.data[(s.row*2+c)*segment+i];else if(vocalsOnly)v=mix[c*segment+i]-output.data[(LABELS[rows].indexOf("vocals")*2+c)*segment+i];else for(let r=0;r<rows;r++)if(LABELS[rows][r]!=="vocals")v+=output.data[(r*2+c)*segment+i];if(!Number.isFinite(v))throw Error("Nonfinite model output.");return v;};
   for(const s of states){
    const block=new ArrayBuffer(emit*2*h.width),d=new DataView(block);
    for(let i=0,p=0;i<emit;i++)for(let c=0;c<2;c++,p+=h.width){

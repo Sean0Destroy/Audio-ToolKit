@@ -1,19 +1,19 @@
 /* Simple homepage controller; delegates to existing local DSP and optional AI workers. */
 (function(root){const Q=(function quickFactory(){
  'use strict';
- function plan({task,method,consent=false,cache=false,noiseStart=0,noiseEnd=.5,strength=18}={}){
+ function plan({task,method,consent=false,cache=false,noiseStart=0,noiseEnd=.5,noiseAuto=false,strength=18}={}){
   if(task==='noise'&&method==='steady'){
    if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||!Number.isFinite(strength)||strength<0||strength>40)throw Error('Choose a valid noise-only time range and reduction level.');
-   return {engine:'dsp',options:{mode:'denoise',noiseStart,noiseEnd,maxReductionDb:strength,amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
+   return {engine:'dsp',options:{mode:'denoise',noiseStart,noiseEnd,noiseAuto,maxReductionDb:strength,amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
   }
   if(task==='voice'&&(method==='stereo-reduce'||method==='stereo-center'))return {engine:'dsp',options:{mode:method==='stereo-reduce'?'reduce-center':'center-only',amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
   if(task==='noise'&&method==='speech'){
    if(consent!==true)throw Error('Allow the optional speech model download before processing.');
-   return {engine:'speech',script:'speech-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:16000};
+   return {engine:'speech',script:'speech-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:48000};
   }
   if(task==='voice'&&['instrumental','vocals','both'].includes(method)){
    if(consent!==true)throw Error('Allow the optional stem model and runtime download before processing.');
-   return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{rows:4,mode:method,format:'pcm24',budgetMiB:384,provider:'cpu',useCache:cache===true,modelFile:null}};
+   return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{model:'vocals',rows:4,mode:method,format:'pcm24',budgetMiB:384,provider:'cpu',useCache:cache===true,modelFile:null}};
   }
   throw Error('Choose a supported processing method.');
  }
@@ -33,7 +33,7 @@ const needsConverter=message=>Object.assign(Error(message),{needsConverter:true}
 function decodedSpec(audio,{decodeRate=48000,maxSeconds=600,limit=256*1048576}={}){
  const channels=audio.numberOfChannels,frames=audio.length,sampleRate=audio.sampleRate;
  if(![1,2].includes(channels))throw Error('Decoded audio has '+channels+' channels. This tool needs mono or stereo; use the Format Lab to explicitly downmix surround audio.');
- if(!Number.isSafeInteger(frames)||frames<1||sampleRate!==decodeRate||![16000,44100,48000].includes(decodeRate))throw Error('Browser decoder returned an invalid audio layout or sample rate.');
+ if(!Number.isSafeInteger(frames)||frames<1||sampleRate!==decodeRate||![44100,48000].includes(decodeRate))throw Error('Browser decoder returned an invalid audio layout or sample rate.');
  const seconds=frames/sampleRate,bytes=56+frames*channels*4;
  if(seconds>maxSeconds)throw Error('Recording is '+(seconds/60).toFixed(2)+' minutes. This method supports up to '+(maxSeconds/60)+' minutes per job; use Format Lab for a shorter selection.');
  if(bytes>limit)throw Error('Decoded WAV needs '+(bytes/1048576).toFixed(1)+' MiB, exceeding the '+(limit/1048576)+' MiB processing budget. Use Format Lab for a smaller working file.');
@@ -60,15 +60,16 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  const $=id=>document.getElementById(id),status=s=>{$('quick-status').textContent=s;};
  let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,preparing=false;
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
- const hints={steady:'Reduce steady hiss, hum or fan noise. Select a short section containing only the unwanted noise, not speech or music.',speech:'Neural speech noise suppression. Best for spoken recordings. Output is mono 16 kHz; not target-speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
+ const hints={steady:'Reduce steady hiss, hum or fan noise. It looks for a quiet moment with only the noise; if there is none, nothing is changed.',speech:'Neural speech noise suppression (DeepFilterNet3). Best for spoken recordings, at full 48 kHz. It is not speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
- function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file;$('quick-cancel').disabled=!v;}
+ function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file;$('quick-cancel').disabled=!v;autoChanged();}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
+ function autoChanged(){$('quick-start').disabled=$('quick-end').disabled=busy||$('quick-auto').checked;}
  function methodChanged(){
   const m=$('quick-method').value,ai=['speech','instrumental','vocals','both'].includes(m);
   $('quick-hint').textContent=hints[m];$('quick-noise-settings').hidden=m!=='steady';$('quick-ai-settings').hidden=!ai;$('quick-cache-row').hidden=m==='speech'||!ai;$('quick-consent').checked=false;
-  $('quick-consent-text').textContent=m==='speech'?'Allow the optional GTCRN speech runtime download from jsDelivr.':'Allow ONNX Runtime from jsDelivr and the verified HTDemucs model (~166 MB) from Hugging Face.';
+  $('quick-consent-text').textContent=m==='speech'?'Allow the DeepFilterNet3 speech engine download (~11 MB) from jsDelivr.':'Allow ONNX Runtime from jsDelivr and the verified HTDemucs vocal model (~166 MB) from Hugging Face.';
   $('quick-run').textContent=m==='vocals'?'Isolate vocals':m==='both'?'Separate vocals and music':task==='voice'?'Remove vocals':'Remove background noise';
   if(m==='stereo-center')$('quick-run').textContent='Extract stereo center';if(m==='stereo-reduce')$('quick-run').textContent='Reduce stereo center';
   clearResults();status(file?'Ready. Review the method, then process.':'Choose an audio file to begin.');
@@ -121,7 +122,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   let token=null;
   try{
    if(!file)throw Error('Choose an audio file first.');const method=$('quick-method').value;
-   const p=Q.plan({task,method,consent:$('quick-consent').checked,cache:$('quick-cache').checked,...(method==='steady'?{noiseStart:number('quick-start'),noiseEnd:number('quick-end'),strength:number('quick-strength')}:{})});
+   const p=Q.plan({task,method,consent:$('quick-consent').checked,cache:$('quick-cache').checked,...(method==='steady'?{noiseAuto:$('quick-auto').checked,...($('quick-auto').checked?{}:{noiseStart:number('quick-start'),noiseEnd:number('quick-end')}),strength:number('quick-strength')}:{})});
    if(file.size>p.limit)throw Error('File exceeds the limit for this method. Use the Format Lab to select a shorter clip.');
    if(typeof Worker==='undefined')throw Error('Use a modern browser with worker support.');
    if(p.engine!=='dsp'&&(!globalThis.isSecureContext||location.protocol==='file:'))throw Error('AI tools require the hosted HTTPS site. You can use the no-download methods locally.');
@@ -152,7 +153,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
    else worker.postMessage({type:'run',audioFile:working,...p.options});
   }catch(e){if(token!==null&&token!==generation)return;stop();status('Unable to start: '+e.message);}
  }
- $('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
+ $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
  $('quick-original').addEventListener('error',()=>{if(file&&!busy)status('File selected locally. Your browser cannot preview this format; try processing or use Format Lab.');});
  const drop=$('quick-drop');drop.addEventListener('dragover',e=>{e.preventDefault();if(!busy)drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');if(!busy){$('quick-file').value='';choose(e.dataTransfer.files[0]);}});

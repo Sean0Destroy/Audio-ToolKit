@@ -28,3 +28,7 @@ function tests(test,assert,a,t){
  test("reject nonfinite audio",()=>{assert.throws(()=>t.convert(fixture([NaN])),/Non-finite/);assert.throws(()=>t.loudness(fixture(Array(19200).fill(NaN))),/Non-finite/);});
 }
 tests(test,assert,a,t);
+test('automatic noise detection picks the steady quiet section, wherever it is',()=>{const t=require('../tools.js'),rate=8000,n=rate*4;let seed=1;const noise=()=>(seed=(seed*16807)%2147483647)/2147483647-.5;
+ const x=Float32Array.from({length:n},(_,i)=>.004*noise()+(i>=rate*2&&i<rate*3?0:.3*Math.sin(2*Math.PI*440*i/rate))),b=t.encode({frames:n,channels:1,sampleRate:rate,readAt:i=>x[i]},'wav32f').buffer,r=t.restoreLong(b,{noiseAuto:true});
+ const [,from,to]=r.note.match(/Noise sample: ([\d.]+)–([\d.]+) s/);assert.ok(+from>=2&&+to<=3,r.note);});
+test('automatic noise detection changes nothing when there is no noise-only moment',()=>{const t=require('../tools.js'),rate=8000,n=rate*3,b=t.encode({frames:n,channels:1,sampleRate:rate,readAt:i=>.3*Math.sin(2*Math.PI*440*i/rate)*(1+.3*Math.sin(2*Math.PI*i/rate))},'wav32f').buffer;assert.throws(()=>t.restoreLong(b,{noiseAuto:true}),/only noise was found/);});

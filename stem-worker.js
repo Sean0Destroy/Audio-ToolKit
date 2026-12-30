@@ -6,8 +6,8 @@ const GRAPH='disabled';
 let session=null,sessionKey='',loadedRuntime='',busy=false;
 const report=(message,progress=null,max=null)=>self.postMessage({type:'status',message,progress,max});
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
-async function getModel(rows,file,useCache){
- const m=TLModels.models[rows];if(!m)throw Error('Unsupported model.');
+async function getModel(id,file,useCache){
+ const m=TLModels.models[id];if(!m)throw Error('Unsupported model.');
  let cache=null,key=new URL('verified-model-cache/'+m.sha256+'.onnx',self.location.href).href;
  if(useCache&&typeof caches!=='undefined')try{cache=await caches.open(TLModels.CACHE);}catch{}
  if(file){if(file.size>350000000||file.size<1000000)throw Error('Unexpected model file size.');report('Verifying selected model SHA-256…');const bytes=await TLModels.verify(await file.arrayBuffer(),m.sha256);if(cache)try{await cache.put(key,new Response(bytes));}catch{report('Model verified; browser cache unavailable.');}return bytes;}
@@ -23,15 +23,15 @@ async function getModel(rows,file,useCache){
  if(cache)try{await cache.put(key,new Response(bytes));}catch{report('Model verified; cache quota unavailable.');}
  return bytes;
 }
-async function setup(rows,file,useCache,provider){
- const key=rows+':'+provider;
+async function setup(id,file,useCache,provider){
+ const key=id+':'+provider;
  if(session&&sessionKey===key&&!file){report('Reusing verified loaded model…');return;}
  await release();
  const desired=provider==='gpu'&&self.navigator.gpu?'gpu':'cpu';
  if(loadedRuntime&&loadedRuntime!==desired)throw Error('Runtime changed; release/restart the worker and retry.');
  if(!loadedRuntime){report('Loading pinned third-party ONNX Runtime Web…');importScripts(RUNTIME+(desired==='gpu'?'ort.webgpu.min.js':'ort.min.js'));loadedRuntime=desired;}
  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,self.navigator.hardwareConcurrency||1):1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=RUNTIME;
- let bytes=await getModel(rows,file,useCache);
+ let bytes=await getModel(id,file,useCache);
  report('Initializing verified model ('+(desired==='gpu'?'experimental GPU + WASM fallback':'WASM CPU')+')…');
  try{session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:GRAPH});}
  catch(e){if(desired!=='gpu')throw e;report('GPU initialization failed; retrying WASM…');session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm'],graphOptimizationLevel:GRAPH});}
@@ -44,17 +44,18 @@ self.onmessage=async event=>{
  if(m.type==='release'){await release();self.postMessage({type:'released'});return;}
  if(m.type!=='run')return;busy=true;
  try{
-  const {audioFile,modelFile,rows,mode,format,budgetMiB,useCache,provider}=m;
+  const {audioFile,modelFile,rows,mode,format,budgetMiB,useCache,provider}=m,id=m.model||rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true;
+  if(vocalsOnly&&!['vocals','instrumental','both'].includes(mode))throw Error('The vocal specialist exports vocals and instrumental only.');
   if(!audioFile||audioFile.size>256*1048576)throw Error('Source WAV exceeds 256 MiB.');
   report('Inspecting local WAV and estimating output memory…');
   const source=TLStems.sourceLong(await audioFile.arrayBuffer()),plan=TLStems.estimate(source.frames,rows,mode,format,budgetMiB);
   report('Planned output '+(plan.bytes/1048576).toFixed(1)+' MiB; model memory is additional.');
-  await setup(rows,modelFile,useCache,provider);
+  await setup(id,modelFile,useCache,provider);
   const result=await TLStems.streamSeparate(source,rows,async(chunk,dims)=>{
    const tensor=new ort.Tensor('float32',chunk,dims);let out;
    try{out=await session.run({mix:tensor});if(!out.stems)throw Error('Missing model output.');return {data:new Float32Array(out.stems.data),dims:Array.from(out.stems.dims)};}
    finally{if(typeof tensor.dispose==='function')tensor.dispose();if(out)for(const t of Object.values(out))if(typeof t.dispose==='function')t.dispose();}
-  },{mode,format,budgetMiB,onProgress:(i,n)=>report('Separating locally: '+i+' / '+n+' segments complete…',i,n)});
+  },{mode,format,budgetMiB,vocalsOnly,onProgress:(i,n)=>report('Separating locally: '+i+' / '+n+' segments complete…',i,n)});
   const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
   self.postMessage({type:'done',meta,outputs});

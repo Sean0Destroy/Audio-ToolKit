@@ -6,7 +6,7 @@ function save(blob,name){const url=URL.createObjectURL(blob),a=document.createEl
 const fields=['run','clear','model-kind','model-source','model-file','audio-file','mode','consent','provider','format','budget','cache-model','clear-cache','release'];
 function setBusy(v){busy=v;for(const id of fields)$(id).disabled=v;$('cancel').disabled=!v;if(!v)updateChoices();}
 function dropWorker(){if(worker)worker.terminate();worker=null;workerProvider=null;}
-function updateChoices(){const six=$('model-kind').value==='6';for(const o of $('mode').options)if(['guitar','piano'].includes(o.value))o.disabled=!six;if(!six&&['guitar','piano'].includes($('mode').value))$('mode').value='both';$('model-local').hidden=$('model-source').value!=='file';}
+function updateChoices(){const kind=$('model-kind').value;for(const o of $('mode').options)o.disabled=kind==='vocals'?!['both','vocals','instrumental'].includes(o.value):kind!=='6'&&['guitar','piano'].includes(o.value);if($('mode').selectedOptions[0].disabled)$('mode').value='both';$('model-local').hidden=$('model-source').value!=='file';}
 $('model-kind').addEventListener('change',updateChoices);$('model-source').addEventListener('change',updateChoices);updateChoices();
 function track(item){const row=document.createElement('div');row.className='track';const label=document.createElement('strong');label.textContent=item.name+' · '+(item.bytes/1048576).toFixed(1)+' MiB · '+item.outOfRangeSamples+' overs · '+item.clippedSamples+' clipped PCM samples';const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob);urls.push(player.src);const button=document.createElement('button');button.className='secondary';button.textContent='Save '+item.name+'.wav';button.addEventListener('click',()=>save(item.blob,item.name+'.wav'));row.append(label,player,button);$('tracks').append(row);}
 $('clear').addEventListener('click',()=>{if(!busy){clear();status('Results cleared.');}});
@@ -28,10 +28,10 @@ $('run').addEventListener('click',()=>{
  try{
   if(typeof Worker==='undefined'||!globalThis.crypto?.subtle)throw Error('Use a modern HTTPS desktop browser (worker and secure SHA-256 support required).');
   if(!$('consent').checked)throw Error('Allow third-party downloads first.');
-  const audioFile=$('audio-file').files[0],rows=Number($('model-kind').value),modelFile=$('model-source').value==='file'?$('model-file').files[0]:null,provider=$('provider').value;
+  const audioFile=$('audio-file').files[0],kind=$('model-kind').value,model=kind==='vocals'?kind:undefined,rows=model?4:Number(kind),modelFile=$('model-source').value==='file'?$('model-file').files[0]:null,provider=$('provider').value;
   if(!audioFile||($('model-source').value==='file'&&!modelFile))throw Error('Choose the required source files.');
   setBusy(true);status('Starting background worker…');
-  startWorker(provider).postMessage({type:'run',audioFile,modelFile,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
+  startWorker(provider).postMessage({type:'run',audioFile,modelFile,model,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
  }catch(err){setBusy(false);status('Error: '+(err.message||String(err)));}
 });
 

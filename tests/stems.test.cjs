@@ -17,3 +17,9 @@ function stemTests(test,assert,a,t,s){
 }
 stemTests(test,assert,a,t,s);
 test("model sessions keep graph optimization off (it aborts ONNX Runtime 1.18.0 on the real model)",()=>{const s=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','stem-worker.js'),'utf8');assert.match(s,/const GRAPH='disabled';/);const used=[...s.matchAll(/graphOptimizationLevel:([^}]+)/g)].map(m=>m[1]);assert.ok(used.length>0&&used.every(x=>x==='GRAPH'));});
+test('vocal specialist instrumental is the mix minus its vocals, not its other rows',async()=>{const s=require('../stems.js'),a=require('../analyzer.js'),frames=23;
+ const source={frames,chunk:(start,count,segment)=>{const x=new Float32Array(2*segment);for(let c=0;c<2;c++)for(let i=0;i<count;i++)x[c*segment+i]=(start+i+1)*.01*(c?-1:1);return x;}};
+ // Rows 0–2 are junk on purpose; the vocals row is a quarter of the mix.
+ const infer=async(mix,dims)=>{const n=dims[2],data=new Float32Array(8*n).fill(.9);for(let i=0;i<2*n;i++)data[6*n+i]=mix[i]/4;return {data,dims:[1,4,2,n]};};
+ const r=await s.streamSeparate(source,4,infer,{segment:8,overlap:2,format:'float32',vocalsOnly:true}),read=o=>a.openWav(Uint8Array.from(Buffer.concat(o.parts.map(p=>Buffer.from(p)))).buffer),[vocals,rest]=r.outputs.map(read);
+ for(let i=0;i<frames;i++){const v=(i+1)*.01;assert.ok(Math.abs(vocals.readAt(i,0)-v/4)<1e-6);assert.ok(Math.abs(rest.readAt(i,0)-v*.75)<1e-6);assert.ok(Math.abs(rest.readAt(i,1)+v*.75)<1e-6);}});

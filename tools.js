@@ -289,7 +289,22 @@ function longRestorePlan(frames,channels,sampleRate,mode){
  if(bytes>budget)throw Error('The full-resolution result would exceed 256 MiB. Choose a lower sample rate or shorter selection in Format Lab.');
  return {bytes,seconds,residual:mode==='denoise'&&2*bytes<=budget,budget};
 }
-function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,maxReductionDb=18,onProgress=()=>{}}={}){
+// The quietest steady half second that sits well below the loud parts, or null when there is none.
+function findNoiseRegion(read,frames,channels,rate){
+ const step=Math.round(rate*.05),span=10,count=Math.floor(frames/step),silent=1e-10;
+ const energy=Float64Array.from({length:count},(_,f)=>{let sum=0;for(let i=f*step;i<(f+1)*step;i++)for(let c=0;c<channels;c++){const v=read(i,c);sum+=v*v;}return sum/(step*channels);});
+ const audible=energy.filter(e=>e>silent).sort();
+ if(!audible.length)return null;
+ const loud=audible[Math.floor(.9*(audible.length-1))];
+ let best=null,quiet=loud/10**1.2; // at least 12 dB under the loud parts
+ for(let f=0;f+span<=count;f++){
+  let sum=0,low=Infinity,high=0;
+  for(let k=f;k<f+span;k++){sum+=energy[k];low=Math.min(low,energy[k]);high=Math.max(high,energy[k]);}
+  if(low>silent&&high<=low*4&&sum/span<=quiet){quiet=sum/span;best=f;} // steady within 6 dB
+ }
+ return best===null?null:{start:best*step/rate,end:(best+span)*step/rate};
+}
+function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,noiseAuto=false,maxReductionDb=18,onProgress=()=>{}}={}){
  const w=audio.openWav(buffer,256*1048576),{frames,channels,sampleRate:rate}=w,plan=longRestorePlan(frames,channels,rate,mode);
  if(!Number.isFinite(amount)||amount<0||amount>1||!Number.isFinite(maxReductionDb)||maxReductionDb<0||maxReductionDb>40)throw Error('Invalid restoration settings.');
  const read=(i,c)=>{const v=w.readAt(i,c);if(!Number.isFinite(v))throw Error('Nonfinite source sample.');return v;};
@@ -303,6 +318,11 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,ma
   }
   note='Stereo matrix only. Centered instruments are also affected; off-center voices may remain. Not AI separation.';
  }else{
+  if(noiseAuto){
+   const found=findNoiseRegion(read,frames,channels,rate);
+   if(!found)throw Error('No moment with only noise was found, so nothing was changed. Untick “Find the noise automatically” and enter a time range where only the noise is heard.');
+   noiseStart=found.start;noiseEnd=found.end;
+  }
   if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>frames/rate)throw Error('Choose a noise-only region within the recording.');
   const n=1024,hop=n/2,start=Math.round(noiseStart*rate),end=Math.min(frames,Math.round(noiseEnd*rate));
   if(end-start<n)throw Error('Noise reference must contain at least 1024 samples.');
@@ -335,6 +355,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,ma
    }
   }
   note='Stationary spectral noise subtraction with a shared noise profile across the full recording. Use a noise-only reference; wanted sound can be affected. '+(residual?'Removed residual is an estimate, not an isolated background source.':'Only cleaned audio is exported because both float WAVs would exceed the 256 MiB combined output budget.');
+  note='Noise sample: '+noiseStart.toFixed(2)+'–'+noiseEnd.toFixed(2)+' s. '+note;
  }
  onProgress(frames,frames);
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
