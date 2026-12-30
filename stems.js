@@ -106,6 +106,7 @@ function estimate(frames,rows,mode,format,budgetMiB=384){
 }
 async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.floor(segment/4),mode="both",format="pcm24",budgetMiB=384,vocalsOnly=false,onProgress=()=>{},onBlock=()=>{},isCancelled=()=>false}={}){
  if(!source||!Number.isInteger(source.frames)||source.frames<1||source.frames>RATE*600||typeof source.chunk!=="function"||!Number.isInteger(segment)||segment<4||segment>SEGMENT||!Number.isInteger(overlap)||overlap<1||overlap>=segment/2)throw Error("Invalid streaming separation input.");
+ if(vocalsOnly&&(rows!==4||!["vocals","instrumental","both"].includes(mode)))throw Error("The vocal specialist exports vocals and instrumental only.");
  const plan=estimate(source.frames,rows,mode,format,budgetMiB),h=wavHeader(source.frames,format),stride=segment-overlap,frames=source.frames,total=1+Math.max(0,Math.ceil((frames-segment)/stride)),scale=1/(source.inputGain||1);
  const states=plan.labels.map(name=>({name,row:LABELS[rows].indexOf(name),tail:new Float32Array(2*overlap),outOfRangeSamples:0,clippedSamples:0,parts:[h.buffer],framesWritten:0}));
  for(let step=0;step<total;step++){

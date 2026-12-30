@@ -44,7 +44,7 @@ self.onmessage=async event=>{
  if(m.type==='release'){await release();self.postMessage({type:'released'});return;}
  if(m.type!=='run')return;busy=true;
  try{
-  const {audioFile,modelFile,rows,mode,format,budgetMiB,useCache,provider}=m,id=m.model||rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true;
+  const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly?4:m.rows;
   if(vocalsOnly&&!['vocals','instrumental','both'].includes(mode))throw Error('The vocal specialist exports vocals and instrumental only.');
   if(!audioFile||audioFile.size>256*1048576)throw Error('Source WAV exceeds 256 MiB.');
   report('Inspecting local WAV and estimating output memory…');
