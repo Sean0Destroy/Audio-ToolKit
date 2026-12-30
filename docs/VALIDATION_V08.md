@@ -39,3 +39,7 @@ Headless Chromium 159 (Comet) on macOS, served from localhost, synthetic WAV inp
 - GTCRN speech cleanup: ran to completion from the homepage and returned one output. Output quality was not measured.
 - Local tools (Quick Cleanup DSP, including a 4-minute file, homepage modules, Waveform Editor operations, Workstation, Restoration Studio chains, batch and mix) completed or returned their documented input-limit errors.
 - Not run: HTDemucs stem separation, Firefox, Safari, mobile devices, listening tests.
+
+### Stem separation, same day
+
+With ONNX Runtime Web 1.18.0, every graph optimization level except `disabled` aborted while creating the four-stem session. With it disabled, the homepage flow separated a 20-second stereo mix (speech synthesizer voice over a synthetic band) in about 50 seconds after download. SI-SDR against the known sources: vocals 0.0 dB in the mix, 22.3 dB estimated; instrumental 0.0 dB, 22.1 dB. This is one synthetic clip, not evidence of quality on real music.

@@ -1,6 +1,8 @@
 /* Dedicated worker; no audio is posted to a remote endpoint. */
 importScripts('analyzer.js','tools.js','stems.js','model-registry.js');
 const RUNTIME='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+// Any graph optimization aborts ONNX Runtime Web 1.18.0 while it loads the fp16-weight HTDemucs model.
+const GRAPH='disabled';
 let session=null,sessionKey='',loadedRuntime='',busy=false;
 const report=(message,progress=null,max=null)=>self.postMessage({type:'status',message,progress,max});
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
@@ -31,8 +33,8 @@ async function setup(rows,file,useCache,provider){
  ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,self.navigator.hardwareConcurrency||1):1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=RUNTIME;
  let bytes=await getModel(rows,file,useCache);
  report('Initializing verified model ('+(desired==='gpu'?'experimental GPU + WASM fallback':'WASM CPU')+')…');
- try{session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:'all'});}
- catch(e){if(desired!=='gpu')throw e;report('GPU initialization failed; retrying WASM…');session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm'],graphOptimizationLevel:'all'});}
+ try{session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:GRAPH});}
+ catch(e){if(desired!=='gpu')throw e;report('GPU initialization failed; retrying WASM…');session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm'],graphOptimizationLevel:GRAPH});}
  bytes=null;
  if(!session.inputNames.includes('mix')||!session.outputNames.includes('stems')){await release();throw Error('Incompatible model tensor names.');}
  sessionKey=key;

@@ -16,3 +16,4 @@ function stemTests(test,assert,a,t,s){
  test("cancellation prevents subsequent inference",async()=>{const x=new Float32Array(16);let count=0;await assert.rejects(()=>s.separate([x,x],4,async(c,d)=>{count++;return mock(4)(c,d);},{segment:8,overlap:2,isCancelled:()=>count>0}),/cancelled/);assert.equal(count,1);});
 }
 stemTests(test,assert,a,t,s);
+test("model sessions keep graph optimization off (it aborts ONNX Runtime 1.18.0 on the real model)",()=>{const s=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','stem-worker.js'),'utf8');assert.match(s,/const GRAPH='disabled';/);const used=[...s.matchAll(/graphOptimizationLevel:([^}]+)/g)].map(m=>m[1]);assert.ok(used.length>0&&used.every(x=>x==='GRAPH'));});
