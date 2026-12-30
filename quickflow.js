@@ -122,10 +122,10 @@
   worker.postMessage(message);
  });
  // Turn the picked file into a WAV the engine can read.
- const read=(job,plan)=>Q.workingFile(job.file,plan,{tools:T,decode:Q.browserDecoder(),live:job.live,decoding:v=>{decoding=v;},
+ const read=(job,plan)=>job.peek(Q.workingFile(job.file,plan,{tools:T,decode:Q.browserDecoder(),live:job.live,decoding:v=>{decoding=v;},
   status:t=>job.show({step:0,detail:/^Decoding/.test(t)?'Decoding':/^Converting/.test(t)?'Converting to WAV':''}),
   progress:(i,n)=>job.show({step:0,ratio:i/n,caption:'converted'}),
-  convert:job.converter?f=>Q.convertToWav(f,{started:w=>job.hold(w),status:t=>job.show({step:0,detail:t})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null});
+  convert:job.converter?f=>Q.convertToWav(f,{started:w=>job.hold(w),status:t=>job.show({step:0,detail:t})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null}));
  const local=decodeRate=>({engine:'dsp',limit:256*MiB,maxSeconds:600,decodeRate});
 
  async function separate(job,plan){
@@ -187,7 +187,7 @@
   const task=TASKS[key],card=document.querySelector('.task-card[href="#'+key+'"]');
   const flow=$('flow-template').content.firstElementChild.cloneNode(true),el=name=>flow.querySelector('[data-el="'+name+'"]');
   flow.dataset.view=key;
-  let file=null,info=null,peaks=null,seconds=null,state='setup',token=0,picked=0;
+  let checking=false,shown='',file=null,info=null,peaks=null,seconds=null,state='setup',token=0,picked=0;
   let held=[],started=0,ticker=0,ratio=null,step=-1,steps=[],results=[],sourceUrl='',sourceDeck=null;
 
   flow.querySelector('.qf-flow-head').prepend(card.querySelector('.task-icon').cloneNode(true));
@@ -209,10 +209,10 @@
   function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
-  const why=()=>file?F.problem(key,{size:file.size,seconds,info},chosen()[0],Q):'';
+  const why=()=>file&&!checking?F.problem(key,{size:file.size,seconds,info},chosen()[0],Q):'';
   function refresh(){
-   const blocked=why();el('run').disabled=!file||!!blocked;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
-   if(blocked)say(blocked,true);
+   const blocked=why();el('run').disabled=!file||checking||!!blocked;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
+   if(blocked)say(shown=blocked,true);else if(shown&&el('message').textContent===shown)say('');
   }
   function show(next){
    state=next;flow.dataset.state=next;for(const x of flow.querySelectorAll('[data-step]'))x.hidden=x.dataset.step!==next;
@@ -225,7 +225,7 @@
    if(state==='working'||!f)return;
    dropResults();forget();show('setup');say('');
    if(!Number.isSafeInteger(f.size)||f.size<12){say('That file is empty. Choose another one.',true);return;}
-   file=f;const mine=++picked;
+   file=f;checking=true;const mine=++picked;
    el('drop').hidden=true;el('file').hidden=false;el('name').textContent=f.name;el('meta').textContent=F.megabytes(f.size);
    sourceUrl=URL.createObjectURL(f);sourceDeck=deck({title:'your '+task.noun,url:sourceUrl,tone:'source'});sourceDeck.el.classList.add('bare');el('source').replaceChildren(sourceDeck.el);
    sourceDeck.failed=()=>{if(mine===picked&&!why())say('This browser cannot play this file type, but it may still be able to process it.');};
@@ -233,7 +233,7 @@
    refresh();
    let found=null;try{found=await T.wavInfo(f);}catch{}
    if(mine!==picked)return;
-   info=found;if(info){seconds=info.seconds;el('meta').textContent=[...F.describe(info),F.megabytes(f.size)].join(' · ');}
+   info=found;checking=false;if(info){seconds=info.seconds;el('meta').textContent=[...F.describe(info),F.megabytes(f.size)].join(' · ');}
    refresh();if(why())return;
    if(info&&f.size>256*MiB)say('This is a large WAV. It will be read in pieces.');
    try{const r=await F.peaks(f,T,360,()=>mine===picked);if(r){peaks=r.peaks;sourceDeck.setData(r.peaks,r.info.seconds);}}catch{}
@@ -251,7 +251,7 @@
   const paintWork=()=>paint(el('work-wave'),peaks,ratio||0,'result');
   el('work-wave').repaint=paintWork;sizes.observe(el('work-wave'));
   function stop(){token++;clearInterval(ticker);for(const w of held)if(w!==stemWorker)w.terminate();held=[];}
-  function release(){if(stemWorker){stemWorker.terminate();stemWorker=null;}}
+  function release(){if(stemWorker&&!Q.busy.flow){stemWorker.terminate();stemWorker=null;}}
   function cancel(){const engine=held.includes(stemWorker);stop();if(engine)release();}
   function fail(error){
    cancel();show('setup');
@@ -260,7 +260,7 @@
    if(view===key)el(error.needsConverter?'convert':'run').focus();
   }
   async function run(){
-   if(state==='working'||!file||why())return;
+   if(state==='working'||!file||checking||why())return;
    if(decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
    const choice=chosen()[0];
    if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
@@ -274,8 +274,8 @@
    el('work-title').focus({preventScroll:true});scrollTo(0,0);
    const job={file,choice,live,cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
     hold:w=>{if(w)held.push(w);return w;},show:v=>{if(live())progress(v);}};
-   const reading=file;
-   if(!peaks)F.peaks(reading,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});
+   // Files the browser had to decode get their waveform from the working WAV.
+   job.peek=async pending=>{const w=await pending;if(w&&!peaks&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});return w;};
    try{const r=await ENGINES[key](job);if(r&&live())await finish(r,chosen(),live);}
    catch(e){if(live())fail(e);}
   }
