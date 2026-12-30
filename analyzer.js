@@ -88,7 +88,8 @@ function recordingDiagnostics(perChannel,blockPowers,blockFrames,frames,sampleRa
     for (let p = 12; p < end;) {
       if (p + 8 > end) throw new Error('Incomplete chunk header.');
       const id = str(p), len = d.getUint32(p + 4, true), start = p + 8, next = start + len + (len % 2);
-      if (next > end) throw new Error('Truncated or unpadded WAV chunk.');
+      // Some writers omit the pad byte after a final odd-length chunk; the data itself must be complete.
+      if (start + len > end) throw new Error('Truncated WAV chunk.');
       if (id === 'fmt ') {
         if (fmt || len < 16) throw new Error('Missing or duplicate WAV format information.');
         fmt = { format: d.getUint16(start, true), channels: d.getUint16(start + 2, true), sampleRate: d.getUint32(start + 4, true), byteRate: d.getUint32(start + 8, true), align: d.getUint16(start + 12, true), bits: d.getUint16(start + 14, true) };

@@ -3,6 +3,7 @@
 ## 0.9.0 — One shared menu, browser verification
 
 - All workspace pages now use the same header and main menu, including Editor and Formats. The menu wraps on phones instead of scrolling off screen.
+- Fixed: "Full recording" before loading a file showed a raw script error; a project file could not be reopened after a mismatch without picking a different file first; WAV files missing the final pad byte were rejected.
 - Removed the temporary `preview-ff76d53.html` snapshot from the published site.
 - Fixed two stale homepage tests and added a test that keeps the menus identical.
 - Recorded a headless Chromium run of the codec and speech engines in `docs/VALIDATION_V08.md`.
