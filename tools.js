@@ -320,7 +320,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  }else{
   if(noiseAuto){
    const found=findNoiseRegion(read,frames,channels,rate);
-   if(!found)throw Error('No moment with only noise was found, so nothing was changed. Untick “Find the noise automatically” and enter a time range where only the noise is heard.');
+   if(!found)throw Error('No moment with only noise was found, so nothing was changed. For a song, press “Remove or isolate vocals” at the top. For hiss or fan noise, untick “Find the noise automatically” and enter a time range where only the noise is heard.');
    noiseStart=found.start;noiseEnd=found.end;
   }
   if(!Number.isFinite(noiseStart)||!Number.isFinite(noiseEnd)||noiseStart<0||noiseEnd<=noiseStart||noiseEnd>frames/rate)throw Error('Choose a noise-only region within the recording.');

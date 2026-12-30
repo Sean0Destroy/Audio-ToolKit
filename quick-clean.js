@@ -8,11 +8,11 @@
   }
   if(task==='voice'&&(method==='stereo-reduce'||method==='stereo-center'))return {engine:'dsp',options:{mode:method==='stereo-reduce'?'reduce-center':'center-only',amount:1},limit:256*1048576,maxSeconds:600,decodeRate:48000};
   if(task==='noise'&&method==='speech'){
-   if(consent!==true)throw Error('Allow the optional speech model download before processing.');
+   if(consent!==true)throw Error('Allow the speech engine download first: tick the box just above the button, then press it again.');
    return {engine:'speech',script:'speech-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:48000};
   }
   if(task==='voice'&&['instrumental','vocals','both'].includes(method)){
-   if(consent!==true)throw Error('Allow the optional stem model and runtime download before processing.');
+   if(consent!==true)throw Error('Allow the model download first: tick the box just above the button, then press it again.');
    return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{model:'vocals',rows:4,mode:method,format:'pcm24',budgetMiB:384,provider:'cpu',useCache:cache===true,modelFile:null}};
   }
   throw Error('Choose a supported processing method.');
@@ -57,7 +57,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  return {plan,label,filename,prepareInput,decodedSpec};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
- const $=id=>document.getElementById(id),status=s=>{$('quick-status').textContent=s;};
+ const $=id=>document.getElementById(id),status=s=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',/^(Unable|Processing failed|Output error)/.test(s));};
  let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,preparing=false;
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
  const hints={steady:'Reduce steady hiss, hum or fan noise. It needs a moment with only the noise: it can find one itself (and changes nothing if there is none), or you can enter the range.',speech:'Neural speech noise suppression (DeepFilterNet3). Best for spoken recordings, at full 48 kHz. It is not speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
@@ -151,7 +151,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
    if(p.engine==='dsp')worker.postMessage({file:working,options:p.options});
    else if(p.engine==='speech')worker.postMessage({type:'run',file:working});
    else worker.postMessage({type:'run',audioFile:working,...p.options});
-  }catch(e){if(token!==null&&token!==generation)return;stop();status('Unable to start: '+e.message);}
+  }catch(e){if(token!==null&&token!==generation)return;stop();status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
  }
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
