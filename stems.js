@@ -2,6 +2,8 @@
 (function(root){const api=(function stemFactory(audio,tools){
  'use strict';
  const RATE=44100,SEGMENT=343980,MAX_SECONDS=30;
+ // "Fastest" overlaps neighbouring segments by a tenth instead of a quarter.
+ const FAST_OVERLAP=Math.floor(SEGMENT/10);
  const LABELS={4:["drums","bass","other","vocals"],6:["drums","bass","other","vocals","guitar","piano"]};
  // Bounded, phase-table windowed-sinc rate conversion; no-op for a 44.1 kHz source.
  function resample(input,from,to){
@@ -132,5 +134,5 @@ async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.fl
  }
  return {frames,sampleRate:RATE,chunks:total,sourceRate:source.sourceRate,sourceChannels:source.sourceChannels,inputGain:source.inputGain||1,format,estimatedBytes:plan.bytes,outputs:states.map(s=>{if(s.framesWritten!==frames)throw Error("Stem frame mismatch.");return {name:s.name,parts:s.parts,outOfRangeSamples:s.outOfRangeSamples,clippedSamples:s.clippedSamples,bytes:h.bytes};})};
 }
- return {RATE,SEGMENT,MAX_SECONDS,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
+ return {RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);
