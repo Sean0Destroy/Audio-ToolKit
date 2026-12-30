@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: AIFF, CAF, Apple Lossless and 64-bit float WAV files could not be processed on the homepage. It now converts them on the device with the existing FFmpeg engine, after consent.
+
 ## 0.9.0 — One shared menu, browser verification
 
 - All workspace pages now use the same header and main menu, including Editor and Formats. The menu wraps on phones instead of scrolling off screen.

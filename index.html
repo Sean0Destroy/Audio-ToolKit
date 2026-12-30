@@ -207,7 +207,7 @@ main>section#quick-clean.quick-panel{width:100%;max-width:100%;margin:0 auto;bac
 <div id="quick-original-wrap" class="quick-track" hidden><strong>Original audio</strong><audio id="quick-original" controls preload="none"></audio></div>
 <label class="quick-label">Processing method<select id="quick-method"><option value="steady">Steady noise (no model download)</option><option value="speech">Speech cleanup (AI preview)</option></select></label><p class="quick-hint" id="quick-hint">Select a brief noise-only region.</p>
 <div id="quick-noise-settings" class="quick-options"><label>Noise-only start (s)<input id="quick-start" type="number" min="0" step=".01" value="0"></label><label>Noise-only end (s)<input id="quick-end" type="number" min="0" step=".01" value=".5"></label><label>Reduction (dB)<input id="quick-strength" type="number" min="0" max="40" step="1" value="18"></label></div>
-<div id="quick-ai-settings" class="quick-ai" hidden><label><input id="quick-consent" type="checkbox"><span id="quick-consent-text">Allow optional third-party model and runtime downloads.</span></label><label id="quick-cache-row"><input id="quick-cache" type="checkbox"><span>Keep the verified music model on this device for reuse.</span></label><small>Experimental AI runs locally. First use needs internet, time and enough memory. No inference server. Model quality is not independently validated.</small></div>
+<div id="quick-convert-row" class="quick-ai" hidden><label><input id="quick-convert" type="checkbox"><span>Allow the converter: a one-time FFmpeg download (about 10 MB) from jsDelivr. Your audio stays on this device.</span></label></div><div id="quick-ai-settings" class="quick-ai" hidden><label><input id="quick-consent" type="checkbox"><span id="quick-consent-text">Allow optional third-party model and runtime downloads.</span></label><label id="quick-cache-row"><input id="quick-cache" type="checkbox"><span>Keep the verified music model on this device for reuse.</span></label><small>Experimental AI runs locally. First use needs internet, time and enough memory. No inference server. Model quality is not independently validated.</small></div>
 <div class="quick-actions"><button id="quick-run" type="button" disabled>Remove background noise</button><button id="quick-cancel" type="button" class="secondary" disabled>Cancel</button><button id="quick-clear" type="button" class="secondary">Clear</button></div>
 <progress id="quick-progress" max="1" value="0" aria-label="Processing progress"></progress><p id="quick-status" class="quick-status" role="status" aria-live="polite">Choose an audio file to begin.</p>
 <div id="quick-results-wrap" hidden><h2>Results</h2><div id="quick-results"></div></div>
@@ -1042,6 +1042,16 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,ma
  const labels={'noise-reduced':'Noise-reduced audio','removed-residual':'Removed residual (not an isolated source)','center-reduced':'Stereo center reduced','center-content':'Stereo center content','instrumental':'Instrumental estimate','vocals':'Vocal estimate','speech-enhanced.wav':'Enhanced speech estimate'};
  function label(name){return Object.hasOwn(labels,name)?labels[name]:String(name);}
  function filename(name){return String(name).replace(/\.wav$/i,'').replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,64)+'.wav';}
+// WAVs the local engines cannot read (64-bit float, ADPCM, A-law…) must be decoded first.
+function readableWav(b){
+ for(let p=12;p+24<=b.length;){
+  const len=(b[p+4]|b[p+5]<<8|b[p+6]<<16|b[p+7]<<24)>>>0;
+  if(String.fromCharCode(...b.subarray(p,p+4))==='fmt '){const tag=b[p+8]|b[p+9]<<8,bits=b[p+22]|b[p+23]<<8;return tag===65534||tag===1&&[8,16,24,32].includes(bits)||tag===3&&bits===32;}
+  p+=8+len+len%2;
+ }
+ return true;
+}
+const needsConverter=message=>Object.assign(Error(message),{needsConverter:true});
 function decodedSpec(audio,{decodeRate=48000,maxSeconds=600,limit=256*1048576}={}){
  const channels=audio.numberOfChannels,frames=audio.length,sampleRate=audio.sampleRate;
  if(![1,2].includes(channels))throw Error('Decoded audio has '+channels+' channels. This tool needs mono or stereo; use the Format Lab to explicitly downmix surround audio.');
@@ -1055,11 +1065,11 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  if(!source||!Number.isSafeInteger(source.size)||source.size<12||source.size>limit)throw Error("Choose a nonempty audio file within this method's "+(limit/1048576)+" MiB size limit.");
  const head=new Uint8Array(await source.slice(0,12).arrayBuffer());
  const text=(start,end)=>String.fromCharCode(...head.subarray(start,end));
- if(text(0,4)==='RIFF'&&text(8,12)==='WAVE')return {source,converted:false};
+ if(text(0,4)==='RIFF'&&text(8,12)==='WAVE'&&readableWav(new Uint8Array(await source.slice(0,65536).arrayBuffer())))return {source,converted:false};
  if(source.size>128*1048576)throw Error('Non-WAV input exceeds the 128 MiB browser decode limit. Use Format Lab to prepare a working WAV.');
- if(typeof decode!=='function'||typeof pack!=='function')throw Error('Native audio decoding is unavailable. Convert the file in Format Lab first.');
+ if(typeof decode!=='function'||typeof pack!=='function')throw needsConverter('Native audio decoding is unavailable. Convert the file in Format Lab first.');
  onDecode(decodeRate);
- let audio;try{audio=await decode(await source.arrayBuffer(),decodeRate);}catch(e){throw Error('This browser could not decode the selected file. Try WAV or use Format Lab.');}
+ let audio;try{audio=await decode(await source.arrayBuffer(),decodeRate);}catch(e){throw needsConverter('This browser could not decode the selected file. Try WAV or use Format Lab.');}
  const meta=decodedSpec(audio,{decodeRate,maxSeconds,limit}),{channels,frames,sampleRate}=meta;
  const data=Array.from({length:channels},(_,c)=>audio.getChannelData(c));
  const r=pack({sampleRate,channels,frames,readAt:(i,c)=>data[c][i]},limit);
@@ -1074,7 +1084,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
  const hints={steady:'Reduce steady hiss, hum or fan noise. Select a short section containing only the unwanted noise, not speech or music.',speech:'Neural speech noise suppression. Best for spoken recordings. Output is mono 16 kHz; not target-speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
- function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file;$('quick-cancel').disabled=!v;}
+ function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file;$('quick-cancel').disabled=!v;}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
  function methodChanged(){
@@ -1091,7 +1101,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   $('quick-method').value=methods[task][0][0];methodChanged();
  }
  function choose(f){
-  if(busy)return;clearResults();const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
+  if(busy)return;clearResults();$('quick-convert-row').hidden=true;const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
   try{p.pause();p.removeAttribute('src');p.load();}catch{}
   if(!f){$('quick-file-info').textContent='WAV, MP3, FLAC and browser-supported audio';status('Choose an audio file to begin.');controls(false);return;}
   if(!Number.isSafeInteger(f.size)||f.size<12||f.size>256*1048576){$('quick-file-info').textContent='File is empty or exceeds the 256 MiB input ceiling.';status('Choose a nonempty, smaller audio file.');$('quick-file').value='';controls(false);return;}
@@ -1110,6 +1120,23 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const r=self.TLTools.restoreLong(await file.arrayBuffer(),{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
  }
+ // The Format Lab worker (FFmpeg) reads what the browser cannot: AIFF, CAF, Apple Lossless and more.
+ function convertToWav(source){
+  return new Promise((resolve,reject)=>{
+   let profile='wav24';const send=()=>worker.postMessage({type:'convert',consent:true,files:[source],options:{profile}});
+   worker=new Worker('media-worker.js');
+   worker.onerror=e=>reject(Error(e.message||'The converter could not start.'));
+   worker.onmessage=e=>{const m=e.data;
+    if(m.type==='status'){status(m.message);return;}
+    if(m.type==='error'){reject(Error(m.message));return;}
+    if(m.type!=='done')return;
+    if(m.outputs.length){worker.terminate();worker=null;resolve(m.outputs[0].blob);return;}
+    const why=m.report.files[0].error;
+    if(profile==='wav24'&&/128 MiB/.test(why)){profile='wav16';send();}else reject(Error(why));
+   };
+   send();
+  });
+ }
  async function launch(){
   if(busy)return;
   if(preparing){status('The previous browser decoder is still releasing memory. Try processing again once it finishes.');return;}
@@ -1125,8 +1152,14 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
    let input;preparing=true;
    try{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
     input=await Q.prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode:Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined,pack:TLTools.packFloatWav,onDecode:hz=>{if(token===generation)status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});
-   }finally{preparing=false;}
+   }catch(e){if(!e.needsConverter)throw e;}finally{preparing=false;}
    if(token!==generation)return;
+   if(!input){
+    if(!$('quick-convert').checked){$('quick-convert-row').hidden=false;throw Error('This browser cannot read this file type on its own. Tick “Allow the converter” below, then press the button again.');}
+    status('Converting to WAV on this device…');
+    const wav=await convertToWav(file);if(token!==generation)return;
+    input=await Q.prepareInput(wav,{limit:p.limit});
+   }
    const working=input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
    status(input.converted?'Audio decoded locally at '+(input.sampleRate/1000)+' kHz · '+input.seconds.toFixed(1)+' seconds. Starting processing…':'Starting local processing…');
    worker=p.engine==='dsp'?localWorker():new Worker(p.script);

@@ -18,3 +18,5 @@ function tests(test,assert,Q,T,A){
  test('invalid noise region is rejected before expensive FFT work',()=>{assert.throws(()=>T.restoreLong(wav,{mode:'denoise',noiseEnd:1}),/noise-only region/);});
 }
 tests(test,assert,Q,T,A);
+test('unreadable inputs are flagged for the converter',async()=>{const mp3=new Blob([Uint8Array.from([73,68,51,4,0,0,0,0,0,0,255,251,1,2,3,4])]);await assert.rejects(()=>Q.prepareInput(mp3,{decode:async()=>{throw Error('bad codec');},pack:T.packFloatWav}),e=>e.needsConverter===true);await assert.rejects(()=>Q.prepareInput(mp3,{}),e=>e.needsConverter===true);});
+test('64-bit float WAV is decoded instead of passed straight to the engines',async()=>{const b=Buffer.alloc(60);b.write('RIFF',0);b.writeUInt32LE(52,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(3,20);b.writeUInt16LE(1,22);b.writeUInt16LE(64,34);b.write('data',36);let asked=false;await assert.rejects(()=>Q.prepareInput(new Blob([b]),{decode:async()=>{asked=true;throw Error('x');},pack:T.packFloatWav}),e=>e.needsConverter===true);assert.equal(asked,true);});
