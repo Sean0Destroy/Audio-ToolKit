@@ -10,28 +10,39 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 ## Launch AudioToolkit
 
-**[Launch the simplified audio cleanup website](https://sean0destroy.github.io/Audio-ToolKit/)** — remove background noise or remove/isolate vocals directly from the homepage.
+**[Launch AudioToolkit](https://sean0destroy.github.io/Audio-ToolKit/)** and pick what you want to do. No download or installation is required for the hosted core tools.
 
-If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=fullsong9) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
-
-GitHub Pages reported a successful deployment of the simplified homepage on December 29, 2026 ([deployment run](https://github.com/Sean0Destroy/Audio-ToolKit/actions/runs/52628086332)). Deployment success does not establish that every browser or optional AI engine works.
+If the homepage looks old or does not open, try a private window or a hard refresh.
 
 | Workspace | Open |
 | --- | --- |
-| Quick audio cleanup / advanced tool directory | [Website](https://sean0destroy.github.io/Audio-ToolKit/) |
+| Quick tasks and advanced tool directory | [Website](https://sean0destroy.github.io/Audio-ToolKit/) |
 | Waveform editor | [Open editor](https://sean0destroy.github.io/Audio-ToolKit/editor.html) |
 | Universal Format & AI Quality Lab | [Open Format Lab](https://sean0destroy.github.io/Audio-ToolKit/media-lab.html) |
 | Spectral workstation and live stem mixer | [Open Workstation](https://sean0destroy.github.io/Audio-ToolKit/workstation.html) |
 | Advanced repair chains, batch and speech | [Open Restoration](https://sean0destroy.github.io/Audio-ToolKit/restoration-studio.html) |
 | Four/six-stem AI separator | [Open Stem Separator](https://sean0destroy.github.io/Audio-ToolKit/stem-separator.html) |
 
-The simplified homepage puts background noise removal and vocal removal/isolation first, with a full-width responsive layout with equal side margins, aligned controls, and a visible keyboard-accessible file picker. The graphite/cyan visual identity and all 13 searchable engineering tool cards remain available under Advanced tools. All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
+All current development files live on `main`. Optional AI and codec features are experimental; no paid service is required.
 
-## Quick audio cleanup
+## Quick tasks
 
-1. Open the homepage and pick a task card: **Clean up audio** for noise, or **Remove vocals** for an instrumental or a vocal track.
-2. Use the visible native file picker or drop a mono/stereo WAV, MP3, FLAC, or another format supported by your browser. Listen to the original, select a processing method, and review the brief settings.
-3. Process locally, listen to the results and download the generated WAV files.
+Each card on the homepage works the same way: choose a file, pick an option, watch the progress, listen, download. Your original is never changed, and your audio is never uploaded.
+
+| Task | What it does | Download needed |
+| --- | --- | --- |
+| Remove vocals | Instrumental, vocals, or both (HTDemucs FT vocal model) | ~166 MB model, after consent |
+| Separate instruments | Vocals, drums, bass and the rest; six parts adds guitar and piano (HTDemucs) | ~166 or ~136 MB model, after consent |
+| Clean up audio | Steady hiss, hum or fan noise; or a spoken recording (DeepFilterNet3) | None for steady noise; ~11 MB for speech |
+| Improve levels | Sets the loudest peak to -1, -3 or -6 dBFS. Not a loudness (LUFS) master | None |
+| Convert audio | WAV, FLAC, MP3, M4A, AIFF or OGG | ~10 MB FFmpeg, after consent |
+| Repair audio | Mains hum, clicks, crackle or clipped peaks, on short clips | None |
+
+Limits: recordings up to 10 minutes. WAV files of any size are read in pieces for the noise, speech, vocal, separation and level tasks; other formats are limited to 128 MiB. Convert takes files up to 128 MiB. Repair takes about 2 minutes 50 seconds of stereo. Six-part separation takes up to 8 minutes 20 seconds. AI tasks need HTTPS, a lot of memory and are best on a computer.
+
+## How the cleanup engines work
+
+**Clean up audio → More options** keeps the earlier panel, with the noise strength setting and the no-download stereo centre reduction and extraction.
 
 The default background-noise tool uses stationary spectral noise subtraction. It needs a moment with only the noise: it looks for a steady half second well below the loud parts, and changes nothing if there is none (you can also enter the time range yourself). It is not source isolation. Choose the DeepFilterNet3 option for speech noise suppression (48 kHz; stereo stays stereo). For music, the optional verified HTDemucs FT vocal model can estimate an instrumental, vocals or both; no-download stereo center reduction/extraction is also available, but is not true vocal separation. AI downloads require explicit consent, HTTPS, enough RAM and a supported browser; vocal removal has run in headless Chromium on a synthetic mix only. Quick AI music uses 24-bit 44.1 kHz stereo and a 384 MiB combined output budget. Homepage quick repair uses rolling FFT overlap-add or direct stereo matrix processing, with block-written float32 WAVs up to 10 minutes, 256 MiB input and 256 MiB combined output. The removed-residual track is included when both files fit the budget; otherwise only cleaned audio is exported and the UI explains why. This is separate from the shorter advanced repair engine. RIFF/WAVE input stays at its source rate; other browser-supported audio is decoded locally (48 kHz DSP, 44.1 kHz music AI, 48 kHz speech AI), with a 128 MiB non-WAV input ceiling, 10 minute duration ceiling and 256 MiB working WAV ceiling (a larger PCM or float WAV is converted block by block to that method's sample rate as it loads). Multi-channel input still needs explicit downmixing in Format Lab. Decoding can require substantially more RAM than compressed file size. No automatic truncation. If the browser cannot decode a file (for example AIFF, CAF or Apple Lossless in Chromium), the homepage offers the Format Lab converter, a one-time FFmpeg download after consent. Selecting a file does not send it to a server. Some embedded browsers may restrict file selection; open the site in a normal browser if needed. Originals are unchanged. Open **Advanced tools** for all existing modules and settings.
 
