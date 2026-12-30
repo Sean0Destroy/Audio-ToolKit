@@ -57,12 +57,12 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  return {plan,label,filename,prepareInput,decodedSpec};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
- const $=id=>document.getElementById(id),status=s=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',/^(Unable|Processing failed|Output error)/.test(s));};
- let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,preparing=false;
+ const $=id=>document.getElementById(id),status=(s,bad=false)=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',bad||/^(Unable|Processing failed|Output error)/.test(s));};
+ let task='noise',file=null,sourceUrl=null,urls=[],worker=null,busy=false,generation=0,preparing=false,blocked='',picked=0;
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
  const hints={steady:'Reduce steady hiss, hum or fan noise. It needs a moment with only the noise: it can find one itself (and changes nothing if there is none), or you can enter the range.',speech:'Neural speech noise suppression (DeepFilterNet3). Best for spoken recordings, at full 48 kHz. It is not speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
- function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file;$('quick-cancel').disabled=!v;autoChanged();}
+ function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file||!!blocked;$('quick-cancel').disabled=!v;autoChanged();}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
  function autoChanged(){$('quick-start').disabled=$('quick-end').disabled=busy||$('quick-auto').checked;}
@@ -72,19 +72,29 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   $('quick-consent-text').textContent=m==='speech'?'Allow the DeepFilterNet3 speech engine download (~11 MB) from jsDelivr.':'Allow ONNX Runtime from jsDelivr and the verified HTDemucs vocal model (~166 MB) from Hugging Face.';
   $('quick-run').textContent=m==='vocals'?'Isolate vocals':m==='both'?'Separate vocals and music':task==='voice'?'Remove vocals':'Remove background noise';
   if(m==='stereo-center')$('quick-run').textContent='Extract stereo center';if(m==='stereo-reduce')$('quick-run').textContent='Reduce stereo center';
-  clearResults();status(file?'Ready. Review the method, then process.':'Choose an audio file to begin.');
+  clearResults();status(blocked||(file?'Ready. Review the method, then process.':'Choose an audio file to begin.'),!!blocked);
  }
  function switchTask(next){
   if(busy)return;task=next;for(const [id,name] of [['quick-noise','noise'],['quick-voice','voice']])$(id).setAttribute('aria-pressed',String(task===name));
   $('quick-method').replaceChildren();for(const [v,t] of methods[task]){const option=document.createElement('option');option.value=v;option.textContent=t;$('quick-method').append(option);}
   $('quick-method').value=methods[task][0][0];methodChanged();
  }
+ // Say at pick time when a file cannot work, instead of after the button is pressed.
+ function block(message){blocked=message;status(message,true);controls(false);}
+ const tooLong=seconds=>'This recording is '+(seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.';
+ async function inspect(f){
+  const token=++picked;let info=null;try{info=await TLTools.wavInfo(f);}catch{}
+  if(token!==picked||f!==file)return;
+  if(info&&info.seconds>600)block(tooLong(info.seconds));
+  else if(!info&&f.size>128*1048576)block('This file is too large to decode ('+(f.size/1048576).toFixed(0)+' MiB; the limit for this type is 128 MiB). Export it as a mono or stereo WAV and choose it again: WAVs of any size work.');
+  else if(info&&f.size>256*1048576&&!busy)status('Large WAV selected. It will be converted as it loads. Ready to process.');
+ }
  function choose(f){
-  if(busy)return;clearResults();$('quick-convert-row').hidden=true;const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
+  if(busy)return;blocked='';picked++;clearResults();$('quick-convert-row').hidden=true;const p=$('quick-original');if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl=null;file=null;$('quick-original-wrap').hidden=true;
   try{p.pause();p.removeAttribute('src');p.load();}catch{}
   if(!f){$('quick-file-info').textContent='WAV, MP3, FLAC and browser-supported audio';status('Choose an audio file to begin.');controls(false);return;}
-  if(!Number.isSafeInteger(f.size)||f.size<12||f.size>256*1048576){$('quick-file-info').textContent='File is empty or exceeds the 256 MiB input ceiling.';status('Choose a nonempty, smaller audio file.');$('quick-file').value='';controls(false);return;}
-  file=f;$('quick-file-info').textContent=f.name+' · '+(f.size/1048576).toFixed(2)+' MiB';controls(false);status('File selected locally. Ready to process.');
+  if(!Number.isSafeInteger(f.size)||f.size<12){$('quick-file-info').textContent='That file is empty.';status('Choose a nonempty audio file.',true);$('quick-file').value='';controls(false);return;}
+  file=f;$('quick-file-info').textContent=f.name+' · '+(f.size/1048576).toFixed(2)+' MiB';controls(false);status('File selected locally. Ready to process.');inspect(f);
   try{sourceUrl=URL.createObjectURL(file);p.src=sourceUrl;p.volume=.5;$('quick-original-wrap').hidden=false;}catch{status('File selected locally. Preview is unavailable, but you can still try processing.');}
  }
  function showOutput(item,engine){
@@ -123,15 +133,20 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   try{
    if(!file)throw Error('Choose an audio file first.');const method=$('quick-method').value;
    const p=Q.plan({task,method,consent:$('quick-consent').checked,cache:$('quick-cache').checked,...(method==='steady'?{noiseAuto:$('quick-auto').checked,...($('quick-auto').checked?{}:{noiseStart:number('quick-start'),noiseEnd:number('quick-end')}),strength:number('quick-strength')}:{})});
-   if(file.size>p.limit)throw Error('File exceeds the limit for this method. Use the Format Lab to select a shorter clip.');
+   
    if(typeof Worker==='undefined')throw Error('Use a modern browser with worker support.');
    if(p.engine!=='dsp'&&(!globalThis.isSecureContext||location.protocol==='file:'))throw Error('AI tools require the hosted HTTPS site. You can use the no-download methods locally.');
    if(p.engine==='stems'&&!globalThis.crypto?.subtle)throw Error('Secure model verification is unavailable in this browser.');
    clearResults();try{$('quick-original').pause();}catch{}controls(true);status('Checking the selected audio…');token=++generation;
-   let input;preparing=true;
+   let input;const info=await TLTools.wavInfo(file);if(token!==generation)return;
+   if(info&&(file.size>p.limit||info.rate>(p.engine==='speech'?96000:192000))){
+    // Too big (or too fast) to load whole: convert it block by block to the rate this method works at.
+    input={converted:false,source:await TLTools.shrinkWav(file,info,p.decodeRate,{onProgress:(i,n)=>{if(token!==generation)throw Error('Cancelled.');status('Converting your large WAV to '+(p.decodeRate/1000)+' kHz: '+Math.floor(100*i/n)+'%');$('quick-progress').max=n;$('quick-progress').value=i;}})};
+    if(token!==generation)return;
+   }else{preparing=true;
    try{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
     input=await Q.prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode:Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined,pack:TLTools.packFloatWav,onDecode:hz=>{if(token===generation)status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});
-   }catch(e){if(!e.needsConverter)throw e;}finally{preparing=false;}
+   }catch(e){if(!e.needsConverter)throw e;}finally{preparing=false;}}
    if(token!==generation)return;
    if(!input){
     if(!$('quick-convert').checked){$('quick-convert-row').hidden=false;throw Error('This browser cannot read this file type on its own. Tick “Allow the converter” below, then press the button again.');}
@@ -155,7 +170,8 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  }
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
- $('quick-original').addEventListener('error',()=>{if(file&&!busy)status('File selected locally. Your browser cannot preview this format; try processing or use Format Lab.');});
+ $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(tooLong(s));});
+ $('quick-original').addEventListener('error',()=>{if(file&&!busy&&!blocked)status('File selected locally. Your browser cannot preview this format; try processing or use Format Lab.');});
  const drop=$('quick-drop');drop.addEventListener('dragover',e=>{e.preventDefault();if(!busy)drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');if(!busy){$('quick-file').value='';choose(e.dataTransfer.files[0]);}});
  $('quick-run').addEventListener('click',launch);$('quick-cancel').addEventListener('click',()=>{if(busy){stop();clearResults();status('Cancelled. Your original is unchanged.');}});
  $('quick-clear').addEventListener('click',()=>{if(!busy){$('quick-file').value='';choose(null);}});

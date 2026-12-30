@@ -32,3 +32,14 @@ test('automatic noise detection picks the steady quiet section, wherever it is',
  const x=Float32Array.from({length:n},(_,i)=>.004*noise()+(i>=rate*2&&i<rate*3?0:.3*Math.sin(2*Math.PI*440*i/rate))),b=t.encode({frames:n,channels:1,sampleRate:rate,readAt:i=>x[i]},'wav32f').buffer,r=t.restoreLong(b,{noiseAuto:true});
  const [,from,to]=r.note.match(/Noise sample: ([\d.]+)–([\d.]+) s/);assert.ok(+from>=2&&+to<=3,r.note);});
 test('automatic noise detection changes nothing when there is no noise-only moment',()=>{const t=require('../tools.js'),rate=8000,n=rate*3,b=t.encode({frames:n,channels:1,sampleRate:rate,readAt:i=>.3*Math.sin(2*Math.PI*440*i/rate)*(1+.3*Math.sin(2*Math.PI*i/rate))},'wav32f').buffer;assert.throws(()=>t.restoreLong(b,{noiseAuto:true}),/only noise was found/);});
+test('a WAV is converted block by block: header walk, 24-bit, resampling',async()=>{const t=require('../tools.js'),a=require('../analyzer.js');
+ const rate=96000,frames=150000,b=Buffer.alloc(12+14+48+8+frames*6);b.write('RIFF',0);b.writeUInt32LE(b.length-8,4);b.write('WAVE',8);
+ b.write('LIST',12);b.writeUInt32LE(5,16); // odd-sized chunk before fmt, padded
+ b.write('fmt ',26);b.writeUInt32LE(40,30);b.writeUInt16LE(65534,34);b.writeUInt16LE(2,36);b.writeUInt32LE(rate,38);b.writeUInt32LE(rate*6,42);b.writeUInt16LE(6,46);b.writeUInt16LE(24,48);b.writeUInt16LE(22,50);b.writeUInt16LE(1,58);
+ b.write('data',74);b.writeUInt32LE(frames*6,78);
+ const tone=i=>.5*Math.sin(2*Math.PI*1000*i/rate);for(let i=0;i<frames;i++){b.writeIntLE(Math.round(tone(i)*8388607),82+i*6,3);b.writeIntLE(Math.round(-tone(i)*8388607),85+i*6,3);}
+ const blob=new Blob([b]),info=await t.wavInfo(blob);assert.equal(info.rate,rate);assert.equal(info.bits,24);assert.equal(info.frames,frames);
+ const out=a.openWav(await (await t.shrinkWav(blob,info,48000)).arrayBuffer());assert.equal(out.sampleRate,48000);assert.equal(out.channels,2);assert.equal(out.frames,75000);
+ for(let i=200;i<out.frames-200;i+=7){assert.ok(Math.abs(out.readAt(i,0)-tone(i*2))<.002);assert.ok(Math.abs(out.readAt(i,1)+tone(i*2))<.002);} // spans a block boundary at 65536
+ await assert.rejects(()=>t.shrinkWav(blob,{...info,seconds:601},48000),/limit is 10 minutes/);
+ assert.equal(await t.wavInfo(new Blob([Buffer.from('ID3 not a wav file at all')])),null);});

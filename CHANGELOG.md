@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- WAV files over 256 MiB now work on the homepage and in Stem Separator: they are converted in pieces (44.1 or 48 kHz float) as they load. Files over 10 minutes are refused as soon as they are picked.
 - Vocal removal now uses the HTDemucs FT vocal model, on the homepage and by default in Stem Separator. The instrumental is the mix minus the vocals.
 - Speech cleanup now uses DeepFilterNet3 at 48 kHz and keeps stereo. It replaces GTCRN (16 kHz mono).
 - Steady noise removal on the homepage now finds a noise-only moment by itself, and changes nothing when there is none, instead of always treating the first half second as noise.

@@ -280,6 +280,58 @@ function packFloatWav(src,maxBytes=256*1048576){
  for(let i=0;i<src.frames;i++)w.write(src.readAt(i,0),src.channels===2?src.readAt(i,1):0);
  return w.finish();
 }
+// Reads only the headers of a WAV, however large. Null when it is not a mono/stereo PCM or float WAV.
+async function wavInfo(blob){
+ const read=async(at,n)=>new DataView(await blob.slice(at,at+n).arrayBuffer()),id=(d,p)=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3));
+ const head=await read(0,12);if(head.byteLength<12||id(head,0)!=='RIFF'||id(head,8)!=='WAVE')return null;
+ let at=12,fmt=null;
+ for(let chunk=0;chunk<1000&&at+8<=blob.size;chunk++){
+  const h=await read(at,8),name=id(h,0),len=h.getUint32(4,true);
+  if(name==='fmt '){
+   const f=await read(at+8,Math.min(len,40));if(f.byteLength<16)return null;
+   const tag=f.getUint16(0,true),code=tag===65534&&f.byteLength>=26?f.getUint16(24,true):tag;
+   fmt={float:code===3,code,channels:f.getUint16(2,true),rate:f.getUint32(4,true),blockAlign:f.getUint16(12,true),bits:f.getUint16(14,true)};
+  }else if(name==='data'){
+   if(!fmt)return null;
+   const {code,channels,rate,blockAlign,bits,float}=fmt;
+   if(![1,2].includes(channels)||rate<8000||rate>384000||blockAlign!==channels*bits/8||!(code===1&&[8,16,24,32].includes(bits)||code===3&&[32,64].includes(bits)))return null;
+   const frames=Math.floor(Math.min(len,blob.size-at-8)/blockAlign);
+   return frames>0?{channels,rate,bits,float,blockAlign,dataStart:at+8,frames,seconds:frames/rate}:null;
+  }
+  at+=8+len+len%2;
+ }
+ return null;
+}
+// Converts a WAV of any size to a float WAV at toRate, holding only one block of the source at a time.
+async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
+ const {channels,rate,bits,float,blockAlign,dataStart,frames}=info;
+ if(info.seconds>600)throw Error('This recording is '+(info.seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.');
+ const total=Math.max(1,Math.round(frames*toRate/rate)),writer=floatWriter(total,channels,toRate),width=bits/8;
+ const same=rate===toRate,radius=same?0:32,phases=256,cutoff=.94*Math.min(1,toRate/rate),table=[];
+ if(!same)for(let p=0;p<phases;p++){
+  const a=new Float64Array(radius*2);let sum=0;
+  for(let k=0;k<a.length;k++){const x=k-radius+1-p/phases,s=cutoff*x;a[k]=Math.abs(x)<radius?cutoff*(s===0?1:Math.sin(Math.PI*s)/(Math.PI*s))*(.5+.5*Math.cos(Math.PI*x/radius)):0;sum+=a[k];}
+  for(let k=0;k<a.length;k++)a[k]/=sum;table.push(a);
+ }
+ const sample=float?(bits===32?(d,p)=>d.getFloat32(p,true):(d,p)=>d.getFloat64(p,true))
+  :bits===8?(d,p)=>(d.getUint8(p)-128)/128:bits===16?(d,p)=>d.getInt16(p,true)/32768
+  :bits===24?(d,p)=>(d.getUint8(p)|d.getUint8(p+1)<<8|d.getInt8(p+2)<<16)/8388608:(d,p)=>d.getInt32(p,true)/2147483648;
+ for(let start=0;start<total;start+=65536){
+  onProgress(start,total);
+  const end=Math.min(total,start+65536),first=Math.max(0,Math.floor(start*rate/toRate)-radius),last=Math.min(frames-1,Math.floor((end-1)*rate/toRate)+radius);
+  const view=new DataView(await blob.slice(dataStart+first*blockAlign,dataStart+(last+1)*blockAlign).arrayBuffer()),count=last-first+1;
+  const source=Array.from({length:channels},(_,c)=>{const x=new Float32Array(count);for(let i=0;i<count;i++){const v=sample(view,i*blockAlign+c*width);if(!Number.isFinite(v))throw Error('Nonfinite audio sample.');x[i]=v;}return x;});
+  const value=(x,i)=>{
+   if(same)return x[i-first];
+   const at=i*rate/toRate,base=Math.floor(at),a=table[Math.floor((at-base)*phases)];let v=0;
+   for(let k=0;k<a.length;k++){const j=base-radius+1+k-first;if(j>=0&&j<count)v+=x[j]*a[k];}
+   return v;
+  };
+  for(let i=start;i<end;i++)writer.write(value(source[0],i),channels===2?value(source[1],i):0);
+ }
+ onProgress(total,total);
+ return new Blob(writer.finish().parts,{type:'audio/wav'});
+}
 function longRestorePlan(frames,channels,sampleRate,mode){
  if(!Number.isSafeInteger(frames)||frames<1||![1,2].includes(channels)||!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>192000)throw Error('Full-song repair accepts mono/stereo WAV at 8–192 kHz.');
  if(!['denoise','reduce-center','center-only'].includes(mode))throw Error('Unknown full-song repair mode.');
@@ -361,5 +413,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
