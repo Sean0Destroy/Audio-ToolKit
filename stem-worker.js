@@ -23,7 +23,7 @@ async function findAdapter(allowSoftware){
 function fault(reason){gpuFault=reason;if(stopOnFault)stopOnFault(Error(reason));}
 // A lost chip or a rejected command does not always make session.run throw, so listen for both.
 async function watchDevice(){
- const d=await ort.env.webgpu?.device;if(!d||d===watched)return;watched=d;
+ const d=await ort.env.webgpu?.device;if(!d)throw Error('The graphics chip did not start.');if(d===watched)return;watched=d;
  d.lost?.then(()=>fault('The graphics chip was reset.'));
  d.addEventListener?.('uncapturederror',e=>fault(e.error?.message||'The graphics chip reported an error.'));
 }
@@ -73,15 +73,17 @@ async function setup(id,file,useCache,provider){
   ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':wasm};
   loadedRuntime=desired;
  }
- if(adapter)ort.env.webgpu.adapter=adapter;
+ // ONNX Runtime 1.18.0 calls adapter.requestAdapterInfo(), which current browsers replaced with adapter.info.
+ if(adapter){if(typeof adapter.requestAdapterInfo!=='function')adapter.requestAdapterInfo=async()=>adapter.info||{};ort.env.webgpu.adapter=adapter;}
  let bytes;
  // A model that cannot be downloaded or verified is not the graphics chip's fault.
  try{bytes=await getModel(id,file,useCache);}catch(e){e.model=true;throw e;}
  // Kept by the page while the graphics chip runs, so a fallback does not download it again.
  if(desired==='gpu')self.postMessage({type:'model',id,blob:new Blob([bytes])});
  report('Initializing verified model on your '+processor()+'…');
- // Only 'webgpu' is asked for, so a chip that cannot start fails here instead of silently running on the processor.
- session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu']:['wasm'],graphOptimizationLevel:GRAPH});
+ // 'wasm' is listed too because a few of the model's steps have no WebGPU form. watchDevice() then makes sure the
+ // graphics chip really started, so a chip that cannot is not silently replaced by the processor.
+ session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:GRAPH});
  bytes=null;
  if(desired==='gpu')await watchDevice();
  if(!session.inputNames.includes('mix')||!session.outputNames.includes('stems')){await release();throw Error('Incompatible model tensor names.');}

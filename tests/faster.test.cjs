@@ -49,7 +49,7 @@ const never=new Promise(()=>{});
 const HOST={'analyzer.js':'TLAudio','tools.js':'TLTools','stems.js':'TLStems'};
 
 // `gpu`: 'none' (no WebGPU), a function, or an adapter/null. `onGpu(n)`: what segment n does on the chip.
-function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,clock}={}){
+function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,silentlyOnCpu}={}){
  const log={workers:[],fetched:[],sessions:[],timers:new Set()};let time=0;
  class Worker{
   constructor(){
@@ -67,7 +67,7 @@ function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,clock}={}){
      const onChip=options.executionProviders.includes('webgpu');log.sessions.push({providers:Array.from(options.executionProviders),graph:options.graphOptimizationLevel,adapter:env.webgpu.adapter});
      if(onChip){
       if(createFails)throw Error(createFails);
-      env.webgpu.device=Promise.resolve({lost:new Promise(r=>{me.lost=r;}),addEventListener:(name,fn)=>{me.events[name]=fn;}});
+      if(!silentlyOnCpu)env.webgpu.device=Promise.resolve({lost:new Promise(r=>{me.lost=r;}),addEventListener:(name,fn)=>{me.events[name]=fn;}});
      }
      return {inputNames:['mix'],outputNames:['stems'],release:async()=>{},run:async({mix})=>{
       const n=mix.dims[2],index=++me.runs;time+=index===1?100000:10000;
@@ -105,11 +105,15 @@ for(const [name,gpu] of [['no navigator.gpu','none'],['a null adapter',null],['a
   assert.deepEqual(r.log.sessions.map(s=>s.providers),[['wasm']]);assert.ok(r.seen.some(s=>s.device==='cpu'));assert.ok(r.seen.every(s=>!s.notice));await levelIs(result,.25);
  });
 }
-test('a working graphics chip is used, with only WebGPU asked for and graph optimization off',async()=>{
+test('a working graphics chip is used, with graph optimization off',async()=>{
  const r=rig(),result=await r.run();
  assert.deepEqual([result.device,result.fellBack,r.log.workers.length],['gpu',false,1]);
- assert.deepEqual(r.log.sessions,[{providers:['webgpu'],graph:'disabled',adapter:chip}]);assert.equal(chipFiles(r.log),2);assert.ok(r.seen.some(s=>s.device==='gpu'));await levelIs(result,.9);
+ assert.deepEqual(r.log.sessions,[{providers:['webgpu','wasm'],graph:'disabled',adapter:chip}]);assert.equal(chipFiles(r.log),2);assert.ok(r.seen.some(s=>s.device==='gpu'));await levelIs(result,.9);
  assert.equal(r.log.timers.size,0);
+});
+test('a current browser adapter gets the requestAdapterInfo that ONNX Runtime 1.18.0 still calls',async()=>{
+ const info={vendor:'acme'},adapter={info};await rig({gpu:adapter}).run();
+ assert.equal(await adapter.requestAdapterInfo(),info);
 });
 test('picking the graphics chip by hand also tries a software adapter',async()=>{
  const r=rig({gpu:{isFallbackAdapter:true}}),result=await r.run({provider:'gpu'});assert.equal(result.device,'gpu');
@@ -117,6 +121,7 @@ test('picking the graphics chip by hand also tries a software adapter',async()=>
 
 const FAILURES={
  'session creation failing':{createFails:'no suitable limits'},
+ 'the runtime quietly leaving the graphics chip out':{silentlyOnCpu:true},
  'the first segment throwing':{onGpu:(n,make)=>{if(n===1)throw Error('shader failed');return make(.9);}},
  'a middle segment throwing':{onGpu:(n,make)=>{if(n===2)throw Error('out of memory');return make(.9);}},
  'the last segment throwing':{onGpu:(n,make)=>{if(n===3)throw Error('out of memory');return make(.9);}},
