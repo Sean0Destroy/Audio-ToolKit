@@ -36,11 +36,11 @@
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',
-   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip and has never been tried on one, so it may fail.',
+   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip. It was much quicker than Fast on our test Mac and has not been tried on other computers.',
     consent:['Allow the Best quality download (about 490 MB)','Runs on your graphics chip. The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.']},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
-   fine:'Runs on your processor. On our test Mac it took about twice the length of the song; the graphics chip did not work there. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
+   fine:'Fast and Fastest run on your processor: on our test Mac that took about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
   separate:{name:'Separate instruments',
    best:{label:'Best quality (experimental)',only:'4',text:'Four parts only. Each part gets its own fine-tuned model (HTDemucs FT): about four times longer.',
     consent:['Allow the Best quality download (about 660 MB)','Four HTDemucs FT models (Meta; ONNX by StemSplitio, MIT) from Hugging Face and their engine from jsDelivr. Your song is not sent anywhere.']},intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
