@@ -3,8 +3,39 @@ importScripts('analyzer.js','tools.js','stems.js','model-registry.js');
 // Any graph optimization aborts ONNX Runtime Web 1.18.0 while it loads the fp16-weight HTDemucs model.
 const GRAPH='disabled';
 let session=null,sessionKey='',loadedRuntime='',busy=false;
+// '' until chosen, then 'gpu' or 'cpu'. `gpuFault` remembers a lost or failing graphics chip.
+let device='',gpuFault='',stopOnFault=null,watched=null;
 let stage='prepare';// prepare, model or separate: tells the page which step a status belongs to.
 const report=(message,progress=null,max=null)=>self.postMessage({type:'status',stage,message,progress,max});
+// Which device is in use, and the seconds left once that has been measured.
+const engine=(left=null)=>self.postMessage({type:'engine',device,left});
+const now=()=>self.performance?self.performance.now():Date.now();
+const processor=()=>device==='gpu'?'graphics chip':'processor';
+// A real graphics adapter, or null. A software stand-in is slower than the processor path, so "auto" skips it.
+async function findAdapter(allowSoftware){
+ try{
+  const a=await self.navigator.gpu?.requestAdapter({powerPreference:'high-performance'});if(!a)return null;
+  const info=a.info||{};
+  if(!allowSoftware&&(a.isFallbackAdapter||info.isFallbackAdapter||/swiftshader|llvmpipe|software|basic render/i.test([info.vendor,info.architecture,info.device,info.description].join(' '))))return null;
+  return a;
+ }catch{return null;}
+}
+function fault(reason){gpuFault=reason;if(stopOnFault)stopOnFault(Error(reason));}
+// A lost chip or a rejected command does not always make session.run throw, so listen for both.
+async function watchDevice(){
+ const d=await ort.env.webgpu?.device;if(!d||d===watched)return;watched=d;
+ d.lost?.then(()=>fault('The graphics chip was reset.'));
+ d.addEventListener?.('uncapturederror',e=>fault(e.error?.message||'The graphics chip reported an error.'));
+}
+// Output from the graphics chip must be finite, and must not be pure silence for audible input.
+function checkOutput(input,data,dims,vocalsOnly){
+ // Four rows of two channels: vocals are the last.
+ const n=data.length/8,used=vocalsOnly?data.subarray(6*n,8*n):data;
+ let heard=false,sounds=false;
+ for(let i=0;i<input.length;i++)if(Math.abs(input[i])>1e-4){heard=true;break;}
+ for(let i=0;i<used.length;i++){if(!Number.isFinite(used[i]))throw Error('The graphics chip produced invalid numbers.');if(used[i]!==0)sounds=true;}
+ if(heard&&!sounds)throw Error('The graphics chip produced silence.');
+}
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
 async function getModel(id,file,useCache){
  const m=TLModels.models[id];if(!m)throw Error('Unsupported model.');
@@ -24,10 +55,14 @@ async function getModel(id,file,useCache){
  return bytes;
 }
 async function setup(id,file,useCache,provider){
- const key=id+':'+provider;
+ let adapter=null;
+ if(provider==='cpu')device='cpu';
+ else if(loadedRuntime)device=loadedRuntime;
+ else{adapter=await findAdapter(provider==='gpu');device=adapter?'gpu':'cpu';if(!adapter)report('No usable graphics chip was found, so this is using your processor.');}
+ engine();
+ const desired=device,key=id+':'+desired;
  if(session&&sessionKey===key&&!file){report('Reusing verified loaded model…');return;}
  await release();
- const desired=provider==='gpu'&&self.navigator.gpu?'gpu':'cpu';
  if(loadedRuntime&&loadedRuntime!==desired)throw Error('Runtime changed; release/restart the worker and retry.');
  if(!loadedRuntime){
   report('Downloading and checking ONNX Runtime Web…');
@@ -38,11 +73,17 @@ async function setup(id,file,useCache,provider){
   ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':wasm};
   loadedRuntime=desired;
  }
- let bytes=await getModel(id,file,useCache);
- report('Initializing verified model ('+(desired==='gpu'?'experimental GPU + WASM fallback':'WASM CPU')+')…');
- try{session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:GRAPH});}
- catch(e){if(desired!=='gpu')throw e;report('GPU initialization failed; retrying WASM…');session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['wasm'],graphOptimizationLevel:GRAPH});}
+ if(adapter)ort.env.webgpu.adapter=adapter;
+ let bytes;
+ // A model that cannot be downloaded or verified is not the graphics chip's fault.
+ try{bytes=await getModel(id,file,useCache);}catch(e){e.model=true;throw e;}
+ // Kept by the page while the graphics chip runs, so a fallback does not download it again.
+ if(desired==='gpu')self.postMessage({type:'model',id,blob:new Blob([bytes])});
+ report('Initializing verified model on your '+processor()+'…');
+ // Only 'webgpu' is asked for, so a chip that cannot start fails here instead of silently running on the processor.
+ session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu']:['wasm'],graphOptimizationLevel:GRAPH});
  bytes=null;
+ if(desired==='gpu')await watchDevice();
  if(!session.inputNames.includes('mix')||!session.outputNames.includes('stems')){await release();throw Error('Incompatible model tensor names.');}
  sessionKey=key;
 }
@@ -51,21 +92,44 @@ self.onmessage=async event=>{
  if(m.type==='release'){await release();self.postMessage({type:'released'});return;}
  if(m.type!=='run')return;busy=true;stage='prepare';
  try{
-  const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly?4:m.rows;
+  const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider,fast}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly?4:m.rows;
   if(vocalsOnly&&!['vocals','instrumental','both'].includes(mode))throw Error('The vocal specialist exports vocals and instrumental only.');
   if(!audioFile||audioFile.size>256*1048576)throw Error('Source WAV exceeds 256 MiB.');
   report('Inspecting local WAV and estimating output memory…');
   const source=TLStems.sourceLong(await audioFile.arrayBuffer()),plan=TLStems.estimate(source.frames,rows,mode,format,budgetMiB);
   report('Planned output '+(plan.bytes/1048576).toFixed(1)+' MiB; model memory is additional.');
   stage='model';await setup(id,modelFile,useCache,provider);stage='separate';
+  // Time left comes from measured segments. The first one includes warm-up, so it is not counted.
+  let mark=0,finished=0,spent=0,measured=0;
+  const onProgress=(i,n)=>{
+   const at=now();
+   if(i>finished){if(i>1){spent+=at-mark;measured++;}finished=i;}
+   mark=at;
+   const left=measured&&i<n?spent/measured*(n-i)/1000:null;
+   engine(left);
+   report('Separating on your '+processor()+': '+i+' / '+n+' segments complete…',i,n);
+  };
   const result=await TLStems.streamSeparate(source,rows,async(chunk,dims)=>{
-   const tensor=new ort.Tensor('float32',chunk,dims);let out;
-   try{out=await session.run({mix:tensor});if(!out.stems)throw Error('Missing model output.');return {data:new Float32Array(out.stems.data),dims:Array.from(out.stems.dims)};}
-   finally{if(typeof tensor.dispose==='function')tensor.dispose();if(out)for(const t of Object.values(out))if(typeof t.dispose==='function')t.dispose();}
-  },{mode,format,budgetMiB,vocalsOnly,onProgress:(i,n)=>report('Separating locally: '+i+' / '+n+' segments complete…',i,n)});
+   if(gpuFault&&device==='gpu')throw Error(gpuFault);
+   const tensor=new ort.Tensor('float32',chunk,dims);let out,lost=false;
+   try{
+    const running=session.run({mix:tensor});
+    out=await(device==='gpu'?Promise.race([running,new Promise((_,reject)=>{stopOnFault=e=>{lost=true;reject(e);};})]):running);
+    if(!out.stems)throw Error('Missing model output.');
+    const data=new Float32Array(out.stems.data),shape=Array.from(out.stems.dims);
+    if(device==='gpu'){if(gpuFault)throw Error(gpuFault);checkOutput(chunk,data,shape,vocalsOnly);}
+    return {data,dims:shape};
+   }
+   finally{stopOnFault=null;if(!lost&&typeof tensor.dispose==='function')tensor.dispose();if(out)for(const t of Object.values(out))if(typeof t.dispose==='function')t.dispose();}
+  },{mode,format,budgetMiB,vocalsOnly,overlap:fast===true?TLStems.FAST_OVERLAP:undefined,onProgress});
   const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
   self.postMessage({type:'done',meta,outputs});
- }catch(err){if(stage!=='prepare')await release();self.postMessage({type:'error',message:String(err.message||err)});}
+ }catch(err){
+  // On the graphics chip, the page replaces this worker and runs the job again on the processor.
+  // Nothing is released first: releasing a broken chip session can hang.
+  if(device==='gpu'&&stage!=='prepare'&&!err.model)self.postMessage({type:'gpu-failed',message:String(err.message||err)});
+  else{if(stage!=='prepare')await release();self.postMessage({type:'error',message:String(err.message||err)});}
+ }
  finally{busy=false;}
 };

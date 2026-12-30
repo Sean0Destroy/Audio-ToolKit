@@ -35,14 +35,14 @@
  const CONVERTER=['Allow the converter download (about 10 MB)','FFmpeg, from jsDelivr. Your file is converted on your device and not sent anywhere.'];
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
-  'remove-vocals':{name:'Remove vocals',intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+  'remove-vocals':{name:'Remove vocals',speed:true,intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
-   fine:'On our test Mac this takes about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
-  separate:{name:'Separate instruments',intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
+   fine:'Uses your graphics chip when it can, otherwise your processor. On our test Mac the processor took about twice the length of the song; we have not measured graphics chips. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
+  separate:{name:'Separate instruments',speed:true,intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
    choices:[['4','Four parts','Vocals, drums, bass and everything else.','Separate into 4 parts','Your four parts are ready'],['6','Six parts','Also pulls out guitar and piano. Piano is the weakest.','Separate into 6 parts','Your six parts are ready']],
    consent:c=>model(c==='6'?136:166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the parts'],advanced:['stem-separator.html','Advanced'],
-   fine:'This takes longer than the song itself. Long songs are saved as 16-bit so the files fit. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
+   fine:'Uses your graphics chip when it can, otherwise your processor, which takes longer than the song itself. Long songs are saved as 16-bit so the files fit. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
   clean:{name:'Clean up audio',intro:'Reduce hiss, hum and fan noise, or clean up speech.',noun:'recording',legend:'What needs cleaning?',
    choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready']],
    consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:null,
@@ -80,9 +80,10 @@
  return {clock,megabytes,outputName,describe,peaks,progressView,TASKS,problem,convertSeconds};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=F;else{root.TLFlow=F;(function flowPage(F,Q,T){
  'use strict';
- const {clock,TASKS}=F,$=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,MiB=1048576;
+ const {clock,TASKS}=F,S=root.TLStemRun,$=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,MiB=1048576;
  const PARTS={vocals:'Vocals',instrumental:'Instrumental',drums:'Drums',bass:'Bass',other:'Everything else',guitar:'Guitar',piano:'Piano'};
- let decks=[],stemWorker=null,latest=null;
+ let decks=[],latest=null;
+ const engine=S.create({make:()=>new Worker('stem-worker.js')});
  const flows={};
 
  /* ---- Waveform player ---- */
@@ -142,10 +143,11 @@
   const options={...plan.options};
   if(options.mode==='stems'&&((await header(working)).seconds*44100*6+4096)*options.rows>options.budgetMiB*MiB)options.format='pcm16';
   if(!job.live())return null;
-  stemWorker||=new Worker(plan.script);job.hold(stemWorker);
-  const m=await ask(job,stemWorker,{type:'run',audioFile:working,...options},s=>job.show(F.progressView(s)));
+  job.separating();
+  const m=await engine.run({type:'run',audioFile:working,...options,provider:'auto',fast:job.fast},s=>job.show({...F.progressView(s),device:s.device,left:s.left,notice:s.notice}));
+  if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
@@ -200,9 +202,9 @@
   const flow=$('flow-template').content.firstElementChild.cloneNode(true),el=name=>flow.querySelector('[data-el="'+name+'"]');
   flow.dataset.view=key;
   let checking=false,shown='',file=null,info=null,peaks=null,seconds=null,state='setup',token=0,picked=0;
-  let held=[],started=0,ticker=0,ratio=null,step=-1,steps=[],results=[],sourceUrl='',sourceDeck=null;
+  let held=[],separating=false,started=0,ticker=0,ratio=null,step=-1,steps=[],results=[],sourceUrl='',sourceDeck=null;
   // The selected part and the noise sample share one reading of the file and the range picker from Trim audio.
-  let loaded=null,reading=0,partPicker=null,noisePicker=null,marking=false,workPeaks=null;
+  let loaded=null,reading=0,partPicker=null,noisePicker=null,marking=false;
   const E=root.TLEditor,R=root.TLRange,partOn=()=>el('part').checked,steady=()=>key==='clean'&&chosen()[0]==='steady';
   const note=(text,bad=false)=>{el('part-note').textContent=text;el('part-note').classList.toggle('bad',bad);};
   function waveform(){
@@ -270,11 +272,12 @@
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
-  function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
+  function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.speed;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
   const why=()=>!file||checking?'':partOn()&&partPicker&&!partPicker.ranges.length?'Select a part on the waveform, or untick “Only process a selected part”.':F.problem(key,target(),chosen()[0],Q);
   function refresh(){
+   if(task.speed)el('fast-note').textContent=S.speedNote(file&&!checking?target().seconds:null);
    const blocked=why();el('run').disabled=!file||checking||!!reading||!!blocked;el('mark').disabled=!file;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
    if(blocked)say(shown=blocked,true);else if(shown&&el('message').textContent===shown)say('');
   }
@@ -303,20 +306,22 @@
    try{const r=await F.peaks(f,T,360,()=>mine===picked);if(r){peaks=r.peaks;sourceDeck.setData(r.peaks,r.info.seconds);}}catch{}
   }
 
-  function progress({step:at,ratio:r=null,detail='',caption=''}){
+  function progress({step:at,ratio:r=null,detail='',caption='',device='',left=null,notice=''}){
+   if(device)el('device').textContent=device==='gpu'?'Using your graphics chip.':'Using your processor.';
+   if(notice&&el('notice').textContent!==notice){el('notice').textContent=notice;el('notice').hidden=false;}
+   el('left').textContent=at===2?S.timeLeft(left):'';
    const ring=el('ring'),percent=r===null?null:Math.floor(100*Math.min(1,r));ratio=r;
    if(at!==step){step=at;el('live').textContent=steps[step];}
    [...el('steps').children].forEach((li,i)=>{li.className=i<step?'done':i===step?'now':'';li.querySelector('small').textContent=i===step?detail:i<step?'Done':'';});
    ring.classList.toggle('spin',r===null);el('arc').style.strokeDashoffset=r===null?75:100-100*Math.min(1,r);
    el('percent').textContent=percent===null?'':percent+'%';el('caption').textContent=percent===null?'Working':caption;
    if(percent===null)ring.removeAttribute('aria-valuenow');else ring.setAttribute('aria-valuenow',percent);ring.setAttribute('aria-valuetext',steps[step]+(detail?', '+detail:''));
-   paintWork();strip();
+   strip();
   }
-  const paintWork=()=>paint(el('work-wave'),workPeaks||peaks,ratio||0,'result');
-  el('work-wave').repaint=paintWork;sizes.observe(el('work-wave'));
-  function stop(){token++;clearInterval(ticker);for(const w of held)if(w!==stemWorker)w.terminate();held=[];}
-  function release(){if(stemWorker&&!Q.busy.flow){stemWorker.terminate();stemWorker=null;}}
-  function cancel(){const engine=held.includes(stemWorker);stop();if(engine)release();}
+  function stop(){token++;clearInterval(ticker);for(const w of held)w.terminate();held=[];separating=false;}
+  function release(){if(!Q.busy.flow)engine.stop();}
+  // A running separation can only be stopped by ending its worker.
+  function cancel(){if(separating)engine.stop();stop();}
   function fail(error){
    cancel();show('setup');
    if(error.needsConverter)el('convert-row').hidden=false;
@@ -331,17 +336,18 @@
    if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
    if(Q.busy.flow){say(TASKS[Q.busy.flow].name+' is still working. Let it finish or cancel it first.',true);return;}
    if(Q.busy.clean){say('The older cleanup panel is still working. Let it finish or cancel it first.',true);return;}
-   dropResults();say('');workPeaks=null;partPicker?.pause();noisePicker?.pause();
+   dropResults();say('');partPicker?.pause();noisePicker?.pause();
    const part=partOn()&&partPicker?partPicker.ranges[0]:null;
    steps=task.steps(choice);el('steps').replaceChildren(...steps.map(text=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');a.textContent=text;li.append(a,b);return li;}));
+   for(const name of ['device','left','notice'])el(name).textContent='';el('notice').hidden=true;
    show('working');step=-1;started=performance.now();const mine=++token,live=()=>mine===token;
    el('work-name').textContent=file.name;progress({step:0});
-   const tick=()=>{el('elapsed').textContent=clock((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
+   const tick=()=>{el('elapsed').textContent=S.duration((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
    el('work-title').focus({preventScroll:true});scrollTo(0,0);
-   const job={file,choice,live,cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
+   const job={file,choice,live,fast:!!task.speed&&el('fast').checked,separating:()=>{separating=true;},cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
     hold:w=>{if(w)held.push(w);return w;},show:v=>{if(live())progress(v);}};
    // Files the browser had to decode get their waveform from the working WAV.
-   job.peek=async pending=>{const w=await pending;if(w&&!peaks&&!part&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});return w;};
+   job.peek=async pending=>{const w=await pending;if(w&&!peaks&&!part&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);}}).catch(()=>{});return w;};
    try{
     let original=null;
     if(part){
@@ -353,7 +359,7 @@
       if(a<from-.001||b>to+.001)throw Error('Mark the noise inside the selected part, or leave the noise times empty');
       job.range=[String(Math.max(0,a-from)),String(Math.min(out.duration,b-from))];
      }
-     const found=await F.peaks(job.file,T,360,live);if(!live())return;workPeaks=found?.peaks||null;original={blob:job.file,peaks:workPeaks};paintWork();
+     const found=await F.peaks(job.file,T,360,live);if(!live())return;original={blob:job.file,peaks:found?.peaks||null};
     }
     const r=await ENGINES[key](job);if(r&&live())await finish(r,chosen(),live,original);
    }
@@ -365,7 +371,7 @@
    const first=items.length&&!r.actual?await T.wavInfo(items[0].blob):null;if(!live())return;
    stop();latest=key;show('done');
    const length=first?first.seconds:r.actual?.duration??seconds;
-   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+clock(took)+'.')+(items.length?' Listen, then download.':'');
+   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+S.duration(took)+'.')+(items.length?' Listen, then download.':'');
    el('done').classList.toggle('empty',!items.length);
    if(items.length){const url=part?URL.createObjectURL(part.blob):'',original=deck({title:part?'Selected part':'Original',url:url||sourceUrl,tone:'source',data:part?part.peaks:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url});}
    let clipped=0,bytes=0;
@@ -375,7 +381,7 @@
     F.peaks(item.blob,T,360,()=>results.some(x=>x.deck===d)).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
     const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.kind,item.ext);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+item.title.toLowerCase());el('downloads').append(a);
    });
-   const out=first||r.actual,facts=!out?[]:[['Format',r.format||'WAV, '+(first.float?'32-bit float':first.bits+'-bit')],['Quality',(out.rate/1000)+' kHz '+(out.channels===1?'mono':'stereo')],['Length',clock(length)],[items.length>1?'Largest file':'Size',F.megabytes(bytes)]];
+   const out=first||r.actual,facts=!out?[]:[['Format',r.format||'WAV, '+(first.float?'32-bit float':first.bits+'-bit')],['Quality',(out.rate/1000)+' kHz '+(out.channels===1?'mono':'stereo')],['Length',clock(length)],[items.length>1?'Largest file':'Size',F.megabytes(bytes)],...(r.device?[['Separated on',r.device==='gpu'?'Graphics chip':'Processor']]:[])];
    el('facts').replaceChildren(...facts.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return [a,b];}));
    const notes=[r.message,clipped?clipped+(clipped===1?' sample':' samples')+' went over full scale and were limited to it.':''].filter(Boolean).join(' ');
    el('result-note').hidden=!notes;el('result-note').textContent=notes;

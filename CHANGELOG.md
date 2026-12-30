@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Faster vocal and instrument separation: the graphics chip (WebGPU) is now tried first, automatically. If there is none, or anything goes wrong while it works, the whole job starts again on the processor by itself and says so. Graphics-chip speed and output have not been measured yet. Stem Separator's device choice now defaults to Automatic.
+- New "Fastest" tick box on Remove vocals and Separate instruments: parts overlap by a tenth instead of a quarter, so there are fewer of them (about 16% fewer on a 3½ minute song, none on a very short one). Joins may be slightly rougher. It is off by default.
+- While separating, the screen says whether the graphics chip or the processor is working and shows the time left, measured from finished parts. The moving waveform and the song-style clock are gone, so it no longer looks like the song is playing.
+- Fixed: Cancel on a separation now stops the engine. Before, it kept running and the next job could receive the cancelled one's result.
 - New Trim audio card: zoomable waveform with drag handles and typed start and end times, keep or cut up to 23 ranges, short fades at each cut, undo and redo, play the selection or the result, and save a WAV at the file's own sample rate. Recordings up to 10 minutes.
 - Every other task can process just a selected part of a file, with the same waveform picker. Steady noise reduction can mark its noise sample on the waveform.
 - Security: the ONNX Runtime and FFmpeg engines are now checked against pinned SHA-256 fingerprints before they run, and model links point to exact versions.
