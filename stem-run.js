@@ -15,6 +15,19 @@
   const {normal,fast,percent}=saving(seconds);
   return text+(percent?' For this song: '+fast+' parts instead of '+normal+', about '+percent+'% less separating.':' For a song this short it saves nothing.');
  }
+ // Why "Best quality" vocals cannot run on this device, or '' when it can. Checked before the large download.
+ // A browser cannot read how much graphics memory is free, so a run can still fail later.
+ async function bestBlocker(nav=globalThis.navigator,secure=globalThis.isSecureContext){
+  const no=why=>'Best quality needs a desktop browser with WebGPU graphics and enough memory, and '+why+'.';
+  if(!secure)return no('this page is not on a secure (https) address');
+  if(/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1)return no('phones and tablets are not supported');
+  if(nav.deviceMemory&&nav.deviceMemory<8)return no('this computer reports under 8 GB of memory');
+  let adapter=null;try{adapter=await nav.gpu?.requestAdapter({powerPreference:'high-performance'});}catch{}
+  if(!adapter||adapter.isFallbackAdapter||adapter.info?.isFallbackAdapter)return no('no usable graphics chip was found here');
+  const limits=adapter.limits||{};
+  if(!(limits.maxStorageBufferBindingSize>=128*1048576&&limits.maxBufferSize>=512*1048576))return no('this graphics chip is too limited');
+  return '';
+ }
  const FELL_BACK='The graphics chip did not work, so this is now using your processor. Separation started again from the beginning.';
 
  // `stall` is how long the graphics chip may stay silent before it is treated as stuck.
@@ -59,5 +72,5 @@
   }
   return {run,stop};
  }
- return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,duration,timeLeft,create};
+ return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,duration,timeLeft,create};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStemRun=api;})(typeof globalThis!=='undefined'?globalThis:this);

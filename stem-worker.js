@@ -92,24 +92,27 @@ self.onmessage=async event=>{
  if(m.type==='release'){await release();self.postMessage({type:'released'});return;}
  if(m.type!=='run')return;busy=true;stage='prepare';
  try{
-  const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider,fast}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly?4:m.rows;
+  const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider,fast}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly||id==='ft4'?4:m.rows;
+  // 'ft4' runs one fine-tuned model per part, one after the other, so only one is in memory at a time.
+  const bag=id==='ft4'?['drums','bass','other','vocals']:null;
+  if(bag&&(mode!=='stems'||modelFile))throw Error('The fine-tuned set exports its four parts only.');
   if(vocalsOnly&&!['vocals','instrumental','both'].includes(mode))throw Error('The vocal specialist exports vocals and instrumental only.');
   if(!audioFile||audioFile.size>256*1048576)throw Error('Source WAV exceeds 256 MiB.');
   report('Inspecting local WAV and estimating output memory…');
   const source=TLStems.sourceLong(await audioFile.arrayBuffer()),plan=TLStems.estimate(source.frames,rows,mode,format,budgetMiB);
   report('Planned output '+(plan.bytes/1048576).toFixed(1)+' MiB; model memory is additional.');
-  stage='model';await setup(id,modelFile,useCache,provider);stage='separate';
-  // Time left comes from measured segments. The first one includes warm-up, so it is not counted.
-  let mark=0,finished=0,spent=0,measured=0;
+  // Time left comes from measured segments. The first one of each model includes warm-up, so it is not counted.
+  let mark=0,finished=0,spent=0,measured=0,part=0;
+  const passes=bag?bag.length:1;
   const onProgress=(i,n)=>{
    const at=now();
    if(i>finished){if(i>1){spent+=at-mark;measured++;}finished=i;}
    mark=at;
-   const left=measured&&i<n?spent/measured*(n-i)/1000:null;
+   const done=part*n+i,total=passes*n,left=measured&&done<total?spent/measured*(total-done)/1000:null;
    engine(left);
-   report('Separating on your '+processor()+': '+i+' / '+n+' segments complete…',i,n);
+   report('Separating on your '+processor()+': '+done+' / '+total+' segments complete…',done,total);
   };
-  const result=await TLStems.streamSeparate(source,rows,async(chunk,dims)=>{
+  const infer=async(chunk,dims)=>{
    if(gpuFault&&device==='gpu')throw Error(gpuFault);
    const tensor=new ort.Tensor('float32',chunk,dims);let out,lost=false;
    try{
@@ -121,7 +124,15 @@ self.onmessage=async event=>{
     return {data,dims:shape};
    }
    finally{stopOnFault=null;if(!lost&&typeof tensor.dispose==='function')tensor.dispose();if(out)for(const t of Object.values(out))if(typeof t.dispose==='function')t.dispose();}
-  },{mode,format,budgetMiB,vocalsOnly,overlap:fast===true?TLStems.FAST_OVERLAP:undefined,onProgress});
+  };
+  const runs=[];
+  for(const name of bag||[null]){
+   stage='model';await setup(bag?(name==='vocals'?name:name+'-ft'):id,modelFile,useCache,provider);stage='separate';
+   finished=0;
+   runs.push(await TLStems.streamSeparate(source,rows,infer,{mode:name||mode,format,budgetMiB,vocalsOnly:bag?false:vocalsOnly,overlap:fast===true?TLStems.FAST_OVERLAP:undefined,onProgress}));
+   part++;
+  }
+  const result={...runs[0],outputs:runs.flatMap(r=>r.outputs)};
   const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
   self.postMessage({type:'done',meta,outputs});

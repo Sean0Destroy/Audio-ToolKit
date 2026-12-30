@@ -190,9 +190,9 @@ test('cancelling ends the worker, and the next job gets a fresh one',async()=>{
 /* ---- The screens ---- */
 test('the homepage asks for Automatic, stops the worker on Cancel and shows no moving waveform while working',()=>{
  const flow=read('quickflow.js'),home=read('index.template.html'),working=home.match(/<div class="qf-work" data-step="working".*?<div class="qf-done"/s)[0];
- assert.match(flow,/provider:'auto',fast:job\.fast/);assert.match(flow,/function cancel\(\)\{if\(separating\)engine\.stop\(\);stop\(\);\}/);
+ assert.match(flow,/provider:'auto',fast:job\.speed==='fastest'/);assert.match(flow,/function cancel\(\)\{if\(separating\)engine\.stop\(\);stop\(\);\}/);
  assert.doesNotMatch(working,/<canvas|work-wave|Working on it|0:00/);assert.match(working,/Processing, not playing/);
- for(const key of ['remove-vocals','separate'])assert.equal(require('../quickflow.js').TASKS[key].speed,true,key);
+ for(const key of ['remove-vocals','separate'])assert.ok(require('../quickflow.js').TASKS[key].best,key);assert.match(flow,/radio\.checked=value==='fast'/);
 });
 test('Stem Separator defaults to Automatic and keeps both manual choices',()=>{
  const page=read('stem-separator.html');assert.match(page,/<select id="provider"><option value="auto" selected>/);

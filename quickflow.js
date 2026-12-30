@@ -35,18 +35,22 @@
  const CONVERTER=['Allow the converter download (about 10 MB)','FFmpeg, from jsDelivr. Your file is converted on your device and not sent anywhere.'];
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
-  'remove-vocals':{name:'Remove vocals',speed:true,intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+  'remove-vocals':{name:'Remove vocals',
+   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip and has never been tried on one, so it may fail.',
+    consent:['Allow the Best quality download (about 490 MB)','Runs on your graphics chip. The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.']},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
    fine:'Uses your graphics chip when it can, otherwise your processor. On our test Mac the processor took about twice the length of the song; we have not measured graphics chips. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
-  separate:{name:'Separate instruments',speed:true,intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
+  separate:{name:'Separate instruments',
+   best:{label:'Best quality',only:'4',text:'Four parts only. Each part gets its own fine-tuned model (HTDemucs FT): about four times longer.',
+    consent:['Allow the Best quality download (about 660 MB)','Four HTDemucs FT models (Meta; ONNX by StemSplitio, MIT) from Hugging Face and their engine from jsDelivr. Your song is not sent anywhere.']},intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
    choices:[['4','Four parts','Vocals, drums, bass and everything else.','Separate into 4 parts','Your four parts are ready'],['6','Six parts','Also pulls out guitar and piano. Piano is the weakest.','Separate into 6 parts','Your six parts are ready']],
    consent:c=>model(c==='6'?136:166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the parts'],advanced:['stem-separator.html','Advanced'],
    fine:'Uses your graphics chip when it can, otherwise your processor, which takes longer than the song itself. Long songs are saved as 16-bit so the files fit. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
   clean:{name:'Clean up audio',intro:'Reduce hiss, hum and fan noise, or clean up speech.',noun:'recording',legend:'What needs cleaning?',
-   choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready']],
-   consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:null,
-   steps:c=>c==='speech'?['Read your recording','Load the speech engine','Clean the speech']:['Read your recording','Find and reduce the noise'],advanced:['#quick-clean','More options'],
+   choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready'],['dpdfnet','A spoken recording, best quality','DPDFNet, a newer model. It scored higher than the one above in our one synthetic test.','Clean up the speech','Your cleaned speech is ready']],
+   consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:c==='dpdfnet'?['Allow the speech model download (about 26 MB)','DPDFNet by Ceva-IP (Apache-2.0) from Hugging Face and its engine from jsDelivr. Your recording is not sent anywhere.']:null,
+   steps:c=>c==='speech'||c==='dpdfnet'?['Read your recording','Load the speech engine','Clean the speech']:['Read your recording','Find and reduce the noise'],advanced:['#quick-clean','More options'],
    fine:'Best on a computer for long recordings.',note:'Noise reduction can also affect sound you want to keep, so compare it with the original.'},
   levels:{name:'Improve levels',intro:'Turn a whole recording up or down to a set peak level.',noun:'recording',legend:'How high should the loudest peak be?',
    choices:[['-1','-1 dBFS','As loud as is sensible without touching full scale.','Set the peak level','Your adjusted audio is ready'],['-3','-3 dBFS','Leaves a little more headroom.','Set the peak level','Your adjusted audio is ready'],['-6','-6 dBFS','Headroom for further mixing.','Set the peak level','Your adjusted audio is ready']],
@@ -143,8 +147,17 @@
   const options={...plan.options};
   if(options.mode==='stems'&&((await header(working)).seconds*44100*6+4096)*options.rows>options.budgetMiB*MiB)options.format='pcm16';
   if(!job.live())return null;
-  job.separating();
-  const m=await engine.run({type:'run',audioFile:working,...options,provider:'auto',fast:job.fast},s=>job.show({...F.progressView(s),device:s.device,left:s.left,notice:s.notice}));
+  const shown=s=>job.show({...F.progressView(s),device:s.device,left:s.left,notice:s.notice});
+  let m;
+  if(job.speed==='best'&&options.model==='vocals'){
+   // Graphics chip only, in its own worker, which is ended (freeing its memory) when the job stops.
+   const blocked=await S.bestBlocker();if(!job.live())return null;if(blocked)throw Error(blocked);
+   m={...await ask(job,job.hold(new Worker('roformer-worker.js')),{type:'run',audioFile:working,mode:options.mode,useCache:options.useCache},shown),device:'gpu'};
+  }else{
+   job.separating();
+   const bag=job.speed==='best'?{model:'ft4',rows:4}:{};
+   m=await engine.run({type:'run',audioFile:working,...options,...bag,provider:'auto',fast:job.speed==='fastest'},shown);
+  }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
   return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
@@ -158,6 +171,12 @@
     const working=await read(job,plan);if(!working)return null;
     const m=await ask(job,job.hold(new Worker(plan.script)),{type:'run',file:working},s=>job.show(s.max>0?{step:2,ratio:s.progress/s.max,caption:'cleaned'}:/Download/.test(s.message)?{step:1,detail:'Downloading'}:{step:0}));
     return {items:[{kind:'cleaned',title:'Cleaned speech',blob:m.outputs[0].blob}]};
+   }
+   if(job.choice==='dpdfnet'){
+    const plan=Q.plan({task:'noise',method:'speech',consent:true});Q.checkEngine(plan);
+    const working=await read(job,plan);if(!working)return null;
+    const m=await ask(job,job.hold(new Worker('dpdfnet-worker.js')),{type:'run',file:working},s=>job.show(s.max>0?{step:2,ratio:s.progress/s.max,caption:'cleaned',left:s.left}:/Download/.test(s.message)?{step:1,detail:'Downloading'}:{step:s.message==='Reading your recording…'?0:1}));
+    return {device:'cpu',items:[{kind:'cleaned',title:'Cleaned speech',blob:m.outputs[0].blob}]};
    }
    const [from,to]=job.range,auto=from===''&&to==='';
    if(!auto&&(from===''||to===''))throw Error('Enter both noise times, or leave both empty.');
@@ -271,13 +290,31 @@
    radio.addEventListener('change',()=>{say('');ask_consent();pickers();});
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
+  // Fastest, Fast (the default) and, where there is a larger model, Best quality.
+  let fastNote=null,bestRadio=null;
+  const speed=()=>task.best?el('speeds').querySelector('input:checked').value:'fast';
+  const pickSpeed=value=>{el('retry').hidden=true;el('speeds').querySelector('input[value="'+value+'"]').checked=true;ask_consent();refresh();};
+  if(task.best)for(const [value,name,text] of [['fastest','Fastest',''],['fast','Fast','The standard setting.'],['best',task.best.label,task.best.text]]){
+   const label=document.createElement('label');label.className='qf-choice';
+   const radio=document.createElement('input');radio.type='radio';radio.name='speed-'+key;radio.value=value;radio.checked=value==='fast';
+   const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=text;copy.append(a,b);label.append(radio,copy);el('speeds').append(label);
+   if(value==='fastest')fastNote=b;if(value==='best')bestRadio=radio;
+   radio.addEventListener('change',async()=>{
+    say('');el('retry').hidden=true;ask_consent();refresh();
+    // The vocal model needs a capable graphics chip: say so before anything large is downloaded.
+    if(value!=='best'||key!=='remove-vocals')return;
+    const blocked=await S.bestBlocker();if(blocked&&speed()==='best'){pickSpeed('fast');say(blocked+' Fast is selected instead.',true);}
+   });
+  }
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
-  function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.speed;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
+  function ask_consent(){
+   if(bestRadio){bestRadio.disabled=!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
+   const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
   const why=()=>!file||checking?'':partOn()&&partPicker&&!partPicker.ranges.length?'Select a part on the waveform, or untick “Only process a selected part”.':F.problem(key,target(),chosen()[0],Q);
   function refresh(){
-   if(task.speed)el('fast-note').textContent=S.speedNote(file&&!checking?target().seconds:null);
+   if(fastNote)fastNote.textContent=S.speedNote(file&&!checking?target().seconds:null);
    const blocked=why();el('run').disabled=!file||checking||!!reading||!!blocked;el('mark').disabled=!file;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
    if(blocked)say(shown=blocked,true);else if(shown&&el('message').textContent===shown)say('');
   }
@@ -286,7 +323,7 @@
    if(next==='working')Q.busy.flow=key;else if(Q.busy.flow===key)Q.busy.flow='';
    for(const d of decks)d.audio.pause();partPicker?.pause();noisePicker?.pause();strip();refresh();
   }
-  function forget(){partPicker?.destroy();noisePicker?.destroy();partPicker=noisePicker=loaded=null;marking=false;el('part').checked=false;el('part-picker').hidden=el('noise-picker').hidden=true;el('source').hidden=false;el('mark').setAttribute('aria-expanded','false');note('');if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
+  function forget(){el('retry').hidden=true;partPicker?.destroy();noisePicker?.destroy();partPicker=noisePicker=loaded=null;marking=false;el('part').checked=false;el('part-picker').hidden=el('noise-picker').hidden=true;el('source').hidden=false;el('mark').setAttribute('aria-expanded','false');note('');if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
   function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
   async function choose(f){
    if(state==='working'||!f)return;
@@ -326,6 +363,7 @@
    cancel();show('setup');
    if(error.needsConverter)el('convert-row').hidden=false;
    const reason=/Failed to fetch|NetworkError|Load failed|importScripts/.test(error.message)?'A download did not finish. Check your connection and try again.':error.message.replace(/[^.!?]$/,'$&.');
+   el('retry').hidden=!(key==='remove-vocals'&&speed()==='best'&&!error.needsConverter);
    say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':reason+' Your '+task.noun+' is unchanged.',true);
    if(view===key)el(error.needsConverter?'convert':'run').focus();
   }
@@ -336,7 +374,7 @@
    if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
    if(Q.busy.flow){say(TASKS[Q.busy.flow].name+' is still working. Let it finish or cancel it first.',true);return;}
    if(Q.busy.clean){say('The older cleanup panel is still working. Let it finish or cancel it first.',true);return;}
-   dropResults();say('');partPicker?.pause();noisePicker?.pause();
+   dropResults();say('');el('retry').hidden=true;partPicker?.pause();noisePicker?.pause();
    const part=partOn()&&partPicker?partPicker.ranges[0]:null;
    steps=task.steps(choice);el('steps').replaceChildren(...steps.map(text=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');a.textContent=text;li.append(a,b);return li;}));
    for(const name of ['device','left','notice'])el(name).textContent='';el('notice').hidden=true;
@@ -344,7 +382,7 @@
    el('work-name').textContent=file.name;progress({step:0});
    const tick=()=>{el('elapsed').textContent=S.duration((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
    el('work-title').focus({preventScroll:true});scrollTo(0,0);
-   const job={file,choice,live,fast:!!task.speed&&el('fast').checked,separating:()=>{separating=true;},cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
+   const job={file,choice,live,speed:speed(),separating:()=>{separating=true;},cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
     hold:w=>{if(w)held.push(w);return w;},show:v=>{if(live())progress(v);}};
    // Files the browser had to decode get their waveform from the working WAV.
    job.peek=async pending=>{const w=await pending;if(w&&!peaks&&!part&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);}}).catch(()=>{});return w;};
@@ -398,6 +436,8 @@
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
   el('run').addEventListener('click',run);
+  // One press: the same song again with the standard model.
+  el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=true;run();});
   el('cancel').addEventListener('click',()=>{cancel();show('setup');say('Cancelled. Your '+task.noun+' is unchanged.');el('run').focus();});
   el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
   el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});

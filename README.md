@@ -170,7 +170,11 @@ Third-party components are not bundled. Optional features download them after co
 | Component | Used by | Licence |
 | --- | --- | --- |
 | [@ffmpeg/core 0.13.0](https://github.com/ffmpegwasm/ffmpeg.wasm) | Format Lab | GPL-2.0-or-later |
-| [ONNX Runtime Web 1.18.0](https://github.com/microsoft/onnxruntime) | Stem separation | MIT |
+| [ONNX Runtime Web 1.18.0](https://github.com/microsoft/onnxruntime) | Stem separation, DPDFNet speech cleanup | MIT |
+| [ONNX Runtime Web 1.30.0](https://github.com/microsoft/onnxruntime) | Best quality vocals | MIT |
+| [Mel-Band RoFormer weights](https://huggingface.co/KimberleyJSN/melbandroformer) by Kimberley Jensen, [ONNX export](https://huggingface.co/audiojs/mel-roformer) by audiojs; model code by Phil Wang and ZFTurbo | Best quality vocals | MIT |
+| [HTDemucs FT ONNX set](https://huggingface.co/StemSplitio/htdemucs-ft-onnx) | Best quality instruments | MIT |
+| [DPDFNet](https://huggingface.co/Ceva-IP/DPDFNet) by Ceva-IP | Speech cleanup, best quality | Apache-2.0 |
 | [DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) engine and model, via [@workadventure/noise-suppression 0.2.0](https://github.com/workadventure/noise-suppression) | Speech cleanup | MIT OR Apache-2.0 (package: MIT) |
 | [HTDemucs ONNX weights](https://huggingface.co/StemSplitio/htdemucs-onnx) | Stem separation | MIT |
 | [HTDemucs FT vocal weights](https://huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx) | Vocal removal | MIT |
