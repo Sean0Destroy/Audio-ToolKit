@@ -76,5 +76,60 @@
   const p=validate(ops,meta.frames,meta.rate);
   return {kind:'tone-legion-waveform-project',version:1,source:{name:meta.name,sha256:meta.sha256,frames:meta.frames,rate:meta.rate,channels:meta.channels},ops:p.ops};
  }
- return {MAX,MAX_OPS,source,validate,render,history,range,resample,exportWav,project};
+ /* ---- Several ranges at once, rendered block by block so full songs fit ---- */
+ const MAX_RANGES=MAX_OPS-1,BLOCK=65536,MAX_BYTES=512*1048576,FORMATS={wav16:{bits:16,float:false},wav24:{bits:24,float:false},wav32f:{bits:32,float:true}};
+ const between=(list,frames)=>{const out=[];let at=0;for(const r of list){if(r.start>at)out.push({start:at,end:r.start});at=r.end;}if(at<frames)out.push({start:at,end:frames});return out;};
+ // The parts of the source that stay, in source frames. mode 'keep' keeps the ranges, 'cut' removes them.
+ function segments(mode,ranges,frames,rate){
+  if(!['keep','cut'].includes(mode)||!Array.isArray(ranges)||!ranges.length)throw Error('Select at least one range.');
+  if(ranges.length>MAX_RANGES)throw Error('Use up to '+MAX_RANGES+' ranges.');
+  const list=ranges.map(r=>({start:r.start,end:r.end})).sort((a,b)=>a.start-b.start);
+  list.forEach((r,i)=>{if(!Number.isSafeInteger(r.start)||!Number.isSafeInteger(r.end)||r.start<0||r.end<=r.start||r.end>frames||i&&r.start<list[i-1].end)throw Error('Ranges must be inside the recording and must not overlap.');});
+  const cuts=mode==='cut'?list:between(list,frames);
+  // validate() holds the cut rules. Last cut first, so the earlier positions do not move.
+  validate(cuts.map(r=>({kind:'cut',start:r.start,end:r.end})).reverse(),frames,rate);
+  return between(cuts,frames);
+ }
+ function wavHeader(frames,channels,rate,{bits,float}){
+  const align=channels*bits/8,len=frames*align,size=float?56:44,d=new DataView(new ArrayBuffer(size)),word=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+  if(len+size>MAX_BYTES)throw Error('The result would exceed 512 MiB. Choose 16-bit or a shorter selection.');
+  word(0,'RIFF');d.setUint32(4,size-8+len+len%2,true);word(8,'WAVE');word(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,float?3:1,true);d.setUint16(22,channels,true);d.setUint32(24,rate,true);d.setUint32(28,rate*align,true);d.setUint16(32,align,true);d.setUint16(34,bits,true);
+  if(float){word(36,'fact');d.setUint32(40,4,true);d.setUint32(44,frames,true);}
+  word(size-8,'data');d.setUint32(size-4,len,true);
+  return d.buffer;
+ }
+ /* source: {frames, rate, channels, read(from,count) -> Float32Array per channel, raw?: the WAV bytes behind it}.
+    fade is in frames and is applied only where a cut was made, with the same linear ramp as fade-in and fade-out above. */
+ async function renderSegments(source,list,{fade=0,format='wav24',live=()=>true,onProgress=()=>{}}={}){
+  const out=FORMATS[format],{frames,rate,channels,raw}=source;
+  if(!out||!Number.isSafeInteger(fade)||fade<0||fade>Math.round(rate*.05))throw Error('Invalid export settings.');
+  list.forEach((s,i)=>{if(!Number.isSafeInteger(s.start)||!Number.isSafeInteger(s.end)||s.start<0||s.end<=s.start||s.end>frames||i&&s.start<list[i-1].end)throw Error('Invalid selection.');});
+  const total=list.reduce((n,s)=>n+s.end-s.start,0);if(!total)throw Error('Select at least one range.');
+  const width=out.bits/8,parts=[wavHeader(total,channels,rate,out)],untouched=raw&&raw.bits===out.bits&&raw.float===out.float,scale=2**(out.bits-1);
+  let done=0,clipped=0;
+  for(const {start,end} of list){
+   const n=end-start,ramp=Math.min(fade,Math.floor(n/2)),head=start>0?ramp:0,tail=end<frames?ramp:0;
+   const gain=i=>i<head?(head===1?0:i/(head-1)):i>=n-tail?(tail===1?0:1-(i-(n-tail))/(tail-1)):1;
+   for(const [a,b,faded] of [[0,head,true],[head,n-tail,false],[n-tail,n,true]]){
+    if(b<=a)continue;
+    // Samples that do not change are passed through as the source's own bytes: bit-exact and no memory.
+    if(!faded&&untouched){parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
+    for(let at=a;at<b;at+=BLOCK){
+     if(!live())return null;
+     const count=Math.min(BLOCK,b-at),tracks=await source.read(start+at,count),view=new DataView(new ArrayBuffer(count*channels*width));
+     for(let i=0,p=0;i<count;i++){const g=faded?gain(at+i):1;for(let c=0;c<channels;c++,p+=width){
+      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('Nonfinite source sample.');
+      if(out.float){view.setFloat32(p,x,true);continue;}
+      if(x>1||x<-1)clipped++;const v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));
+      if(width===2)view.setInt16(p,v,true);else{view.setUint8(p,v);view.setUint8(p+1,v>>8);view.setUint8(p+2,v>>16);}
+     }}
+     parts.push(view.buffer);done+=count;onProgress(done,total);
+    }
+   }
+  }
+  if(total*channels*width%2)parts.push(new Uint8Array(1));
+  onProgress(total,total);
+  return {blob:new Blob(parts,{type:'audio/wav'}),frames:total,rate,channels,duration:total/rate,clippedSamples:clipped};
+ }
+ return {MAX,MAX_OPS,MAX_RANGES,source,validate,render,history,range,resample,exportWav,project,segments,renderSegments};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLEditor=api;})(typeof globalThis!=='undefined'?globalThis:this);
