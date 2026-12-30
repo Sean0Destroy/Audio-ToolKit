@@ -299,6 +299,7 @@
    el('facts').replaceChildren(...facts.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return [a,b];}));
    const notes=[r.message,clipped?clipped+(clipped===1?' sample':' samples')+' went over full scale and were limited to it.':''].filter(Boolean).join(' ');
    el('result-note').hidden=!notes;el('result-note').textContent=notes;
+   strip();
    if(view===key){el('done-title').focus({preventScroll:true});scrollTo(0,0);}
   }
 

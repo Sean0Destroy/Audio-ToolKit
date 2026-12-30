@@ -68,3 +68,8 @@ test('the screen template has every part the script asks for',()=>{
  const used=new Set([...read('quickflow.js').matchAll(/\bel\((?:[\w.]+\?)?'([a-z-]+)'(?::'([a-z-]+)')?\)/g)].flatMap(m=>[m[1],m[2]].filter(Boolean)));assert.ok(used.size>30,String(used.size));
  for(const name of used)assert.ok(template.includes('data-el="'+name+'"'),name);
 });
+test('every page carries the hexagon logo, its favicon and no wave logo',()=>{
+ const hexagon='M32 4L56.2 18V46L32 60L7.8 46V18Z';
+ for(const p of ['index.template.html','editor.html','media-lab.html','workstation.html','restoration-studio.html','stem-separator.html']){const s=read(p),brand=s.match(/<a class="tl-brand".*?<\/a>/s)[0];assert.ok(brand.includes(hexagon),p);assert.ok(s.includes('href="favicon.svg"'),p);assert.doesNotMatch(s,/M2 12h3l2-7|M440 115h7/,p);}
+ for(const f of ['icon.svg','favicon.svg'])assert.ok(read(f).includes(hexagon),f);
+});
