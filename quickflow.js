@@ -444,8 +444,8 @@
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
   el('run').addEventListener('click',run);
-  // One press: the same song again with the standard model.
-  el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=true;run();});
+  // Switches to the standard model. Its download is allowed and started by the person, not by this button.
+  el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=false;say('Fast is selected. Tick “'+el('consent-title').textContent+'” above, then press “'+chosen()[3]+'”.');el('consent').focus();});
   el('cancel').addEventListener('click',()=>{cancel();show('setup');say('Cancelled. Your '+task.noun+' is unchanged.');el('run').focus();});
   el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
   el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});

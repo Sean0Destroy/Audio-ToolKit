@@ -86,3 +86,49 @@ test('repair refuses a long compressed file at pick time, and Cancel cannot star
  assert.match(F.problem('repair',{size:8e6,seconds:400,info:null},'declick',Q),/short clips/);assert.equal(F.problem('repair',{size:8e6,seconds:200,info:null},'declick',Q),'');
  const s=read('quickflow.js');assert.match(s,/options\.format='pcm16';\n  if\(!job\.live\(\)\)return null;/);assert.match(s,/throw tooBig;\n   if\(!job\.live\(\)\)return null;/);
 });
+
+// Just enough of a page to run the real task screen: elements, listeners and the few selectors it uses.
+function fakePage(){
+ class El{
+  constructor(tag='div'){Object.assign(this,{tag,children:[],listeners:{},named:{},dataset:{},style:{},hidden:false,checked:false,textContent:'',value:''});this.classList={add(){},remove(){},toggle(){},contains:()=>false};}
+  append(...all){this.children.push(...all);}prepend(...all){this.children.unshift(...all);}replaceChildren(...all){this.children=all;}
+  addEventListener(type,fn){(this.listeners[type]||=[]).push(fn);}fire(type){return Promise.all((this.listeners[type]||[]).map(fn=>fn({preventDefault(){}})));}
+  setAttribute(){}removeAttribute(){}focus(){this.focused=true;}pause(){}load(){}remove(){}getContext(){return null;}cloneNode(){return new El(this.tag);}
+  get firstElementChild(){return this.children[0]||(this.children[0]=new El());}
+  all(){return this.children.filter(c=>c instanceof El).flatMap(c=>[c,...c.all()]);}
+  querySelector(s){
+   const inputs=this.all().filter(e=>e.tag==='input');let m;
+   if(s==='input:checked')return inputs.find(e=>e.checked);
+   if(m=/^input\[value="(.+)"\]$/.exec(s))return inputs.find(e=>e.value===m[1]);
+   return this.named[s]||=new El();
+  }
+  querySelectorAll(){return [];}
+  // Ticking one radio button unticks the rest of its group.
+  get checked(){return this.on;}set checked(v){this.on=v;if(v&&this.type==='radio')for(const o of El.radios)if(o!==this&&o.name===this.name)o.on=false;if(v&&this.type==='radio'&&!El.radios.includes(this))El.radios.push(this);}
+ }
+ El.radios=[];
+ const byId={},document={getElementById:id=>byId[id]||=Object.assign(new El(),{content:new El()}),querySelector:s=>byId[s]||=new El(),querySelectorAll:()=>[],createElement:t=>new El(t),createElementNS:(_,t)=>new El(t),addEventListener(){}};
+ return {El,document};
+}
+test('after Best quality fails, the Fast button only switches: the person ticks the download and starts it',async()=>{
+ const vm=require('node:vm'),{document}=fakePage(),runs=[],workers=[];
+ const box={console,Blob,File,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},document,performance,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){},scrollTo(){},
+  ResizeObserver:class{observe(){}unobserve(){}},matchMedia:()=>({matches:true}),location:{hash:'#remove-vocals'},addEventListener(){},navigator:{userAgent:'Linux'},devicePixelRatio:1,
+  Worker:class{constructor(script){this.script=script;workers.push(script);}postMessage(){queueMicrotask(()=>this.onmessage({data:{type:'error',message:'The graphics chip ran out of memory'}}));}terminate(){}},
+  TLStemRun:{create:()=>({run:message=>{runs.push(message);return new Promise(()=>{});},stop(){}}),bestBlocker:async()=>'',speedNote:()=>'',duration:()=>'',timeLeft:()=>''},
+  TLTrim:{screen:()=>({state:'setup',summary:()=>''})},TLQuick:{...Q,busy:{},checkEngine(){},workingFile:async file=>file},TLTools:T};
+ vm.createContext(box);vm.runInContext(read('quickflow.js'),box);
+ const flow=document.getElementById('flows').children[0],el=name=>flow.querySelector('[data-el="'+name+'"]'),speeds=el('speeds'),radio=value=>speeds.querySelector('input[value="'+value+'"]');
+ const settle=()=>new Promise(done=>setTimeout(done,20));
+ el('input').files=[new File([wav(4800)],'song.wav')];await el('input').fire('change');await settle();
+ radio('best').checked=true;await radio('best').fire('change');el('consent').checked=true;await el('run').fire('click');await settle();
+ assert.deepEqual(workers,['roformer-worker.js'],el('message').textContent);assert.equal(el('retry').hidden,false,el('message').textContent);
+ await el('retry').fire('click');await settle();
+ assert.equal(runs.length,0,'nothing may start by itself');assert.deepEqual(workers,['roformer-worker.js']);
+ assert.equal(speeds.querySelector('input:checked').value,'fast');assert.equal(el('consent-box').hidden,false);assert.equal(el('consent').checked,false);assert.equal(el('consent').focused,true);
+ assert.match(el('consent-title').textContent,/166 MB/);assert.equal(el('retry').hidden,true);
+ assert.match(el('message').textContent,/Fast is selected.*Tick.*Allow the model download \(about 166 MB\).*press “Remove vocals”/);
+ // Pressing the button without the tick still starts nothing.
+ await el('run').fire('click');await settle();assert.equal(runs.length,0);
+ el('consent').checked=true;el('run').fire('click');await settle();assert.equal(runs.length,1);assert.equal(runs[0].model,'vocals');
+});

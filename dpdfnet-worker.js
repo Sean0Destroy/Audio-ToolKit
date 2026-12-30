@@ -1,5 +1,5 @@
 /* Speech cleanup with DPDFNet-8 at 48 kHz, on the processor. No audio leaves the device. */
-importScripts('analyzer.js','tools.js','stems.js','model-registry.js','dpdfnet-dsp.js');
+importScripts('analyzer.js','tools.js','stems.js','model-registry.js','dpdfnet-dsp.js','editor.js');
 let busy=false;
 const report=(message,progress=null,max=null,left=null)=>self.postMessage({type:'status',message,progress,max,left});
 async function getModel(m){
@@ -37,8 +37,10 @@ self.onmessage=async event=>{
    const back=TLStems.resample(y,48000,rate),fit=new Float32Array(frames);fit.set(back.subarray(0,frames));cleaned.push(fit);
   }
   await session.release?.();
-  const out=TLTools.encode({frames,sampleRate:rate,channels:input.length,readAt:(i,c)=>cleaned[same?0:c][i]},'wav24');
-  self.postMessage({type:'done',outputs:[{name:'speech-enhanced',blob:new Blob([out.buffer],{type:'audio/wav'}),clippedSamples:out.outOfRangeSamples}]});
+  // Written block by block: a long recording is larger than TLTools.encode allows. The source samples are freed first.
+  const channels=input.length;input.length=work.length=0;
+  const out=await TLEditor.renderSegments({frames,rate,channels,read:async(from,count)=>Array.from({length:channels},(_,c)=>cleaned[same?0:c].subarray(from,from+count))},[{start:0,end:frames}],{format:'wav24'});
+  self.postMessage({type:'done',outputs:[{name:'speech-enhanced',blob:out.blob,clippedSamples:out.clippedSamples}]});
  }catch(err){self.postMessage({type:'error',message:String(err.message||err)});}
  finally{busy=false;}
 };

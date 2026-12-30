@@ -91,3 +91,26 @@ test('voice restoration is pinned, credited as CC BY 4.0 on the page and listed 
  const flow=read('quickflow.js');assert.match(flow,/VoiceFixer by Haohe Liu \(CC BY 4\.0, doi:10\.5281\/zenodo\.5600188/);assert.match(flow,/rebuilt by VoiceFixer \(Haohe Liu, CC BY 4\.0\)/);
  assert.ok(read('sw.js').includes("'./restore-worker.js'"));
 });
+
+// Runs the real speech worker. Only the model, its runtime and the downloads are stand-ins.
+async function cleanSpeech({seconds,rate,channels}){
+ const vm=require('node:vm'),posted=[],runs={model:0};
+ const box={console,URL,Blob,TextDecoder,performance,self:{postMessage:m=>posted.push(m)}};vm.createContext(box);
+ const stubs=()=>{box.ort={env:{wasm:{}},Tensor:class{},InferenceSession:{create:async()=>({inputNames:['a','b'],outputNames:['c','d'],release:async()=>{}})}};};
+ box.importScripts=(...files)=>{for(const f of files){if(f==='model-registry.js')box.TLModels={speechBest:{approxMB:1},runtime:{ort:{cpu:{}}},verifiedURL:async()=>'blob:x',fetchVerified:async()=>new ArrayBuffer(1)};else if(f==='dpdfnet-dsp.js')box.TLDpdfDSP={BINS:481,metadata:()=>({}),initialState:()=>new Float32Array(1),enhance:async x=>{runs.model++;return x.slice();}};else if(f.startsWith('blob:'))stubs();else vm.runInContext(read(f),box,{filename:f});}};
+ vm.runInContext(read('dpdfnet-worker.js'),box);
+ const frames=seconds*rate,size=frames*channels*2,buffer=vm.runInContext('new ArrayBuffer('+(44+size)+')',box),d=new DataView(buffer),word=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+ word(0,'RIFF');d.setUint32(4,36+size,true);word(8,'WAVE');word(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,channels,true);d.setUint32(24,rate,true);d.setUint32(28,rate*channels*2,true);d.setUint16(32,channels*2,true);d.setUint16(34,16,true);word(36,'data');d.setUint32(40,size,true);
+ d.setInt16(44,16384,true);d.setInt16(44+size-2,-8192,true);
+ await box.self.onmessage({data:{type:'run',file:{size:44+size,arrayBuffer:async()=>buffer}}});
+ return {last:posted.at(-1),runs,frames};
+}
+test('speech cleanup saves every recording it accepts, past the 64 MiB a single buffer allows',async()=>{
+ const {last,frames}=await cleanSpeech({seconds:234,rate:48000,channels:2});
+ assert.equal(last.type,'done',last.message);
+ const {blob,clippedSamples}=last.outputs[0];assert.equal(clippedSamples,0);assert.ok(blob.size>64*1048576);assert.equal(blob.size,44+frames*6);
+ const tools=require('../tools.js'),info=await tools.wavInfo(blob),sample=tools.sampleReader(info);
+ assert.deepEqual([info.rate,info.channels,info.bits,info.frames],[48000,2,24,frames]);
+ const at=async p=>sample(new DataView(await blob.slice(p,p+3).arrayBuffer()),0);
+ assert.equal(await at(44),.5);assert.equal(await at(blob.size-3),-.25);assert.equal(await at(44+frames*3),0);
+});
