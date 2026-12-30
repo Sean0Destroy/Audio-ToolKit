@@ -291,9 +291,36 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 .qf-back{min-height:40px}.qf-flow-head{gap:12px;margin:0 0 14px;flex-wrap:nowrap}.qf-flow-head>div:nth-child(2){min-width:0}.qf-flow-head h1{font-size:27px}.qf-flow-head p{font-size:14px;line-height:1.4}.qf-flow-head .task-icon{width:36px;height:36px}
 .qf-setup,.qf-done{gap:14px}.qf-drop{min-height:0;padding:20px 16px;gap:10px}.qf-drop>svg{width:50px;height:50px}.qf-drop>strong{font-size:20px}.qf-drop p{font-size:13px}.qf-filecard{padding:15px}.qf-filehead{margin-bottom:8px}.qf-filehead strong{font-size:17px}.deck.bare .deck-wave{height:64px}.qf-panel{padding:15px}
 .qf-work{padding:22px 16px 16px}.qf-work-main{flex-direction:column;gap:20px}.qf-ring{width:184px;height:184px}.qf-work-copy{width:100%}.qf-work h2{font-size:24px}.qf-work-copy>h2,.qf-work-copy>p{text-align:center}.qf-steps{max-width:290px;margin:0 auto;min-width:0}.qf-work-wave{height:60px;margin:18px 0 14px}
+#card-trim{flex-direction:row;align-items:center;min-height:0;gap:12px}
 .qf-done-head{gap:13px}.qf-done-head svg{width:46px;height:46px}.qf-done-head h2{font-size:23px}.qf-done-head p{font-size:14px}.deck{padding:11px 13px;gap:0 13px}.deck-wave{height:46px}.qf-done-main{display:contents}.qf-done>.qf-panel{order:1;display:flex;flex-direction:column}.qf-done>.qf-panel h3{display:none}.qf-downloads{order:-1;margin-bottom:14px}.qf-facts{margin:0}.qf-decks{order:2}.qf-done .qf-actions{order:3}.qf-done .qf-actions>*{flex:1 1 40%}
 .qf-flow:not([data-state=setup]) .qf-flow-head{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}.qf-flow{padding-top:0}
 }
+/* range picker */
+.rp{--edge:#72e5e7;display:grid;gap:10px;min-width:0}.rp.cut{--edge:#ff8f7a}.rp.noise{--edge:#c3a6ff}
+.rp-bar,.rp-chips{display:flex;flex-wrap:wrap;gap:8px}.rp button.rp-btn{padding:8px 13px;font-size:13px;min-height:44px}
+.rp button.rp-chip{font-variant-numeric:tabular-nums;font-weight:600}.rp button.rp-chip[aria-pressed=true]{border-color:var(--edge);background:#17323a}
+.rp-stage{position:relative;height:200px;margin:0 22px;border-radius:6px;background:#0a1216;box-shadow:0 0 0 1px #2c3e47;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.rp-stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;border-radius:0;background:none}.rp-stage canvas:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.rp-grips{position:absolute;inset:0;pointer-events:none}
+.rp .rp-grips button.rp-grip,.rp .rp-grips button.rp-grip:hover{position:absolute;width:44px;min-width:0;height:50%;min-height:44px;margin:0 0 0 -22px;padding:0;border:0;border-radius:0;background:none;pointer-events:auto;touch-action:none;cursor:ew-resize;transform:none;transition:none}
+.rp .rp-grips button.rp-grip.start{top:0}.rp .rp-grips button.rp-grip.end{bottom:0}
+.rp-grip span{position:absolute;left:13px;width:18px;height:32px;border-radius:5px;background:var(--edge);box-shadow:0 0 0 2px #0a1216}.rp-grip span::after{content:"";position:absolute;left:6px;top:9px;width:2px;height:14px;background:#04191b;box-shadow:4px 0 0 #04191b}
+.rp-grip.start span{top:0}.rp-grip.end span{bottom:0}.rp-grip.active span{box-shadow:0 0 0 2px #fff}
+.rp .rp-grips button.rp-grip:focus-visible{outline:0}.rp-grip:focus-visible span{outline:3px solid var(--focus);outline-offset:3px}
+.rp .rp-grips button.rp-grip.away{opacity:0;pointer-events:none}.rp .rp-grips button.rp-grip.away:focus-visible{opacity:1}
+.rp input.rp-pan{width:100%;min-height:32px;margin:0;padding:0;border:0;background:none}
+.rp-ticks{display:flex;justify-content:space-between;margin:-4px 22px 0;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rp-fields{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}.rp-fields label{display:grid;gap:4px;color:var(--muted)}.rp .rp-fields input{width:128px;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}.rp .rp-fields input[aria-invalid=true]{border-color:var(--warn)}
+.rp-msg{margin:0;font-size:14px;color:#ffe2bf}.rp-msg:empty{display:none}.rp audio{display:none}
+/* trim */
+#card-trim{grid-column:1/-1;min-height:96px}#card-trim .task-copy{max-width:none}#card-trim .task-art{height:56px;opacity:.85}
+.trim-work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.trim-main{display:grid;gap:12px;min-width:0;padding:20px;border:1px solid #2c3e47;border-radius:16px;background:#0e151a}.trim-main .qf-filehead{margin:0;flex-wrap:wrap}.trim-main .qf-message{margin:0}.trim-main .qf-fine{margin:0}.trim-files{display:flex;gap:8px}
+.trim-panel>*+*{margin-top:12px}.trim-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}.trim-row input{width:76px;min-height:44px}.trim-row select{min-height:44px}.trim-undo>button{flex:1}
+.trim-result{display:grid;gap:10px}.trim-result .qf-fine{margin:0}.trim .qf-drop{height:auto}.dragging .trim-main{border-color:var(--accent)}
+@media(max-width:1100px){.trim-work{grid-template-columns:minmax(0,1fr) 300px}}
+@media(max-width:900px){.trim-work{grid-template-columns:minmax(0,1fr)}#card-trim .task-art{display:none}}
+@media(max-width:640px){.rp-stage{height:170px;margin:0 10px}.rp-ticks{margin:-4px 10px 0}.rp .rp-fields label{flex:1 1 40%}.rp .rp-fields input{width:100%}.rp-fields>button{flex:1}.rp-bar:first-child{display:grid;grid-template-columns:1fr 1fr}.rp-bar>button{flex:1 1 auto}.trim-main{padding:12px}}
 @media(max-width:340px){.task-grid{grid-template-columns:minmax(0,1fr)}.task-card{min-height:0}}
 </style></head><body><main><a class="skip" href="#home">Skip to content</a><header><a class="tl-brand" href="#home" aria-label="Tone Legion AudioToolkit home"><svg viewBox="0 0 64 64" fill="none" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M32 4L56.2 18V46L32 60L7.8 46V18Z" stroke="#EEF0F3" stroke-width="3"/><path d="M32 20L42.4 38H21.6Z" fill="#9FD4E6"/><path d="M32 20L7.8 18M32 20L32 4M32 20L56.2 18M42.4 38L56.2 18M42.4 38L56.2 46M42.4 38L32 60M21.6 38L32 60M21.6 38L7.8 46M21.6 38L7.8 18" stroke="#EEF0F3" stroke-width="1.6"/></svg><span><strong>TONE LEGION</strong><small>AUDIOTOOLKIT</small></span></a><nav class="site-nav" aria-label="Main navigation"><a href="#home" aria-current="page">Home</a><a href="#tools">Tools</a><a href="workstation.html">Workstation</a><a href="https://github.com/Sean0Destroy/Audio-ToolKit#readme" target="_blank" rel="noopener noreferrer">Help</a></nav><a class="header-link" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></header>
 
@@ -305,6 +332,7 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <div class="qf-heading"><div><h2>What do you want to do?</h2><p>Pick a task, choose your audio, download the result.</p></div><div class="qf-mode"><span class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3 5 13.5h6L10.5 21 19 10.5h-6z"/></svg>Quick tasks</span><a href="#tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 12h2m5 0h9M4 17h7m5 0h4M15.5 4.8v4.4M8.5 9.8v4.4M13.5 14.8v4.4"/></svg>Advanced tools</a></div></div>
 <div id="home-file-bar" class="qf-filebar" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg><span><strong id="home-file-name"></strong> is ready. Now pick a task.</span><button id="home-file-clear" type="button" class="secondary">Remove</button></div>
 <nav class="task-grid" aria-label="Tasks">
+<a class="task-card" id="card-trim" href="#trim"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="2.8"/><circle cx="6" cy="17.5" r="2.8"/><path d="M8.3 8.2 20 17M8.3 15.8 20 7"/></svg><span class="task-copy"><strong>Trim audio</strong><span>Select parts on the waveform. Keep them or cut them out.</span></span><svg class="task-art" viewBox="0 0 180 44" fill="none" aria-hidden="true" focusable="false"><rect x="52" y="1" width="76" height="42" rx="3" fill="#72e5e7" fill-opacity=".14"/><path d="M4 18v8M10 14v16M16 17v10M22 11v22M28 15v14M34 19v6M40 13v18M46 17v10M134 16v12M140 12v20M146 18v8M152 14v16M158 19v6M164 16v12M170 20v4M176 21v2" stroke="#55656f" stroke-width="2.4"/><path d="M58 13v18M64 7v30M70 15v14M76 4v36M82 11v22M88 17v10M94 6v32M100 12v20M106 16v12M112 8v28M118 14v16M124 18v8" stroke="#72e5e7" stroke-width="2.4"/><path d="M52 1v42M128 1v42" stroke="#eef0f3" stroke-width="2"/></svg><i class="task-go" aria-hidden="true">→</i></a>
 <a class="task-card" id="card-vocals" href="#remove-vocals"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg><span class="task-copy"><strong>Remove vocals</strong><span>Turn a song into an instrumental, or keep only the voice.</span></span><svg class="task-art" viewBox="0 0 180 44" fill="none" aria-hidden="true" focusable="false"><path d="M1 21.5v1M4 21.5v1M7 21.5v1M10 21.5v1.1M13 20.6v2.8M16 20.3v3.4M19 20.2v3.6M22 18.6v6.8M25 17.8v8.4M28 17.8v8.3M31 16.5v11M34 15.9v12.1M37 14.1v15.8M40 16.9v10.2M43 15.4v13.1M46 12.2v19.5M49 11.5v21M52 16.6v10.8M55 10.1v23.8M58 11.6v20.7M61 6.2v31.7M64 6.7v30.5M67 14.2v15.6M70 9.1v25.7M73 3.6v36.8M76 6.2v31.7M79 6.4v31.2M82 7.1v29.9M85 2.4v39.3M88 2.3v39.4M91 9.6v24.9M94 10.1v23.8M97 3.4v37.2M100 10.3v23.3M103 12.9v18.2M106 11.2v21.6M109 9.8v24.4M112 11.8v20.4M115 4.6v34.9M118 9.6v24.9M121 8.3v27.5M124 7.4v29.2M127 16.2v11.6M130 14.6v14.8M133 12.7v18.7M136 13.8v16.4M139 15.1v13.8M142 17.2v9.5M145 13.6v16.9M148 18.9v6.1M151 17.9v8.1M154 18.6v6.8M157 18.1v7.8M160 18.1v7.7M163 19.8v4.4M166 20.9v2.2M169 21v2.1M172 21.4v1.2M175 21.5v1M178 21.5v1" stroke="#72e5e7" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
 <a class="task-card" id="card-stems" href="#separate"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span class="task-copy"><strong>Separate instruments</strong><span>Split a song into vocals, drums, bass and more.</span></span><svg class="task-art" viewBox="0 0 120 56" fill="none" aria-hidden="true" focusable="false"><path d="M1 7.5v3M4 6.4v5.2M7 5.4v7.1M10 6.2v5.7M13 2.9v12.1M16 4.5v9.1M19 2.3v13.4M22 3.3v11.4M25 3.4v11.2M28 4.2v9.6M31 4.6v8.7M34 4.5v9M37 4.5v9M40 6.8v4.5M43 6.8v4.3M46 7.1v3.9M49 5.5v7M52 5.7v6.6M55 5.3v7.3M58 4.7v8.5M61 2.6v12.8M64 2.1v13.8M67 5.9v6.2M70 2.8v12.3M73 6.4v5.1M76 5.6v6.9M79 6.9v4.2M82 7.5v2.9M85 6.3v5.4M88 7.1v3.7M91 5.3v7.3M94 6.5v5.1M97 4.8v8.4M100 3.8v10.4M103 5.7v6.5M106 1.9v14.2M109 2.2v13.6M112 2.5v12.9M115 3.1v11.8M118 3.8v10.5" stroke="#72e5e7" stroke-width="1.6"/><path d="M1 22.3v11.4M4 24.2v7.6M7 25.3v5.3M10 24.2v7.6M13 25.1v5.8M16 25.6v4.8M19 23.4v9.2M22 25.4v5.2M25 24.5v7.1M28 25.9v4.3M31 25.5v5M34 25.9v4.3M37 23.2v9.6M40 25v6.1M43 24v8M46 21.3v13.5M49 24.8v6.4M52 23v10M55 25.5v5.1M58 21.6v12.7M61 23.4v9.3M64 23.1v9.9M67 26.5v3.1M70 25.1v5.9M73 26.5v3M76 23.8v8.3M79 24.2v7.5M82 23.2v9.6M85 24.5v7.1M88 24.4v7.2M91 24.4v7.3M94 22.6v10.7M97 25.2v5.5M100 22.3v11.4M103 23.1v9.7M106 23.8v8.4M109 25.2v5.6M112 26.8v2.3M115 26.6v2.7M118 23.9v8.1" stroke="#9b6bff" stroke-width="1.6"/><path d="M1 43.9v6.1M4 41.8v10.4M7 41.7v10.7M10 45.2v3.6M13 43.5v7M16 44.5v4.9M19 43.4v7.2M22 42.5v9.1M25 42.2v9.5M28 43v8M31 43.4v7.1M34 40.9v12.1M37 40.1v13.9M40 42.5v9M43 43.5v7.1M46 43v7.9M49 41.7v10.6M52 43.6v6.8M55 44.8v4.3M58 45v4M61 44v6.1M64 44.3v5.3M67 42.4v9.3M70 43v8M73 43.6v6.7M76 42.9v8.1M79 39.6v14.9M82 39.6v14.7M85 41.7v10.7M88 41.1v11.8M91 41.6v10.7M94 44.7v4.6M97 44.1v5.7M100 45.8v2.3M103 44.5v5M106 43.6v6.8M109 42.2v9.7M112 40.8v12.4M115 42.3v9.3M118 43.5v7" stroke="#ff5d8f" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
 <a class="task-card" id="card-clean" href="#clean"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7zM18.5 2.5v5M16 5h5M19 16.5v4M17 18.5h4"/></svg><span class="task-copy"><strong>Clean up audio</strong><span>Reduce hiss, hum and fan noise, or clean up speech.</span></span><svg class="task-art" viewBox="0 0 180 44" fill="none" aria-hidden="true" focusable="false"><path d="M1 11.1v21.8M4 14.2v15.6M7 8.7v26.5M10 10.3v23.4M13 9.8v24.3M16 10.5v23.1M19 7.7v28.6M22 12v19.9M25 7.8v28.5M28 15.8v12.5M31 12.7v18.5M34 10.1v23.9M37 13.8v16.4M40 8.1v27.9M43 12.8v18.3M46 13.4v17.1M49 8.8v26.5M52 11.3v21.4M55 15.2v13.6M58 7.5v29M61 7v30.1M64 5.9v32.1M67 6v32M70 8.5v26.9M73 5.5v33.1M76 15.8v12.5" stroke="#55656f" stroke-width="1.6"/><path d="M79 21.5v1M82 21.5v1M85 21.3v1.4M88 20.5v3.1M91 21v1.9M94 20.4v3.1M97 20.1v3.7M100 19.6v4.9M103 19.2v5.6M106 19.1v5.7M109 15.3v13.5M112 12.3v19.3M115 16.8v10.3M118 16.9v10.2M121 16.1v11.8M124 12v20M127 15.4v13.1M130 13.6v16.8M133 9.1v25.7M136 14.1v15.8M139 12.4v19.2M142 12.1v19.8M145 15.4v13.2M148 15.8v12.4M151 18.5v7.1M154 18v8M157 16v12.1M160 16.3v11.4M163 19.9v4.2M166 18.6v6.8M169 20.3v3.5M172 21.3v1.4M175 21.5v1M178 21.5v1" stroke="#72e5e7" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
@@ -346,6 +374,26 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <div data-el="decks" class="qf-decks"></div><div class="qf-actions"><button data-el="another" type="button" class="secondary"></button><button data-el="adjust" type="button" class="secondary">Change settings</button></div></div>
 <div class="qf-panel qf-download"><h3>Your download</h3><dl data-el="facts" class="qf-facts"></dl><p data-el="result-note" class="qf-message" hidden></p><div data-el="downloads" class="qf-downloads"></div><p class="qf-fine" data-el="note"></p></div></div>
 </div></template>
+<template id="trim-template"><div class="qf-flow trim" data-view="trim" data-state="setup" hidden>
+<a class="qf-back" href="#home">← All tasks</a>
+<div class="qf-flow-head"><div><h1 data-el="title" tabindex="-1">Trim audio</h1><p>Select parts of a recording, then keep them or cut them out.</p></div><div class="qf-mode"><span class="on">Quick</span><a href="editor.html">Advanced</a></div></div>
+<div data-el="drop" class="qf-drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v-8m-3.5 3L12 10.5l3.5 3.5M7 18H6a4 4 0 0 1-.5-8A6.5 6.5 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18H17"/></svg><strong>Drop your recording here</strong><input data-el="input" class="qf-file" type="file" accept="audio/*,.wav,.wave,.mp3,.flac,.aif,.aiff,.m4a,.aac,.ogg,.opus,.wma,.caf,.au"><label class="qf-btn ghost" data-el="pick">Choose a file</label><ul aria-label="Common formats"><li>WAV</li><li>MP3</li><li>FLAC</li><li>M4A</li></ul><p>Up to 10 minutes. WAV files can be any size, other types up to 128 MB. Everything stays on your device.</p></div>
+<div data-el="work" class="trim-work" hidden>
+<div class="trim-main"><div class="qf-filehead"><div><strong data-el="name"></strong><span data-el="meta"></span></div><div class="trim-files"><button data-el="replace" type="button" class="secondary">Change file</button><button data-el="another" type="button" class="secondary">Close</button></div></div>
+<p data-el="status" class="qf-message" role="status"></p>
+<div data-el="convert-row" class="qf-consent" hidden><label><input data-el="convert" type="checkbox"><span><strong>Allow the converter (about 10 MB)</strong><small>FFmpeg, from jsDelivr. It turns this file into a WAV on your device.</small></span></label></div>
+<div data-el="picker"></div>
+<p data-el="hint" class="qf-fine" hidden>Drag a handle to move an edge. Drag across empty waveform to add a range. Tap to place the marker. Keys: arrows move a handle (Shift for fine steps), [ and ] set start and end at the marker, space plays, Delete removes, + and − zoom.</p></div>
+<div data-el="panel" class="qf-panel trim-panel" hidden><fieldset><legend>The selected parts</legend><div class="qf-choices"><label class="qf-choice"><input type="radio" name="trim-mode" value="keep" checked><span><strong>Keep them</strong><small>Everything else is removed.</small></span></label><label class="qf-choice"><input type="radio" name="trim-mode" value="cut"><span><strong>Cut them out</strong><small>The rest is joined together.</small></span></label></div></fieldset>
+<div class="trim-row"><label for="trim-fade">Fade at each cut</label><span><input id="trim-fade" data-el="fade" type="number" min="0" max="50" step="1" value="5" inputmode="numeric"> ms</span></div>
+<div class="trim-row trim-undo"><button data-el="undo" type="button" class="secondary">Undo</button><button data-el="redo" type="button" class="secondary">Redo</button></div>
+<p data-el="readout" class="qf-message" role="status"></p>
+<button data-el="play-result" type="button" class="secondary wide">Play the result</button>
+<div class="trim-row"><label for="trim-format">Save as</label><select id="trim-format" data-el="format"><option value="wav16">WAV 16-bit</option><option value="wav24">WAV 24-bit</option><option value="wav32f">WAV 32-bit float</option></select></div>
+<button data-el="save" type="button" class="qf-btn wide">Save WAV</button>
+<p data-el="message" class="qf-message" role="status"></p>
+<div data-el="result" class="trim-result" hidden><audio data-el="result-audio" controls preload="metadata"></audio><a data-el="download" class="qf-btn wide">Download WAV</a><p data-el="facts" class="qf-fine"></p></div></div>
+</div></div></template>
 <div id="flows"></div>
 
 <div data-view="quick-clean" class="qf-legacy" hidden><a class="qf-back" href="#clean">← Clean up audio</a><div class="qf-flow-head"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7zM18.5 2.5v5M16 5h5M19 16.5v4M17 18.5h4"/></svg><div><h1 tabindex="-1">Clean up audio: more options</h1><p>Noise strength, stereo centre tricks and the other original controls.</p></div></div>
@@ -1496,6 +1544,577 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
 })(Q);}})(typeof globalThis!=='undefined'?globalThis:this);
 
 </script><script>
+/* Original non-destructive waveform editor and bounded export engine. */
+(function(root){const api=(function editorFactory(audio,tools){
+ 'use strict';
+ const MAX=8000000,MAX_OPS=24;
+ function source(buffer){
+  const w=audio.openWav(buffer);
+  if(w.frames*w.channels>MAX||w.sampleRate<8000||w.sampleRate>192000)throw Error('Editor supports 8 million channel samples, 8–192 kHz, mono/stereo.');
+  return {frames:w.frames,rate:w.sampleRate,channels:w.channels,duration:w.frames/w.sampleRate};
+ }
+ function validate(ops,frames,rate){
+  if(!Array.isArray(ops)||ops.length>MAX_OPS||!Number.isSafeInteger(frames)||frames<1||!Number.isInteger(rate)||rate<8000||rate>192000)throw Error('Invalid edit recipe.');
+  let n=frames;const out=[];
+  for(const op of ops){
+   if(!op||!['trim','cut','fade-in','fade-out','gain','silence','reverse'].includes(op.kind)||!Number.isSafeInteger(op.start)||!Number.isSafeInteger(op.end)||op.start<0||op.end<=op.start||op.end>n)throw Error('Invalid edit range (coordinates refer to the current timeline).');
+   const v={kind:op.kind,start:op.start,end:op.end};
+   if(op.kind==='gain'){if(!Number.isFinite(op.db)||op.db< -60||op.db>24)throw Error('Gain must be −60 to +24 dB.');v.db=op.db;}
+   if(op.kind==='trim')n=op.end-op.start;
+   if(op.kind==='cut'){
+    const remaining=n-(op.end-op.start);if(!remaining)throw Error('Cannot cut the entire recording.');
+    const max=Math.min(op.start,n-op.end,Math.round(rate*.05));
+    const crossfade=op.crossfade??0;if(!Number.isSafeInteger(crossfade)||crossfade<0||crossfade>max||remaining<=crossfade)throw Error('Invalid cut crossfade (max 50 ms and adjacent samples).');
+    v.crossfade=crossfade;n=remaining-crossfade;
+   }
+   out.push(v);
+  }
+  return {ops:out,frames:n};
+ }
+ function render(buffer,ops,{onProgress=()=>{}}={}){
+  const w=audio.openWav(buffer),meta=source(buffer),plan=validate(ops,w.frames,w.sampleRate);
+  let tracks=Array.from({length:w.channels},(_,c)=>Float32Array.from({length:w.frames},(_,i)=>{const v=w.readAt(i,c);if(!Number.isFinite(v))throw Error('Nonfinite source sample.');return v;}));
+  for(let j=0;j<plan.ops.length;j++){
+   const {kind,start:a,end:b,db,crossfade:k}=plan.ops[j];onProgress(j,plan.ops.length,kind);
+   tracks=tracks.map(x=>{
+    if(kind==='trim')return x.slice(a,b);
+    if(kind==='cut'){
+     const y=new Float32Array(x.length-(b-a)-k);y.set(x.subarray(0,a-k));
+     for(let i=0;i<k;i++){const u=(i+.5)/k;y[a-k+i]=x[a-k+i]*(1-u)+x[b+i]*u;}
+     y.set(x.subarray(b+k),a);return y;
+    }
+    if(kind==='reverse'){x.subarray(a,b).reverse();return x;}
+    for(let i=a;i<b;i++){const u=b-a===1?0:(i-a)/(b-a-1);const g=kind==='gain'?10**(db/20):kind==='silence'?0:kind==='fade-in'?u:1-u;x[i]*=g;if(!Number.isFinite(x[i]))throw Error('Edit overflow.');}
+    return x;
+   });
+  }
+  onProgress(plan.ops.length,plan.ops.length,'complete');
+  const n=plan.frames,encoded=tools.encode({frames:n,channels:meta.channels,sampleRate:meta.rate,readAt:(i,c)=>tracks[c][i]},'wav32f');
+  return {buffer:encoded.buffer,frames:n,rate:meta.rate,channels:meta.channels,duration:n/meta.rate,ops:plan.ops};
+ }
+ function history(initial=[],limit=40){
+  const copy=x=>JSON.parse(JSON.stringify(x));let a=[copy(initial)],i=0;
+  return {get current(){return copy(a[i]);},get canUndo(){return i>0;},get canRedo(){return i<a.length-1;},push(v){a=a.slice(0,i+1);a.push(copy(v));if(a.length>limit)a.shift();i=a.length-1;return this.current;},undo(){if(i>0)i--;return this.current;},redo(){if(i<a.length-1)i++;return this.current;}};
+ }
+ function range(start,end,rate,frames){if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||!Number.isInteger(rate)||!Number.isSafeInteger(frames))throw Error('Invalid selection.');const a=Math.round(start*rate),b=Math.round(end*rate);if(a<0||a>=b||b>frames)throw Error('Selection outside current timeline.');return {start:a,end:b};}
+ function resample(x,from,to){
+  if(!(x instanceof Float32Array)||!x.length||![from,to].every(v=>Number.isInteger(v)&&v>=8000&&v<=192000))throw Error('Invalid sample rate.');
+  if(from===to)return x.slice();
+  const n=Math.max(1,Math.round(x.length*to/from));if(n>MAX)throw Error('Resampled audio exceeds budget.');
+  const out=new Float32Array(n),radius=32,phases=256,cutoff=.94*Math.min(1,to/from),table=[];
+  for(let p=0;p<phases;p++){const a=new Float64Array(radius*2),f=p/phases;for(let k=0;k<a.length;k++){const d=k-radius+1-f,z=d*cutoff;a[k]=Math.abs(d)<radius?cutoff*(z===0?1:Math.sin(Math.PI*z)/(Math.PI*z))*(.5+.5*Math.cos(Math.PI*d/radius)):0;}table.push(a);}
+  for(let i=0;i<n;i++){const pos=i*from/to,base=Math.floor(pos),a=table[Math.min(phases-1,Math.floor((pos-base)*phases))];let sum=0,weight=0;for(let k=0;k<a.length;k++){const j=base+k-radius+1;if(j>=0&&j<x.length){sum+=x[j]*a[k];weight+=a[k];}}out[i]=Math.abs(weight)>1e-12?sum/weight:0;}
+  return out;
+ }
+ function exportWav(buffer,{rate='keep',format='wav24',dither=false,seed=1,start=0,end=null}={}){
+  const w=audio.openWav(buffer);source(buffer);end=end??w.frames;
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>w.frames||!['wav16','wav24','wav32f'].includes(format)||typeof dither!=='boolean'||!Number.isSafeInteger(seed)||seed<0||seed>4294967295)throw Error('Invalid export settings.');
+  const hz=rate==='keep'?w.sampleRate:Number(rate);if(!Number.isInteger(hz)||hz<8000||hz>192000)throw Error('Invalid export sample rate.');
+  const n=Math.max(1,Math.round((end-start)*hz/w.sampleRate));if(n*w.channels>MAX)throw Error('Export exceeds 8 million channel samples.');
+  const x=Array.from({length:w.channels},(_,c)=>resample(Float32Array.from({length:end-start},(_,i)=>{const v=w.readAt(start+i,c);if(!Number.isFinite(v))throw Error('Nonfinite export sample.');return v;}),w.sampleRate,hz));
+  let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const bits=format==='wav16'?16:format==='wav24'?24:32,apply=dither&&format!=='wav32f',lsb=2**(1-bits);
+  const r=tools.encode({frames:n,channels:w.channels,sampleRate:hz,readAt:(i,c)=>x[c][i]+(apply?(rand()-rand())*lsb:0)},format);
+  return {...r,dither:apply,seed:apply?seed:null,note:'TPDF dither before integer quantization; no noise shaping. Windowed-sinc SRC, 64 taps / 256 phases, not independently conformance-tested.'};
+ }
+ function project(meta,ops){
+  if(!meta||typeof meta.name!=='string'||meta.name.length>255||!/^[a-f0-9]{64}$/.test(meta.sha256)||!Number.isSafeInteger(meta.frames)||meta.frames<1||![1,2].includes(meta.channels)||meta.frames*meta.channels>MAX)throw Error('Invalid project source.');
+  const p=validate(ops,meta.frames,meta.rate);
+  return {kind:'tone-legion-waveform-project',version:1,source:{name:meta.name,sha256:meta.sha256,frames:meta.frames,rate:meta.rate,channels:meta.channels},ops:p.ops};
+ }
+ /* ---- Several ranges at once, rendered block by block so full songs fit ---- */
+ const MAX_RANGES=MAX_OPS-1,BLOCK=65536,MAX_BYTES=512*1048576,FORMATS={wav16:{bits:16,float:false},wav24:{bits:24,float:false},wav32f:{bits:32,float:true}};
+ const between=(list,frames)=>{const out=[];let at=0;for(const r of list){if(r.start>at)out.push({start:at,end:r.start});at=r.end;}if(at<frames)out.push({start:at,end:frames});return out;};
+ // The parts of the source that stay, in source frames. mode 'keep' keeps the ranges, 'cut' removes them.
+ function segments(mode,ranges,frames,rate){
+  if(!['keep','cut'].includes(mode)||!Array.isArray(ranges)||!ranges.length)throw Error('Select at least one range.');
+  if(ranges.length>MAX_RANGES)throw Error('Use up to '+MAX_RANGES+' ranges.');
+  const list=ranges.map(r=>({start:r.start,end:r.end})).sort((a,b)=>a.start-b.start);
+  list.forEach((r,i)=>{if(!Number.isSafeInteger(r.start)||!Number.isSafeInteger(r.end)||r.start<0||r.end<=r.start||r.end>frames||i&&r.start<list[i-1].end)throw Error('Ranges must be inside the recording and must not overlap.');});
+  const cuts=mode==='cut'?list:between(list,frames);
+  // validate() holds the cut rules. Last cut first, so the earlier positions do not move.
+  validate(cuts.map(r=>({kind:'cut',start:r.start,end:r.end})).reverse(),frames,rate);
+  return between(cuts,frames);
+ }
+ function wavHeader(frames,channels,rate,{bits,float}){
+  const align=channels*bits/8,len=frames*align,size=float?56:44,d=new DataView(new ArrayBuffer(size)),word=(p,s)=>{for(let i=0;i<s.length;i++)d.setUint8(p+i,s.charCodeAt(i));};
+  if(len+size>MAX_BYTES)throw Error('The result would exceed 512 MiB. Choose 16-bit or a shorter selection.');
+  word(0,'RIFF');d.setUint32(4,size-8+len+len%2,true);word(8,'WAVE');word(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,float?3:1,true);d.setUint16(22,channels,true);d.setUint32(24,rate,true);d.setUint32(28,rate*align,true);d.setUint16(32,align,true);d.setUint16(34,bits,true);
+  if(float){word(36,'fact');d.setUint32(40,4,true);d.setUint32(44,frames,true);}
+  word(size-8,'data');d.setUint32(size-4,len,true);
+  return d.buffer;
+ }
+ /* source: {frames, rate, channels, read(from,count) -> Float32Array per channel, raw?: the WAV bytes behind it}.
+    fade is in frames and is applied only where a cut was made, with the same linear ramp as fade-in and fade-out above. */
+ async function renderSegments(source,list,{fade=0,format='wav24',live=()=>true,onProgress=()=>{}}={}){
+  const out=FORMATS[format],{frames,rate,channels,raw}=source;
+  if(!out||!Number.isSafeInteger(fade)||fade<0||fade>Math.round(rate*.05))throw Error('Invalid export settings.');
+  list.forEach((s,i)=>{if(!Number.isSafeInteger(s.start)||!Number.isSafeInteger(s.end)||s.start<0||s.end<=s.start||s.end>frames||i&&s.start<list[i-1].end)throw Error('Invalid selection.');});
+  const total=list.reduce((n,s)=>n+s.end-s.start,0);if(!total)throw Error('Select at least one range.');
+  const width=out.bits/8,parts=[wavHeader(total,channels,rate,out)],untouched=raw&&raw.bits===out.bits&&raw.float===out.float,scale=2**(out.bits-1);
+  let done=0,clipped=0;
+  for(const {start,end} of list){
+   const n=end-start,ramp=Math.min(fade,Math.floor(n/2)),head=start>0?ramp:0,tail=end<frames?ramp:0;
+   const gain=i=>i<head?(head===1?0:i/(head-1)):i>=n-tail?(tail===1?0:1-(i-(n-tail))/(tail-1)):1;
+   for(const [a,b,faded] of [[0,head,true],[head,n-tail,false],[n-tail,n,true]]){
+    if(b<=a)continue;
+    // Samples that do not change are passed through as the source's own bytes: bit-exact and no memory.
+    if(!faded&&untouched){parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
+    for(let at=a;at<b;at+=BLOCK){
+     if(!live())return null;
+     const count=Math.min(BLOCK,b-at),tracks=await source.read(start+at,count),view=new DataView(new ArrayBuffer(count*channels*width));
+     for(let i=0,p=0;i<count;i++){const g=faded?gain(at+i):1;for(let c=0;c<channels;c++,p+=width){
+      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('Nonfinite source sample.');
+      if(out.float){view.setFloat32(p,x,true);continue;}
+      if(x>1||x<-1)clipped++;const v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));
+      if(width===2)view.setInt16(p,v,true);else{view.setUint8(p,v);view.setUint8(p+1,v>>8);view.setUint8(p+2,v>>16);}
+     }}
+     parts.push(view.buffer);done+=count;onProgress(done,total);
+    }
+   }
+  }
+  if(total*channels*width%2)parts.push(new Uint8Array(1));
+  onProgress(total,total);
+  return {blob:new Blob(parts,{type:'audio/wav'}),frames:total,rate,channels,duration:total/rate,clippedSamples:clipped};
+ }
+ return {MAX,MAX_OPS,MAX_RANGES,source,validate,render,history,range,resample,exportWav,project,segments,renderSegments};
+})(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLEditor=api;})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
+/* Shared waveform range picker: zoom, drag handles, typed times and preview.
+   Every position is a whole sample frame, so what is selected is what gets saved. */
+(function(root){const api=(function rangeFactory(){
+ 'use strict';
+ const BUCKET=256;
+ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+ function formatTime(frame,rate){const ms=Math.round(frame*1000/rate),m=Math.floor(ms/60000);return m+':'+((ms%60000)/1000).toFixed(3).padStart(6,'0');}
+ // "1:02.5", "62.5" and "62,5" are all the same moment. Null when it is not a time.
+ function parseTime(text,rate){
+  const m=/^\s*(?:(\d{1,3}):)?(\d{1,6}(?:[.,]\d*)?|[.,]\d+)\s*$/.exec(String(text));if(!m)return null;
+  const seconds=Number(m[2].replace(',','.'));if(m[1]!==undefined&&seconds>=60)return null;
+  return Math.round((Number(m[1]||0)*60+seconds)*rate);
+ }
+ // A range edge can never cross its other edge or a neighbouring range.
+ function moveEdge(ranges,index,edge,frame,frames){
+  const r=ranges[index],low=edge==='start'?(ranges[index-1]?.end??0):r.start+1,high=edge==='start'?r.end-1:(ranges[index+1]?.start??frames);
+  return ranges.map((x,i)=>i===index?{...x,[edge]:clamp(Math.round(frame),low,high)}:{...x});
+ }
+ // A new range in free space: around the marker when it is free, otherwise in the widest gap.
+ function freeRange(ranges,frames,marker){
+  const gaps=[];let at=0;for(const r of [...ranges,{start:frames,end:frames}]){if(r.start-at>1)gaps.push([at,r.start]);at=r.end;}
+  if(!gaps.length)return null;
+  const [a,b]=gaps.find(([a,b])=>marker>=a&&marker<b)||gaps.reduce((x,y)=>y[1]-y[0]>x[1]-x[0]?y:x),length=Math.max(1,Math.min(b-a,Math.round(frames/10))),mid=marker>=a&&marker<b?marker:(a+b)/2;
+  const start=clamp(Math.round(mid-length/2),a,b-length);return {start,end:start+length};
+ }
+ // Zoom so that the focus point stays where it is on screen.
+ function zoomView(view,factor,focus,frames,min){
+  const span=view.to-view.from,next=Math.round(clamp(span/factor,Math.min(min,frames),frames)),where=clamp((focus-view.from)/span,0,1);
+  const from=clamp(Math.round(focus-where*next),0,frames-next);return {from,to:from+next};
+ }
+ // Lowest and highest sample of every 256 frames, over all channels, for the whole file.
+ async function summarize(source,{live=()=>true,onProgress=()=>{}}={}){
+  const out=new Float32Array(Math.ceil(source.frames/BUCKET)*2),step=BUCKET*256;
+  for(let at=0;at<source.frames;at+=step){
+   if(!live())return null;
+   const count=Math.min(step,source.frames-at),tracks=await source.read(at,count);
+   for(let i=0;i<count;i+=BUCKET){let low=0,high=0;for(const t of tracks)for(let k=i,end=Math.min(count,i+BUCKET);k<end;k++){const v=t[k];if(v<low)low=v;else if(v>high)high=v;}const b=(at+i)/BUCKET*2;out[b]=low;out[b+1]=high;}
+   onProgress(at+count,source.frames);
+   await new Promise(done=>setTimeout(done));
+  }
+  return out;
+ }
+
+ /* ---- The component ---- */
+ const TONES={keep:{inside:'#72e5e7',outside:'#46555e',fill:'rgba(114,229,231,.14)',edge:'#72e5e7'},cut:{inside:'#ff8f7a',outside:'#72e5e7',fill:'rgba(255,110,90,.17)',edge:'#ff8f7a'},noise:{inside:'#c3a6ff',outside:'#56707b',fill:'rgba(165,125,255,.2)',edge:'#c3a6ff'}};
+ let uid=0;
+ function create(host,{source,peaks,editor,ranges=[],multi=false,tone='keep',name='Selection',onChange=()=>{},onCommit=()=>{}}){
+  const {frames,rate}=source,min=Math.max(64,Math.round(rate*.02)),id='rp'+(++uid);
+  const copy=list=>list.map(r=>({start:r.start,end:r.end}));
+  let list=copy(ranges),saved=JSON.stringify(list),active=0,view={from:0,to:frames},marker=0,head=null,edge='start',detail=null,asked='',playing=null,url='',run=0,dead=false;
+  const make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
+  const button=(text,label,action)=>{const b=make('button','secondary rp-btn',text);b.type='button';if(label)b.setAttribute('aria-label',label);b.addEventListener('click',action);return b;};
+  const box=make('div','rp '+tone),bar=make('div','rp-bar'),stage=make('div','rp-stage'),canvas=make('canvas'),grips=make('div','rp-grips'),pan=make('input','rp-pan'),ticks=make('div','rp-ticks'),chips=make('div','rp-chips'),fields=make('div','rp-fields'),transport=make('div','rp-bar'),message=make('p','rp-msg'),audio=make('audio');
+  box.setAttribute('role','group');box.setAttribute('aria-label',name+' on the waveform');
+  // The waveform is the playback marker's own slider, beside the handles rather than around them.
+  canvas.tabIndex=0;canvas.setAttribute('role','slider');canvas.setAttribute('aria-label','Playback marker');canvas.setAttribute('aria-valuemin','0');canvas.setAttribute('aria-valuemax',String(frames/rate));
+  pan.type='range';pan.min=0;pan.setAttribute('aria-label','Scroll the waveform');
+  message.setAttribute('role','status');audio.preload='auto';audio.volume=.8;
+  const zoomIn=button('Zoom +','Zoom in',()=>zoom(2)),zoomOut=button('Zoom −','Zoom out',()=>zoom(.5)),fit=button('Fit all','',()=>{view={from:0,to:frames};render();}),show=button('Zoom to selection','',()=>{const r=list[active];if(!r)return;const pad=Math.max(min/2,Math.round((r.end-r.start)*.1)),span=Math.min(frames,Math.max(min,r.end-r.start+2*pad)),from=clamp(Math.round((r.start+r.end-span)/2),0,frames-span);view={from,to:from+span};render();});
+  bar.append(zoomOut,zoomIn,show,fit);
+  stage.append(canvas,grips);
+  const field=(which,label)=>{const l=make('label','',label),input=make('input');input.type='text';input.inputMode='decimal';input.autocomplete='off';input.spellcheck=false;input.id=id+'-'+which;l.htmlFor=input.id;l.append(input);
+   input.addEventListener('change',()=>typed(which,input));input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();typed(which,input);}});return {l,input};};
+  const start=field('start','Start'),end=field('end','End');
+  const add=button(multi?'Add range':'Select a range','',()=>{const r=freeRange(list,frames,marker);if(!r||multi&&list.length>=editor.MAX_RANGES){say(r?'That is the most ranges one edit can hold.':'There is no free space for another range.');return;}list.push(r);list.sort((a,b)=>a.start-b.start);active=list.indexOf(r);render();commit();});
+  const remove=button(multi?'Remove range':'Clear','',()=>removeActive());
+  fields.append(start.l,end.l,add,remove);
+  const playSel=button('Play selection','',()=>{const r=list[active];if(r)play([r]);}),playMark=button('Play from marker','',()=>play([{start:marker<frames?marker:0,end:frames}])),stop=button('Stop','',()=>audio.pause());
+  transport.append(playSel,playMark,stop);
+  box.append(bar,stage,pan,ticks,chips,fields,transport,message,audio);host.append(box);
+
+  const say=text=>{message.textContent=text;};
+  const width=()=>stage.clientWidth||1,toX=f=>(f-view.from)/(view.to-view.from)*width(),toFrame=x=>clamp(Math.round(view.from+x/width()*(view.to-view.from)),0,frames);
+  const inside=f=>list.findIndex(r=>f>=r.start&&f<r.end);
+
+  function draw(){
+   const w=stage.clientWidth,h=stage.clientHeight,k=Math.min(2,root.devicePixelRatio||1);if(!w||!h)return;
+   if(canvas.width!==Math.round(w*k)||canvas.height!==Math.round(h*k)){canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);}
+   const c=canvas.getContext('2d'),colors=TONES[box.dataset.tone||tone],span=view.to-view.from,per=span/w;c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h);
+   for(const r of list){const a=Math.max(0,toX(r.start)),b=Math.min(w,toX(r.end));if(b>a){c.fillStyle=colors.fill;c.fillRect(a,0,b-a,h);}}
+   // Close up, draw the real samples; further out, the stored peaks are exact enough.
+   const close=per<BUCKET,have=close&&detail&&detail.from<=view.from&&detail.to>=view.to;if(close&&!have)load();
+   const mid=h/2,scale=h/2-6;let r=0;
+   for(let x=0;x<w;x++){
+    const a=Math.floor(view.from+x*per),b=Math.min(frames,Math.max(a+1,Math.floor(view.from+(x+1)*per)));let low=0,high=0;
+    if(have){for(const t of detail.tracks)for(let i=a-detail.from;i<b-detail.from;i++){const v=t[i];if(v<low)low=v;if(v>high)high=v;}}
+    else for(let i=Math.floor(a/BUCKET);i<=Math.floor((b-1)/BUCKET);i++){if(peaks[2*i]<low)low=peaks[2*i];if(peaks[2*i+1]>high)high=peaks[2*i+1];}
+    const f=a+per/2;while(r<list.length&&list[r].end<=f)r++;
+    c.fillStyle=list[r]&&f>=list[r].start?colors.inside:colors.outside;
+    const top=mid-Math.min(1,high)*scale,bottom=mid-Math.max(-1,low)*scale;c.fillRect(x,top,1,Math.max(1,bottom-top));
+   }
+   c.fillStyle=colors.edge;for(const r of list)for(const f of [r.start,r.end]){const x=toX(f);if(x>=-1&&x<=w+1)c.fillRect(clamp(x-1,0,w-2),0,2,h);}
+   for(const [f,color] of [[marker,'#ffd166'],[head,'#ffffff']]){if(f===null||f<view.from||f>view.to)continue;c.fillStyle=color;c.fillRect(clamp(toX(f)-.75,0,w-1.5),0,1.5,h);}
+  }
+  async function load(){
+   const span=view.to-view.from,from=Math.max(0,view.from-span),to=Math.min(frames,view.to+span),key=from+':'+to;if(asked===key)return;asked=key;
+   try{const tracks=await source.read(from,to-from);if(dead||asked!==key)return;detail={from,to,tracks};draw();}catch{}
+  }
+
+  function grip(index,which){
+   const g=make('button','rp-grip '+which);g.type='button';g.dataset.index=index;g.dataset.edge=which;g.setAttribute('role','slider');g.setAttribute('aria-valuemin','0');g.setAttribute('aria-valuemax',String(frames/rate));g.append(make('span'));
+   g.addEventListener('focus',()=>{edge=which;if(active!==index){active=index;render();}const f=list[index]?.[which];if(f!==undefined&&(f<view.from||f>view.to))reveal(f);});
+   g.addEventListener('keydown',e=>{
+    const step=e.altKey?1:Math.round(rate*(e.shiftKey?.01:.1)),big=rate;let f=list[index][which];
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown')f-=step;else if(e.key==='ArrowRight'||e.key==='ArrowUp')f+=step;else if(e.key==='PageDown')f-=big;else if(e.key==='PageUp')f+=big;else if(e.key==='Home')f=0;else if(e.key==='End')f=frames;else return;
+    e.preventDefault();list=moveEdge(list,index,which,f,frames);const now=list[index][which];if(now<view.from||now>view.to)reveal(now);else render();
+   });
+   g.addEventListener('keyup',commit);g.addEventListener('blur',commit);
+   return g;
+  }
+  function reveal(frame){const span=view.to-view.from,from=clamp(Math.round(frame-span/2),0,frames-span);view={from,to:from+span};render();}
+  function zoom(factor,focus){
+   const r=list[active],seen=f=>f!==undefined&&f>=view.from&&f<=view.to;
+   view=zoomView(view,factor,focus??(seen(r?.[edge])?r[edge]:seen(marker)&&marker?marker:(view.from+view.to)/2),frames,min);render();
+  }
+  function render(){
+   if(dead)return;
+   active=clamp(active,0,Math.max(0,list.length-1));
+   if(grips.childElementCount!==list.length*2)grips.replaceChildren(...list.flatMap((_,i)=>[grip(i,'start'),grip(i,'end')]));
+   for(const g of grips.children){
+    const i=Number(g.dataset.index),which=g.dataset.edge,f=list[i][which],x=toX(f),text=formatTime(f,rate),label=(multi?'Range '+(i+1):name)+' '+which;
+    g.style.left=clamp(x,0,width())+'px';g.style.visibility=f<view.from||f>view.to?'hidden':'';g.classList.toggle('active',i===active);
+    // A handle out of view stays reachable with the keyboard.
+    if(g.style.visibility){g.style.visibility='';g.classList.add('away');}else g.classList.remove('away');
+    g.setAttribute('aria-label',label);g.setAttribute('aria-valuenow',(f/rate).toFixed(3));g.setAttribute('aria-valuetext',text);
+   }
+   const r=list[active];for(const [f,which] of [[start,'start'],[end,'end']]){f.input.value=r?formatTime(r[which],rate):'';f.input.disabled=!r;f.input.removeAttribute('aria-invalid');}
+   if(multi){
+    chips.replaceChildren(...list.map((r,i)=>{const b=button((i+1)+' · '+formatTime(r.start,rate)+' – '+formatTime(r.end,rate),'Range '+(i+1)+', '+formatTime(r.start,rate)+' to '+formatTime(r.end,rate),()=>{active=i;if(r.end<view.from||r.start>view.to)reveal(r.start);else render();chips.children[i]?.focus();});b.classList.add('rp-chip');b.setAttribute('aria-pressed',String(i===active));return b;}));
+    chips.hidden=list.length<2;
+   }else chips.hidden=true;
+   add.hidden=!multi&&list.length>0;remove.disabled=!r;playSel.disabled=!r;stop.disabled=!playing;
+   const span=view.to-view.from,zoomed=span<frames;pan.hidden=!zoomed;pan.max=frames-span;pan.step=Math.max(1,Math.round(span/50));pan.value=view.from;
+   zoomOut.disabled=fit.disabled=!zoomed;zoomIn.disabled=span<=min;show.disabled=!r;
+   ticks.replaceChildren(...[view.from,(view.from+view.to)/2,view.to].map(f=>make('span','',formatTime(f,rate))));
+   canvas.setAttribute('aria-valuenow',(marker/rate).toFixed(3));canvas.setAttribute('aria-valuetext',formatTime(marker,rate));
+   draw();
+  }
+  function commit(){const now=JSON.stringify(list);if(now===saved)return;saved=now;say('');onCommit(copy(list));}
+  function changed(){onChange(copy(list));}
+  function typed(which,input){
+   const r=list[active];if(!r)return;
+   if(input.value===formatTime(r[which],rate))return;
+   let f=parseTime(input.value,rate);
+   const bad=text=>{input.setAttribute('aria-invalid','true');say(text);};
+   if(f===null)return bad('Type a time like 1:23.5 or 83.5.');
+   // Times are shown to the millisecond, so the shown full length means the exact end.
+   if(f>frames){if(f-frames>rate/1000)return bad('The recording ends at '+formatTime(frames,rate)+'.');f=frames;}
+   if(which==='start'?f>=r.end:f<=r.start)return bad(which==='start'?'The start must be before the end.':'The end must be after the start.');
+   const next=moveEdge(list,active,which,f,frames);list=next;edge=which;render();commit();
+   say(next[active][which]===f?'':'Stopped at the next range, so they do not overlap.');
+  }
+  function removeActive(){if(!list.length)return;list.splice(active,1);active=Math.max(0,active-1);render();commit();add.hidden||add.focus({preventScroll:true});}
+
+  /* Preview: the chosen parts, as a 16-bit copy every browser can play. */
+  function position(){let left=Math.round(audio.currentTime*rate);for(const s of playing){const n=s.end-s.start;if(left<n)return s.start+left;left-=n;}return playing.at(-1).end;}
+  async function play(parts,fade=0){
+   const mine=++run;audio.pause();say('');
+   try{
+    const out=await editor.renderSegments(source,parts,{fade,format:'wav16',live:()=>mine===run&&!dead});if(!out||mine!==run||dead)return;
+    for(const other of document.querySelectorAll('audio'))other.pause();
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(out.blob);audio.src=url;playing=parts;
+    await audio.play();
+   }catch(e){if(mine===run&&!dead)say(e.name==='NotAllowedError'?'The browser blocked playback. Press play again.':'This could not be played: '+e.message);}
+  }
+  let frame=0;
+  const tick=()=>{if(dead||!playing||audio.paused)return;head=position();if(head>view.to||head<view.from)reveal(Math.min(frames,head+(view.to-view.from)/2));else draw();frame=requestAnimationFrame(tick);};
+  audio.addEventListener('play',()=>{stop.disabled=false;cancelAnimationFrame(frame);tick();});
+  audio.addEventListener('pause',()=>{cancelAnimationFrame(frame);head=null;stop.disabled=true;playing=null;draw();});
+  const toggle=()=>{if(!audio.paused)audio.pause();else if(list[active])play([list[active]]);else play([{start:marker<frames?marker:0,end:frames}]);};
+
+  /* Pointer: drag a handle, drag empty waveform to draw a range, tap to place the marker, pinch to zoom. */
+  const fingers=new Map();let drag=null,pinch=0;
+  const x=e=>e.clientX-stage.getBoundingClientRect().left;
+  stage.addEventListener('pointerdown',e=>{
+   if(e.button)return;fingers.set(e.pointerId,x(e));
+   if(fingers.size===2){if(drag){list=drag.before;drag=null;render();changed();}const [a,b]=[...fingers.values()];pinch=Math.abs(a-b);return;}
+   const g=e.target.closest('.rp-grip');
+   drag={id:e.pointerId,x:x(e),before:copy(list),kind:g?'edge':'new',moved:false};
+   if(g){active=Number(g.dataset.index);edge=drag.edge=g.dataset.edge;drag.offset=x(e)-toX(list[active][edge]);g.focus({preventScroll:true});e.preventDefault();render();}
+   else{drag.anchor=toFrame(x(e));drag.taken=inside(drag.anchor)>=0&&multi;}
+   try{stage.setPointerCapture(e.pointerId);}catch{}
+  });
+  stage.addEventListener('pointermove',e=>{
+   if(!fingers.has(e.pointerId))return;fingers.set(e.pointerId,x(e));
+   if(fingers.size===2){const [a,b]=[...fingers.values()],now=Math.abs(a-b);if(pinch>10&&now>10)zoom(now/pinch,toFrame((a+b)/2));pinch=now;return;}
+   if(!drag||drag.id!==e.pointerId)return;
+   const at=x(e),over=at<0?at:at>width()?at-width():0;
+   if(!drag.moved&&Math.abs(at-drag.x)<6)return;
+   // Dragging past either side scrolls the zoomed view along.
+   if(over&&view.to-view.from<frames){const span=view.to-view.from,from=clamp(Math.round(view.from+over/width()*span*.25),0,frames-span);view={from,to:from+span};}
+   if(drag.kind==='edge'){drag.moved=true;list=moveEdge(list,active,drag.edge,toFrame(at-drag.offset),frames);}
+   else{
+    if(!drag.moved){
+     if(drag.taken)return;
+     if(!multi)list=[];else if(list.length>=editor.MAX_RANGES){say('That is the most ranges one edit can hold.');drag=null;return;}
+     const next=list.findIndex(r=>r.start>drag.anchor),i=next<0?list.length:next;
+     drag.low=list[i-1]?.end??0;drag.high=list[i]?.start??frames;if(drag.high-drag.low<1){drag=null;return;}
+     list.splice(i,0,{start:drag.low,end:drag.low+1});active=i;drag.moved=true;
+    }
+    const to=clamp(toFrame(at),drag.low,drag.high),a=clamp(drag.anchor,drag.low,drag.high-1);
+    list[active]={start:Math.min(a,to),end:Math.max(a+1,to)};edge=to<a?'start':'end';
+   }
+   render();changed();
+  });
+  const release=(e,cancelled)=>{
+   if(!fingers.delete(e.pointerId)||!drag||drag.id!==e.pointerId)return;const d=drag;drag=null;
+   if(cancelled){list=d.before;render();changed();return;}
+   if(d.kind==='new'&&!d.moved){marker=toFrame(d.x);const i=inside(marker);if(i>=0)active=i;if(!audio.paused)play([{start:marker<frames?marker:0,end:frames}]);render();return;}
+   commit();
+  };
+  stage.addEventListener('pointerup',e=>release(e,false));stage.addEventListener('pointercancel',e=>release(e,true));
+  stage.addEventListener('wheel',e=>{
+   if(e.ctrlKey||e.metaKey){e.preventDefault();zoom(e.deltaY<0?1.4:1/1.4,toFrame(x(e)));}
+   else if(view.to-view.from<frames&&(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))){e.preventDefault();const span=view.to-view.from,from=clamp(Math.round(view.from+(e.deltaX||e.deltaY)/width()*span),0,frames-span);view={from,to:from+span};render();}
+  },{passive:false});
+  pan.addEventListener('input',()=>{const span=view.to-view.from,from=clamp(Math.round(Number(pan.value)),0,frames-span);view={from,to:from+span};render();});
+  box.addEventListener('keydown',e=>{
+   if(e.target.matches('input')||e.ctrlKey||e.metaKey)return;
+   const onWave=e.target===canvas||e.target.classList.contains('rp-grip');
+   if(e.key==='+'||e.key==='='){e.preventDefault();zoom(2);}
+   else if(e.key==='-'){e.preventDefault();zoom(.5);}
+   else if((e.key==='['||e.key===']')&&list[active]){e.preventDefault();const at=playing?position():marker;list=moveEdge(list,active,e.key==='['?'start':'end',at,frames);render();commit();}
+   else if(onWave&&e.key===' '){e.preventDefault();toggle();}
+   else if(onWave&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeActive();}
+   else if(e.target===canvas){
+    const step=Math.round(rate*(e.shiftKey?.01:.1));let f=marker;
+    if(e.key==='ArrowLeft')f-=step;else if(e.key==='ArrowRight')f+=step;else if(e.key==='PageDown')f-=rate;else if(e.key==='PageUp')f+=rate;else if(e.key==='Home')f=0;else if(e.key==='End')f=frames;else return;
+    e.preventDefault();marker=clamp(f,0,frames);if(marker<view.from||marker>view.to)reveal(marker);else render();
+   }
+  });
+  // Space on a handle is a keypress for this component, not a click.
+  grips.addEventListener('keyup',e=>{if(e.key===' ')e.preventDefault();});
+  // Only one thing plays at a time.
+  const quiet=e=>{if(e.target!==audio)audio.pause();};document.addEventListener('play',quiet,true);
+  canvas.repaint=render;const sizes=new ResizeObserver(()=>render());sizes.observe(stage);render();
+
+  return {
+   element:box,
+   get ranges(){return copy(list);},
+   set(next){list=copy(next).sort((a,b)=>a.start-b.start);saved=JSON.stringify(list);audio.pause();render();},
+   tone(value){box.dataset.tone=value;box.className='rp '+value;draw();},
+   play,pause(){run++;audio.pause();},
+   destroy(){dead=true;run++;audio.pause();document.removeEventListener('play',quiet,true);audio.removeAttribute('src');sizes.disconnect();if(url)URL.revokeObjectURL(url);box.remove();}
+  };
+ }
+ return {BUCKET,formatTime,parseTime,moveEdge,freeRange,zoomView,summarize,create};
+})();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLRange=api;})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
+/* Trim audio: open a file at its own sample rate, pick ranges, keep or cut them, save a WAV. */
+(function(root){const api=(function trimFactory(){
+ 'use strict';
+ const MiB=1048576,MAX_SECONDS=600;
+ const needsConverter=message=>Object.assign(Error(message),{needsConverter:true});
+ // The sample rate written in the file. The browser decoder would otherwise resample to its own.
+ async function fileRate(blob){
+  const bytes=async(at,n)=>new Uint8Array(await blob.slice(at,at+n).arrayBuffer());
+  const text=(b,at,n=4)=>String.fromCharCode(...b.subarray(at,at+n)),be=(b,at,n=4)=>{let v=0;for(let i=0;i<n;i++)v=v*256+b[at+i];return v;},le=(b,at)=>(b[at]|b[at+1]<<8|b[at+2]<<16|b[at+3]<<24)>>>0;
+  let at=0,head=await bytes(0,12);
+  if(text(head,0,3)==='ID3'){at=10+((head[6]&127)<<21|(head[7]&127)<<14|(head[8]&127)<<7|head[9]&127)+(head[5]&16?10:0);head=await bytes(at,12);}
+  if(head.length<8)return null;
+  // SBR streams announce half the rate they play at, so a low AAC rate cannot be trusted.
+  const aac=rate=>rate>24000?{rate}:null;
+  if(text(head,0)==='fLaC'){const d=await bytes(at+18,4);return d.length<4?null:{rate:d[0]<<12|d[1]<<4|d[2]>>4,bits:((d[2]&1)<<4|d[3]>>4)+1};}
+  if(text(head,0)==='OggS'){const page=await bytes(at,400),p=27+page[26];if(text(page,p+1,6)==='vorbis')return {rate:le(page,p+12)};return text(page,p,8)==='OpusHead'?{rate:48000}:null;}
+  if(text(head,0)==='RIFF'||text(head,0)==='FORM'){
+   const riff=text(head,0)==='RIFF';
+   for(let p=at+12,n=0;n<1000&&p+8<=blob.size;n++){
+    const h=await bytes(p,26),len=riff?le(h,4):be(h,4);
+    if(riff&&text(h,0)==='fmt ')return {rate:le(h,12)};
+    // AIFF stores the rate as an 80-bit float.
+    if(!riff&&text(h,0)==='COMM')return {rate:Math.round(be(h,18)*2**((be(h,16,2)&32767)-16383-31))};
+    p+=8+len+len%2;
+   }
+   return null;
+  }
+  if(text(head,4)==='ftyp'){
+   const find=async(from,to,name)=>{const out=[];for(let p=from,n=0;n<1000&&p+8<=to;n++){const h=await bytes(p,16);let len=be(h,0),skip=8;if(len===1){len=be(h,8,8);skip=16;}if(!len)len=to-p;if(len<skip)break;if(text(h,4)===name)out.push([p+skip,Math.min(to,p+len)]);p+=len;}return out;};
+   const inner=async(box,name)=>box&&(await find(...box,name))[0];
+   for(const moov of await find(0,blob.size,'moov'))for(const trak of await find(...moov,'trak')){
+    const mdia=await inner(trak,'mdia'),hdlr=await inner(mdia,'hdlr'),mdhd=await inner(mdia,'mdhd');
+    if(!hdlr||!mdhd||text(await bytes(hdlr[0]+8,4),0)!=='soun')continue;
+    const d=await bytes(mdhd[0],24),rate=be(d,d[0]===1?20:12),stsd=await inner(await inner(await inner(mdia,'minf'),'stbl'),'stsd');
+    return stsd&&text(await bytes(stsd[0]+12,4),0)==='mp4a'?aac(rate):{rate};
+   }
+   return null;
+  }
+  if(head[0]===255&&(head[1]&246)===240)return aac([96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350][head[2]>>2&15]);
+  // MP3: two frame headers in a row that agree.
+  const scan=await bytes(at,65536);
+  const frame=p=>{
+   const version=scan[p+1]>>3&3,layer=scan[p+1]>>1&3,bit=scan[p+2]>>4,index=scan[p+2]>>2&3;
+   if(scan[p]!==255||(scan[p+1]&224)!==224||version===1||!layer||!bit||bit===15||index===3)return null;
+   const rate=[44100,48000,32000][index]/(version===3?1:version===2?2:4),v1=version===3;
+   const kbps=(v1?[[32,40,48,56,64,80,96,112,128,160,192,224,256,320],[32,48,56,64,80,96,112,128,160,192,224,256,320,384],[32,64,96,128,160,192,224,256,288,320,352,384,416,448]]:[[8,16,24,32,40,48,56,64,80,96,112,128,144,160],[8,16,24,32,40,48,56,64,80,96,112,128,144,160],[32,48,56,64,80,96,112,128,144,160,176,192,224,256]])[layer-1][bit-1];
+   const pad=scan[p+2]>>1&1;
+   return {rate,length:layer===3?(Math.floor(12000*kbps/rate)+pad)*4:Math.floor((layer===1&&!v1?72000:144000)*kbps/rate)+pad};
+  };
+  for(let p=0;p+4<scan.length;p++){const a=frame(p);if(a&&frame(p+a.length)?.rate===a.rate)return {rate:a.rate};}
+  return null;
+ }
+ function wavSource(blob,info,tools){
+  const {channels,rate,bits,float,blockAlign,dataStart,frames}=info,sample=tools.sampleReader(info),width=bits/8;
+  return {frames,rate,channels,bits,float,format:float?'wav32f':bits<=16?'wav16':'wav24',raw:{blob,dataStart,blockAlign,bits,float},
+   async read(from,count){
+    const view=new DataView(await blob.slice(dataStart+from*blockAlign,dataStart+(from+count)*blockAlign).arrayBuffer());
+    return Array.from({length:channels},(_,c)=>{const x=new Float32Array(count);for(let i=0,p=c*width;i<count;i++,p+=blockAlign)x[i]=sample(view,p);return x;});
+   }};
+ }
+ const limits=source=>{
+  if(source.rate<8000||source.rate>192000)throw Error('Selecting ranges works from 8 to 192 kHz; this file is '+source.rate/1000+' kHz.');
+  if(source.frames/source.rate>MAX_SECONDS)throw Error('This recording is '+(source.frames/source.rate/60).toFixed(1)+' minutes; the limit is 10 minutes.');
+  return source;
+ };
+ // A picked file as samples at its own rate. convert is passed only once the user has allowed the converter.
+ async function open(file,{tools,decode,convert=null,busy={}}){
+  const info=await tools.wavInfo(file);
+  if(info)return limits(wavSource(file,info,tools));
+  if(convert){const wav=await convert(file),made=await tools.wavInfo(wav);if(!made)throw Error('The converter could not read this file.');return limits(wavSource(wav,made,tools));}
+  if(file.size>128*MiB)throw Error('Files of this type can be up to 128 MB. WAV files can be any size.');
+  const found=await fileRate(file);
+  if(!found||!decode||found.rate<8000||found.rate>192000)throw needsConverter('This browser cannot read this file at its original sample rate on its own.');
+  if(busy.decoding)throw Error('The previous file is still being released from memory. Try again in a moment.');
+  let audio;busy.decoding=true;
+  try{audio=await decode(await file.arrayBuffer(),found.rate);}catch{throw needsConverter('This browser cannot read this file type on its own.');}finally{busy.decoding=false;}
+  if(audio.sampleRate!==found.rate)throw needsConverter('This browser would change the sample rate of this file.');
+  const channels=audio.numberOfChannels;if(channels!==1&&channels!==2)throw Error('This file has '+channels+' channels. Mono and stereo work here.');
+  const data=Array.from({length:channels},(_,c)=>audio.getChannelData(c)),bits=found.bits===16?16:24;
+  return limits({frames:audio.length,rate:audio.sampleRate,channels,bits:found.bits||null,float:false,decoded:true,format:bits===16?'wav16':'wav24',
+   async read(from,count){return data.map(x=>x.subarray(from,from+count));}});
+ }
+
+ /* ---- The Trim screen ---- */
+ function screen({template,host,icon,F,Q,T,E,R}){
+  const flow=template.content.firstElementChild.cloneNode(true),el=name=>flow.querySelector('[data-el="'+name+'"]');
+  const clock=(f,rate)=>R.formatTime(f,rate);
+  let file=null,source=null,picker=null,history=null,token=0,state='setup',url='';
+  flow.querySelector('.qf-flow-head').prepend(icon);
+  el('input').id='trim-input';el('pick').htmlFor='trim-input';
+  const say=(name,text,bad=false)=>{el(name).textContent=text;el(name).classList.toggle('bad',bad);};
+  const mode=()=>flow.querySelector('input[name=trim-mode]:checked').value;
+  const fadeMs=()=>{const v=Number(el('fade').value);return Number.isFinite(v)?Math.min(50,Math.max(0,v)):5;};
+  const fadeFrames=()=>Math.round(source.rate*fadeMs()/1000);
+  const parts=()=>E.segments(mode(),picker.ranges,source.frames,source.rate);
+
+  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();a.onerror=null;if(a.fallbackUrl){URL.revokeObjectURL(a.fallbackUrl);a.fallbackUrl=null;}a.removeAttribute('src');el('download').removeAttribute('href');}
+  function update(){
+   stale();say('message','');
+   let text,ok=false;
+   try{const list=parts(),total=list.reduce((n,s)=>n+s.end-s.start,0);ok=true;text='Result: '+clock(total,source.rate)+' of '+clock(source.frames,source.rate)+(list.length>1?', joined from '+list.length+' parts':'')+'.';}
+   catch(e){text=!picker.ranges.length?'Select at least one range.':/entire/.test(e.message)?'That would cut the whole recording. Select less.':e.message;}
+   say('readout',text,!ok);
+   el('save').disabled=el('play-result').disabled=!ok||state==='working';
+   el('undo').disabled=!history.canUndo;el('redo').disabled=!history.canRedo;
+  }
+  const snapshot=()=>({mode:mode(),fade:fadeMs(),ranges:picker.ranges});
+  function record(){const now=snapshot();if(JSON.stringify(now)!==JSON.stringify(history.current))history.push(now);update();}
+  function restore(value,done){
+   flow.querySelector('input[name=trim-mode][value='+value.mode+']').checked=true;el('fade').value=value.fade;picker.tone(value.mode);picker.set(value.ranges);update();say('message',done);
+  }
+
+  function forget(){
+   token++;stale();picker?.destroy();picker=source=history=file=null;el('panel').hidden=true;el('hint').hidden=true;el('convert-row').hidden=true;el('convert').checked=false;el('input').value='';
+  }
+  function reset(){forget();el('work').hidden=true;el('drop').hidden=false;say('status','');}
+  async function load(){
+   const mine=++token,live=()=>mine===token,f=file;
+   el('convert-row').hidden=true;say('status','Reading your file…');
+   try{
+    if(f.size<12)throw Error('That file is empty. Choose another one.');
+    const convert=el('convert').checked?input=>Q.convertToWav(input,{status:t=>{if(live())say('status',/^Downloading/.test(t)?'Downloading the converter…':'Converting to WAV…');}}):null;
+    const opened=await open(f,{tools:T,decode:Q.browserDecoder(),convert,busy:Q.busy});if(!live())return;
+    const peaks=await R.summarize(opened,{live,onProgress:(i,n)=>{if(live())say('status','Drawing the waveform: '+Math.floor(100*i/n)+'%');}});if(!peaks||!live())return;
+    source=opened;say('status','');
+    el('meta').textContent=[F.clock(source.frames/source.rate),source.channels===1?'Mono':'Stereo',source.rate/1000+' kHz',source.bits?source.bits+'-bit'+(source.float?' float':''):'',F.megabytes(f.size)].filter(Boolean).join(' · ');
+    const ranges=[{start:Math.round(source.frames/4),end:Math.max(Math.round(source.frames/4)+1,Math.round(source.frames*3/4))}];
+    el('panel').hidden=false;el('hint').hidden=false;
+    el('format').value=source.format;
+    picker=R.create(el('picker'),{source,peaks,editor:E,ranges,multi:true,tone:mode(),name:'Selection',onChange:update,onCommit:record});
+    history=E.history(snapshot());update();
+   }catch(e){
+    if(!live())return;
+    if(e.needsConverter){el('convert-row').hidden=false;say('status',e.message+' Allow the converter to open it.',true);}
+    else say('status',el('convert').checked?'The converter could not open this file. '+e.message:e.message,true);
+   }
+  }
+  function choose(f){
+   if(state==='working'||!f)return;
+   forget();file=f;el('drop').hidden=true;el('work').hidden=false;el('name').textContent=f.name;el('meta').textContent=F.megabytes(f.size);load();
+  }
+
+  async function save(){
+   if(!source||state==='working')return;
+   const mine=token,live=()=>mine===token;picker.pause();stale();
+   const busy=v=>{state=v?'working':'setup';for(const x of flow.querySelectorAll('[data-el="panel"] button,[data-el="panel"] input,[data-el="panel"] select,[data-el="replace"]'))x.disabled=v;};
+   try{
+    const list=parts(),fade=fadeFrames(),format=el('format').value;busy(true);say('message','Saving…');
+    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Saving: '+Math.floor(100*i/n)+'%')});
+    busy(false);if(!out||!live())return;update();
+    url=URL.createObjectURL(out.blob);
+    const audio=el('result-audio');T.previewFallback(audio,out.blob);audio.src=url;
+    el('download').href=url;el('download').download=F.outputName(file.name,'trimmed');
+    el('facts').textContent=[clock(out.frames,out.rate),out.rate/1000+' kHz',out.channels===1?'mono':'stereo',{wav16:'16-bit',wav24:'24-bit',wav32f:'32-bit float'}[format],F.megabytes(out.blob.size)].join(' · ')+(out.clippedSamples?' · '+out.clippedSamples+' samples went over full scale and were limited to it':'')+'. Your original file is unchanged.';
+    el('result').hidden=false;say('message','Your trimmed audio is ready.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
+   }catch(e){busy(false);if(live()){update();say('message',e.message,true);}}
+  }
+
+  el('input').addEventListener('change',()=>choose(el('input').files[0]));
+  el('replace').addEventListener('click',()=>el('input').click());
+  el('another').addEventListener('click',()=>{if(state!=='working'){reset();el('title').focus({preventScroll:true});scrollTo(0,0);}});
+  el('convert').addEventListener('change',()=>{if(el('convert').checked&&file)load();});
+  flow.addEventListener('dragover',e=>{e.preventDefault();flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
+  flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');choose(e.dataTransfer.files[0]);});
+  for(const radio of flow.querySelectorAll('input[name=trim-mode]'))radio.addEventListener('change',()=>{picker.tone(mode());picker.pause();record();});
+  el('fade').addEventListener('change',()=>{el('fade').value=fadeMs();record();});
+  el('format').addEventListener('change',()=>{stale();say('message','');});
+  el('undo').addEventListener('click',()=>{restore(history.undo(),'Undone.');});
+  el('redo').addEventListener('click',()=>{restore(history.redo(),'Redone.');});
+  el('play-result').addEventListener('click',()=>picker.play(parts(),fadeFrames()));
+  el('save').addEventListener('click',save);
+  // Listen on the page: a button that has just been disabled drops the focus there.
+  document.addEventListener('keydown',e=>{
+   if(flow.hidden||!(e.ctrlKey||e.metaKey)||!history||state==='working'||e.target.matches('input[type=text],input[type=number]'))return;
+   const key=e.key.toLowerCase(),redo=key==='y'||key==='z'&&e.shiftKey;if(key!=='z'&&!redo)return;
+   e.preventDefault();restore(redo?history.redo():history.undo(),redo?'Redone.':'Undone.');
+  });
+  host.append(flow);
+  return {choose,get state(){return state;},summary:()=>''};
+ }
+ return {fileRate,wavSource,open,screen};
+})();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTrim=api;})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
 /* QuickFlow: task-first homepage and the Remove vocals flow. All audio work is done by the existing local engines. */
 (function(root){const F=(function flowFactory(){
  'use strict';
@@ -1532,6 +2151,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  const model=(mb,thing)=>['Allow the model download (about '+mb+' MB)','The AI model comes from Hugging Face and its engine from jsDelivr. Your '+thing+' is not sent anywhere.'];
  const CONVERTER=['Allow the converter download (about 10 MB)','FFmpeg, from jsDelivr. Your file is converted on your device and not sent anywhere.'];
  const TASKS={
+  trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
@@ -1848,7 +2468,9 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   // A task screen that was hidden has no size until now.
   for(const c of document.querySelectorAll('[data-view="'+next+'"] canvas'))c.repaint?.();
  }
- for(const key of Object.keys(TASKS))makeFlow(key);
+ for(const key of Object.keys(TASKS))if(!TASKS[key].screen)makeFlow(key);
+ // Trim has its own screen: it edits on the page instead of running a job.
+ flows.trim=root.TLTrim.screen({template:$('trim-template'),host:$('flows'),icon:document.querySelector('.task-card[href="#trim"] .task-icon').cloneNode(true),F,Q,T,E:root.TLEditor,R:root.TLRange});
  addEventListener('hashchange',route);
  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-view="'+view+'"] h1').focus();});
  $('home-input').addEventListener('change',()=>hold($('home-input').files[0]));$('home-file-clear').addEventListener('click',()=>hold(null));

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New Trim audio card: zoomable waveform with drag handles and typed start and end times, keep or cut up to 23 ranges, short fades at each cut, undo and redo, play the selection or the result, and save a WAV at the file's own sample rate. Recordings up to 10 minutes.
 - Security: the ONNX Runtime and FFmpeg engines are now checked against pinned SHA-256 fingerprints before they run, and model links point to exact versions.
 - Security: tighter page rules on Stem Separator, Editor and Workstation; exported reports strip hidden characters from file names.
 - Fixed: Workstation speech validation always failed, and it rejected a vocals-plus-instrumental result.

@@ -34,6 +34,7 @@
  const model=(mb,thing)=>['Allow the model download (about '+mb+' MB)','The AI model comes from Hugging Face and its engine from jsDelivr. Your '+thing+' is not sent anywhere.'];
  const CONVERTER=['Allow the converter download (about 10 MB)','FFmpeg, from jsDelivr. Your file is converted on your device and not sent anywhere.'];
  const TASKS={
+  trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
@@ -350,7 +351,9 @@
   // A task screen that was hidden has no size until now.
   for(const c of document.querySelectorAll('[data-view="'+next+'"] canvas'))c.repaint?.();
  }
- for(const key of Object.keys(TASKS))makeFlow(key);
+ for(const key of Object.keys(TASKS))if(!TASKS[key].screen)makeFlow(key);
+ // Trim has its own screen: it edits on the page instead of running a job.
+ flows.trim=root.TLTrim.screen({template:$('trim-template'),host:$('flows'),icon:document.querySelector('.task-card[href="#trim"] .task-icon').cloneNode(true),F,Q,T,E:root.TLEditor,R:root.TLRange});
  addEventListener('hashchange',route);
  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-view="'+view+'"] h1').focus();});
  $('home-input').addEventListener('change',()=>hold($('home-input').files[0]));$('home-file-clear').addEventListener('click',()=>hold(null));
