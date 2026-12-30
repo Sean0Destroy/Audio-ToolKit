@@ -39,7 +39,7 @@
   for(let at=0;at<source.frames;at+=step){
    if(!live())return null;
    const count=Math.min(step,source.frames-at),tracks=await source.read(at,count);
-   for(let i=0;i<count;i+=BUCKET){let low=0,high=0;for(const t of tracks)for(let k=i,end=Math.min(count,i+BUCKET);k<end;k++){const v=t[k];if(v<low)low=v;else if(v>high)high=v;}const b=(at+i)/BUCKET*2;out[b]=low;out[b+1]=high;}
+   for(let i=0;i<count;i+=BUCKET){let low=0,high=0;for(const t of tracks)for(let k=i,end=Math.min(count,i+BUCKET);k<end;k++){const v=t[k];if(!Number.isFinite(v))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');if(v<low)low=v;else if(v>high)high=v;}const b=(at+i)/BUCKET*2;out[b]=low;out[b+1]=high;}
    onProgress(at+count,source.frames);
    await new Promise(done=>setTimeout(done));
   }

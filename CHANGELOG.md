@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: the newer speech model (DPDFNet) cleaned a long recording and then could not save it (64 MiB output limit).
+- Fixed: after Best quality failed, the retry button ticked the download consent itself and started. It now switches to Fast and waits for you.
+- Fixed: Trim audio accepted a float WAV with NaN or Infinity and could write it into the saved file. It now refuses it.
+
 - Faster vocal and instrument separation: the graphics chip (WebGPU) is now tried first, automatically. If there is none, or anything goes wrong while it works, the whole job starts again on the processor by itself and says so. Graphics-chip speed and output have not been measured, and the speed-up is not proven: on the test machine's software graphics adapter the separation model failed to load on WebGPU and the job fell back to the processor. Stem Separator's device choice now defaults to Automatic.
 - Fixed: the graphics-chip path could not start at all in current browsers (ONNX Runtime 1.18.0 calls `requestAdapterInfo()`, which they removed).
 - New "Speed and quality" choice on Remove vocals and Separate instruments: Fastest, Fast (default, same as before) and Best quality. Fastest overlaps parts by a tenth instead of a quarter, so there are fewer of them (about 16% fewer on a 3½ minute song, none on a very short one); joins may be slightly rougher.

@@ -137,3 +137,21 @@ test('the trim card and screen have every part the script asks for',()=>{
  const used=new Set([...read('trim.js').matchAll(/(?:\bel\(|\bsay\()'([a-z-]+)'/g)].map(m=>m[1]));assert.ok(used.size>18,String(used.size));
  for(const name of used)assert.ok(template.includes('data-el="'+name+'"'),name);
 });
+
+test('a float file with NaN or Infinity is refused when the waveform is read',async()=>{
+ for(const bad of [NaN,Infinity,-Infinity])for(const channel of [0,1]){
+  // encode() refuses such samples, so they are written into the finished file.
+  const bytes=new Uint8Array(await wav(70000,()=>.25,{channels:2}).arrayBuffer());new DataView(bytes.buffer).setFloat32(56+(69000*2+channel)*4,bad,true);
+  await assert.rejects(R.summarize(await open(new Blob([bytes]))),/NaN or Infinity/,String(bad));
+ }
+});
+test('NaN or Infinity is never written into a saved file',async()=>{
+ for(const bad of [NaN,Infinity]){
+  const bytes=new Uint8Array(await wav(1000,()=>.25).arrayBuffer());new DataView(bytes.buffer).setFloat32(56+500*4,bad,true);
+  const source=await open(new Blob([bytes]));
+  // Same format copies the source bytes; the other formats and the fades re-encode them.
+  for(const format of ['wav32f','wav24','wav16'])await assert.rejects(E.renderSegments(source,[r(0,1000)],{format}),/NaN or Infinity/,format);
+  await assert.rejects(E.renderSegments(source,[r(499,900)],{fade:4,format:'wav32f'}),/NaN or Infinity/,'inside a fade');
+  assert.equal((await E.renderSegments(source,[r(0,400)],{format:'wav32f'})).frames,400,'a part without them is still fine');
+ }
+});

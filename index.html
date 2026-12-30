@@ -364,7 +364,7 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <div class="qf-consent" data-el="consent-box"><label><input data-el="consent" type="checkbox"><span><strong data-el="consent-title"></strong><small data-el="consent-note"></small></span></label><label data-el="cache-row"><input data-el="cache" type="checkbox"><span>Keep the model in this browser for next time</span></label></div>
 <div data-el="convert-row" class="qf-consent" hidden><label><input data-el="convert" type="checkbox"><span><strong>Allow the converter (about 10 MB)</strong><small>FFmpeg, from jsDelivr. It turns this file into a WAV on your device.</small></span></label></div>
 <p data-el="message" class="qf-message" role="status"></p>
-<button data-el="retry" type="button" class="secondary wide" hidden>Try again with Fast (about 166 MB model)</button>
+<button data-el="retry" type="button" class="secondary wide" hidden>Switch to Fast (about 166 MB model)</button>
 <button data-el="run" type="button" class="qf-btn wide" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 3.5v17M16 7v10M20 10v4"/></svg><span data-el="run-label">Remove vocals</span></button>
 <button data-el="back-results" type="button" class="secondary wide" hidden>Back to your results</button>
 <p class="qf-fine" data-el="fine"></p></div></div>
@@ -1664,12 +1664,15 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    for(const [a,b,faded] of [[0,head,true],[head,n-tail,false],[n-tail,n,true]]){
     if(b<=a)continue;
     // Samples that do not change are passed through as the source's own bytes: bit-exact and no memory.
-    if(!faded&&untouched){parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
+    if(!faded&&untouched){
+     // Float samples can be NaN or Infinity, so they are read before their bytes are copied.
+     if(out.float)for(let at=a;at<b;at+=BLOCK){if(!live())return null;if((await source.read(start+at,Math.min(BLOCK,b-at))).some(t=>!t.every(Number.isFinite)))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');}
+     parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
     for(let at=a;at<b;at+=BLOCK){
      if(!live())return null;
      const count=Math.min(BLOCK,b-at),tracks=await source.read(start+at,count),view=new DataView(new ArrayBuffer(count*channels*width));
      for(let i=0,p=0;i<count;i++){const g=faded?gain(at+i):1;for(let c=0;c<channels;c++,p+=width){
-      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('Nonfinite source sample.');
+      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');
       if(out.float){view.setFloat32(p,x,true);continue;}
       if(x>1||x<-1)clipped++;const v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));
       if(width===2)view.setInt16(p,v,true);else{view.setUint8(p,v);view.setUint8(p+1,v>>8);view.setUint8(p+2,v>>16);}
@@ -1727,7 +1730,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   for(let at=0;at<source.frames;at+=step){
    if(!live())return null;
    const count=Math.min(step,source.frames-at),tracks=await source.read(at,count);
-   for(let i=0;i<count;i+=BUCKET){let low=0,high=0;for(const t of tracks)for(let k=i,end=Math.min(count,i+BUCKET);k<end;k++){const v=t[k];if(v<low)low=v;else if(v>high)high=v;}const b=(at+i)/BUCKET*2;out[b]=low;out[b+1]=high;}
+   for(let i=0;i<count;i+=BUCKET){let low=0,high=0;for(const t of tracks)for(let k=i,end=Math.min(count,i+BUCKET);k<end;k++){const v=t[k];if(!Number.isFinite(v))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');if(v<low)low=v;else if(v>high)high=v;}const b=(at+i)/BUCKET*2;out[b]=low;out[b+1]=high;}
    onProgress(at+count,source.frames);
    await new Promise(done=>setTimeout(done));
   }
@@ -2650,8 +2653,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
   el('run').addEventListener('click',run);
-  // One press: the same song again with the standard model.
-  el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=true;run();});
+  // Switches to the standard model. Its download is allowed and started by the person, not by this button.
+  el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=false;say('Fast is selected. Tick “'+el('consent-title').textContent+'” above, then press “'+chosen()[3]+'”.');el('consent').focus();});
   el('cancel').addEventListener('click',()=>{cancel();show('setup');say('Cancelled. Your '+task.noun+' is unchanged.');el('run').focus();});
   el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
   el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});

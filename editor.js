@@ -113,12 +113,15 @@
    for(const [a,b,faded] of [[0,head,true],[head,n-tail,false],[n-tail,n,true]]){
     if(b<=a)continue;
     // Samples that do not change are passed through as the source's own bytes: bit-exact and no memory.
-    if(!faded&&untouched){parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
+    if(!faded&&untouched){
+     // Float samples can be NaN or Infinity, so they are read before their bytes are copied.
+     if(out.float)for(let at=a;at<b;at+=BLOCK){if(!live())return null;if((await source.read(start+at,Math.min(BLOCK,b-at))).some(t=>!t.every(Number.isFinite)))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');}
+     parts.push(raw.blob.slice(raw.dataStart+(start+a)*raw.blockAlign,raw.dataStart+(start+b)*raw.blockAlign));done+=b-a;continue;}
     for(let at=a;at<b;at+=BLOCK){
      if(!live())return null;
      const count=Math.min(BLOCK,b-at),tracks=await source.read(start+at,count),view=new DataView(new ArrayBuffer(count*channels*width));
      for(let i=0,p=0;i<count;i++){const g=faded?gain(at+i):1;for(let c=0;c<channels;c++,p+=width){
-      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('Nonfinite source sample.');
+      const x=tracks[c][i]*g;if(!Number.isFinite(x))throw Error('This file has damaged samples (NaN or Infinity), so it cannot be used. Export it again from the program that made it.');
       if(out.float){view.setFloat32(p,x,true);continue;}
       if(x>1||x<-1)clipped++;const v=Math.min(scale-1,Math.max(-scale,Math.round(x*scale)));
       if(width===2)view.setInt16(p,v,true);else{view.setUint8(p,v);view.setUint8(p+1,v>>8);view.setUint8(p+2,v>>16);}
