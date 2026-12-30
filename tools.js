@@ -336,6 +336,29 @@ async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
  onProgress(total,total);
  return new Blob(writer.finish().parts,{type:'audio/wav'});
 }
+// Turns a whole WAV up or down so its loudest sample sits at targetDb. Reads in blocks; writes 24-bit at the source rate.
+async function peakNormalize(blob,info,targetDb,{onProgress=()=>{},live=()=>true}={}){
+ const {channels,rate,bits,blockAlign,dataStart,frames}=info,width=bits/8,sample=sampleReader(info),step=65536,len=frames*channels*3;
+ if(!Number.isFinite(targetDb)||targetDb>0||targetDb< -60)throw Error('Normalization target must be -60 to 0 dBFS.');
+ if(len+44>512*1048576)throw Error('The 24-bit result would exceed 512 MiB. Use a shorter selection or a lower sample rate.');
+ const block=async start=>new DataView(await blob.slice(dataStart+start*blockAlign,dataStart+Math.min(frames,start+step)*blockAlign).arrayBuffer());
+ let peak=0;
+ for(let start=0;start<frames;start+=step){
+  if(!live())return null;onProgress(start,2*frames);const view=await block(start);
+  for(let p=0;p+width<=view.byteLength;p+=width)peak=Math.max(peak,Math.abs(finite(sample(view,p))));
+ }
+ if(!peak)throw Error('This recording is silent, so there is nothing to adjust.');
+ const gain=10**(targetDb/20)/peak,header=new DataView(new ArrayBuffer(44)),parts=[header.buffer];
+ word(header,0,'RIFF');header.setUint32(4,36+len+len%2,true);word(header,8,'WAVE');word(header,12,'fmt ');header.setUint32(16,16,true);header.setUint16(20,1,true);header.setUint16(22,channels,true);header.setUint32(24,rate,true);header.setUint32(28,rate*channels*3,true);header.setUint16(32,channels*3,true);header.setUint16(34,24,true);word(header,36,'data');header.setUint32(40,len,true);
+ for(let start=0;start<frames;start+=step){
+  if(!live())return null;onProgress(frames+start,2*frames);const view=await block(start),out=new Uint8Array(view.byteLength/width*3);
+  for(let p=0,o=0;p+width<=view.byteLength;p+=width,o+=3){const v=Math.min(8388607,Math.max(-8388608,Math.round(sample(view,p)*gain*8388608)));out[o]=v;out[o+1]=v>>8;out[o+2]=v>>16;}
+  parts.push(out);
+ }
+ if(len%2)parts.push(new Uint8Array(1));
+ onProgress(2*frames,2*frames);
+ return {blob:new Blob(parts,{type:'audio/wav'}),sourcePeakDbfs:20*Math.log10(peak),gainDb:20*Math.log10(gain)};
+}
 function longRestorePlan(frames,channels,sampleRate,mode){
  if(!Number.isSafeInteger(frames)||frames<1||![1,2].includes(channels)||!Number.isInteger(sampleRate)||sampleRate<8000||sampleRate>192000)throw Error('Full-song repair accepts mono/stereo WAV at 8–192 kHz.');
  if(!['denoise','reduce-center','center-only'].includes(mode))throw Error('Unknown full-song repair mode.');
@@ -417,5 +440,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

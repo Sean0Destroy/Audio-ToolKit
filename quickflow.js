@@ -4,9 +4,9 @@
  const clock=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
  const megabytes=b=>(b/1e6).toFixed(b<1e7?1:0)+' MB';
  // "My Song.mp3" + "instrumental" -> "My Song - instrumental.wav", safe on every desktop file system.
- function outputName(source,kind){
+ function outputName(source,kind,ext='wav'){
   const base=String(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
-  return (base||'song')+' - '+kind+'.wav';
+  return (base||'audio')+' - '+kind+'.'+ext;
  }
  function describe(info){return [clock(info.seconds),info.channels===1?'Mono':'Stereo',(info.rate/1000)+' kHz',info.bits+'-bit'+(info.float?' float':'')];}
  // Real peaks of a WAV of any size: one short read per bar, so a 600 MB file costs no more than a small one.
@@ -30,13 +30,52 @@
   else if(step===2&&known)detail=m.progress+' of '+m.max+(m.max===1?' part done':' parts done');
   return {step,ratio,percent:known?Math.floor(ratio*100):null,detail,caption:known?(step===1?'downloaded':step===2?'separated':'converted'):''};
  }
- return {clock,megabytes,outputName,describe,peaks,progressView};
+ // The words on each task's screen. The engines they call are in flowPage below.
+ const model=(mb,thing)=>['Allow the model download (about '+mb+' MB)','The AI model comes from Hugging Face and its engine from jsDelivr. Your '+thing+' is not sent anywhere.'];
+ const CONVERTER=['Allow the converter download (about 10 MB)','FFmpeg, from jsDelivr. Your file is converted on your device and not sent anywhere.'];
+ const TASKS={
+  'remove-vocals':{name:'Remove vocals',intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+   choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
+   consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
+   fine:'On our test Mac this takes about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
+  separate:{name:'Separate instruments',intro:'Split a song into its parts: vocals, drums, bass and more.',noun:'song',legend:'How many parts?',
+   choices:[['4','Four parts','Vocals, drums, bass and everything else.','Separate into 4 parts','Your four parts are ready'],['6','Six parts','Also pulls out guitar and piano. Piano is the weakest.','Separate into 6 parts','Your six parts are ready']],
+   consent:c=>model(c==='6'?136:166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the parts'],advanced:['stem-separator.html','Advanced'],
+   fine:'This takes longer than the song itself. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
+  clean:{name:'Clean up audio',intro:'Reduce hiss, hum and fan noise, or clean up speech.',noun:'recording',legend:'What needs cleaning?',
+   choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready']],
+   consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:null,
+   steps:c=>c==='speech'?['Read your recording','Load the speech engine','Clean the speech']:['Read your recording','Find and reduce the noise'],advanced:['#quick-clean','More options'],
+   fine:'Best on a computer for long recordings.',note:'Noise reduction can also affect sound you want to keep, so compare it with the original.'},
+  levels:{name:'Improve levels',intro:'Turn a whole recording up or down to a set peak level.',noun:'recording',legend:'How high should the loudest peak be?',
+   choices:[['-1','-1 dBFS','As loud as is sensible without touching full scale.','Set the peak level','Your adjusted audio is ready'],['-3','-3 dBFS','Leaves a little more headroom.','Set the peak level','Your adjusted audio is ready'],['-6','-6 dBFS','Headroom for further mixing.','Set the peak level','Your adjusted audio is ready']],
+   consent:()=>null,steps:()=>['Read your recording','Set the level'],advanced:['#tools','Batch tools'],
+   fine:'This sets the peak level. It is not a loudness (LUFS) master.',note:'Quiet and loud parts keep the same balance. Only the overall level changed.'},
+  convert:{name:'Convert audio',intro:'Change an audio file to another format.',noun:'file',legend:'Convert to',compact:true,
+   choices:[['wav24','WAV 24-bit','Lossless'],['wav16','WAV 16-bit','Lossless'],['flac','FLAC','Lossless, smaller'],['mp3','MP3','320 kbps'],['m4a','M4A','AAC 256 kbps'],['aiff24','AIFF 24-bit','Lossless'],['ogg','OGG','Vorbis']].map(([v,n,d])=>[v,n,d,'Convert to '+n,'Your '+n+' file is ready']),
+   consent:()=>CONVERTER,steps:()=>['Load the converter','Convert your file'],advanced:['media-lab.html','Advanced'],
+   fine:'Files up to 128 MB and 10 minutes.',note:'Tags and artwork are not copied. MP3, M4A and OGG lose some quality.'},
+  repair:{name:'Repair audio',intro:'Fix mains hum, clicks, crackle or clipped peaks.',noun:'clip',legend:'What is wrong with it?',
+   choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Single sharp ticks.'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
+   consent:()=>null,steps:()=>['Read your clip','Repair it'],advanced:['restoration-studio.html','Advanced'],
+   fine:'For short clips: up to about 2 minutes 50 seconds of stereo.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
+ };
+ const REPAIR_SAMPLES=15000000;
+ // Why a picked file cannot work for this task. Empty when it is fine.
+ function problem(key,{size,seconds=null,info=null},choice,quick){
+  if(seconds>600)return quick.tooLong(seconds);
+  if(key==='convert')return size>128*1048576?'The converter takes files up to 128 MB; this one is '+megabytes(size)+'.':'';
+  if(key==='separate'&&choice==='6'&&seconds>500)return 'Six parts fits recordings up to 8 minutes 20 seconds. Choose four parts, or trim the song.';
+  if(key==='repair'&&info&&info.seconds*info.channels*Math.min(info.rate,size>64*1048576?44100:info.rate)>REPAIR_SAMPLES)return 'Repair works on short clips, up to about 2 minutes 50 seconds of stereo. This one is '+clock(info.seconds)+'. Trim it and choose it again.';
+  return quick.pickProblem({size},info);
+ }
+ return {clock,megabytes,outputName,describe,peaks,progressView,TASKS,problem};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=F;else{root.TLFlow=F;(function flowPage(F,Q,T){
  'use strict';
- const {clock}=F,$=id=>document.getElementById(id),flow=$('flow'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const KINDS={instrumental:{title:'Instrumental',ready:'Your instrumental is ready',run:'Remove vocals'},vocals:{title:'Vocals only',ready:'Your vocal track is ready',run:'Keep only the vocals'},both:{title:'',ready:'Your two tracks are ready',run:'Split vocals and music'}};
- let file=null,fileInfo=null,filePeaks=null,blocked='',state='setup',token=0,picked=0,decoding=false;
- let worker=null,helper=null,started=0,ticker=0,ratio=null,results=[],decks=[],sourceUrl='',sourceDeck=null;
+ const {clock,TASKS}=F,$=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,MiB=1048576;
+ const PARTS={vocals:'Vocals',instrumental:'Instrumental',drums:'Drums',bass:'Bass',other:'Everything else',guitar:'Guitar',piano:'Piano'};
+ let decks=[],stemWorker=null,decoding=false,latest=null;
+ const flows={};
 
  /* ---- Waveform player ---- */
  function paint(canvas,data,done,tone){
@@ -76,144 +115,232 @@
   decks.push(api);return api;
  }
 
- /* ---- Setup step ---- */
- const method=()=>document.querySelector('input[name=flow-keep]:checked').value;
- function say(text,bad=false){$('flow-message').textContent=text;$('flow-message').classList.toggle('bad',bad);}
- function refresh(){$('flow-run').disabled=!file||!!blocked;$('flow-run-label').textContent=KINDS[method()].run;$('flow-back-results').hidden=!results.length;}
- function show(next){
-  state=next;flow.dataset.state=next;for(const el of flow.querySelectorAll('[data-step]'))el.hidden=el.dataset.step!==next;
-  Q.busy.vocals=next==='working';for(const d of decks)d.audio.pause();strip();refresh();
- }
- function forget(){if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=null;fileInfo=filePeaks=null;blocked='';picked++;$('flow-file').hidden=true;$('flow-drop').hidden=false;$('flow-input').value='';$('flow-convert-row').hidden=true;$('flow-convert').checked=false;}
- function dropResults(){for(const r of results){r.deck.drop();URL.revokeObjectURL(r.url);}results=[];$('flow-decks').replaceChildren();$('flow-downloads').replaceChildren();}
- async function choose(f){
-  if(state==='working'||!f)return;
-  dropResults();forget();show('setup');
-  if(!Number.isSafeInteger(f.size)||f.size<12){say('That file is empty. Choose another one.',true);return;}
-  file=f;const mine=++picked;
-  $('flow-drop').hidden=true;$('flow-file').hidden=false;$('flow-name').textContent=f.name;$('flow-meta').textContent=F.megabytes(f.size);
-  sourceUrl=URL.createObjectURL(f);sourceDeck=deck({title:'your song',url:sourceUrl,tone:'source'});sourceDeck.el.classList.add('bare');$('flow-source').replaceChildren(sourceDeck.el);
-  const block=text=>{blocked=text;say(text,true);refresh();};
-  sourceDeck.failed=()=>{if(mine===picked&&!blocked)say('This browser cannot play this file type, but it may still be able to process it.');};
-  sourceDeck.audio.addEventListener('loadedmetadata',()=>{const s=sourceDeck?.audio.duration;if(mine!==picked||!Number.isFinite(s))return;if(s>600)block(Q.tooLong(s));else if(!fileInfo)$('flow-meta').textContent=F.clock(s)+' · '+F.megabytes(f.size);});
-  say('');refresh();
-  let info=null;try{info=await T.wavInfo(f);}catch{}
-  if(mine!==picked)return;
-  fileInfo=info;const problem=Q.pickProblem(f,info);
-  if(info)$('flow-meta').textContent=[...F.describe(info),F.megabytes(f.size)].join(' · ');
-  if(problem){block(problem);return;}
-  if(info&&f.size>256*1048576)say('This is a large WAV. It will be converted in pieces as it loads.');
-  try{const r=await F.peaks(f,T,360,()=>mine===picked);if(r){filePeaks=r.peaks;sourceDeck.setData(r.peaks,r.info.seconds);}}catch{}
- }
+ /* ---- The engines, one per task. Each returns what to show, or null when cancelled. ---- */
+ const ask=(job,worker,message,onStatus)=>new Promise((resolve,reject)=>{
+  worker.onerror=e=>reject(Error((e.message||'The engine stopped, often because memory ran out')+'. Close other tabs or try a shorter file.'));
+  worker.onmessage=e=>{const m=e.data;if(!job.live())return;if(m.type==='status')onStatus(m);else if(m.type==='error')reject(Error(m.message));else if(m.type==='done'){if(m.outputs?.length)resolve(m);else reject(Error(m.report?.files?.[0]?.error||'The engine returned no audio.'));}};
+  worker.postMessage(message);
+ });
+ // Turn the picked file into a WAV the engine can read.
+ const read=(job,plan)=>Q.workingFile(job.file,plan,{tools:T,decode:Q.browserDecoder(),live:job.live,decoding:v=>{decoding=v;},
+  status:t=>job.show({step:0,detail:/^Decoding/.test(t)?'Decoding':/^Converting/.test(t)?'Converting to WAV':''}),
+  progress:(i,n)=>job.show({step:0,ratio:i/n,caption:'converted'}),
+  convert:job.converter?f=>Q.convertToWav(f,{started:w=>job.hold(w),status:t=>job.show({step:0,detail:t})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null});
+ const local=decodeRate=>({engine:'dsp',limit:256*MiB,maxSeconds:600,decodeRate});
 
- /* ---- Working step ---- */
- const STEPS=['Read your song','Load the separation model','Separate the vocals'];
- let step=-1;
- function progress(view){
-  const busy=$('flow-ring');ratio=view.step===2?view.ratio:null;
-  if(view.step!==step){step=view.step;$('flow-live').textContent=STEPS[step];}
-  [...$('flow-steps').children].forEach((li,i)=>{li.className=i<step?'done':i===step?'now':'';li.querySelector('small').textContent=i===step?view.detail:i<step?'Done':'';});
-  busy.classList.toggle('spin',view.ratio===null);$('flow-arc').style.strokeDashoffset=view.ratio===null?75:100-100*view.ratio;
-  $('flow-percent').textContent=view.percent===null?'':view.percent+'%';$('flow-caption').textContent=view.percent===null?'Working':view.caption;
-  if(view.percent===null)busy.removeAttribute('aria-valuenow');else busy.setAttribute('aria-valuenow',view.percent);busy.setAttribute('aria-valuetext',STEPS[step]+(view.detail?', '+view.detail:''));
-  paintWork();strip();
+ async function separate(job,plan){
+  Q.checkEngine(plan);const working=await read(job,plan);if(!working)return null;
+  const options={...plan.options};
+  if(options.mode==='stems'&&(await T.wavInfo(working)).seconds*44100*6*options.rows>options.budgetMiB*MiB)options.format='pcm16';
+  stemWorker||=new Worker(plan.script);job.hold(stemWorker);
+  const m=await ask(job,stemWorker,{type:'run',audioFile:working,...options},s=>job.show(F.progressView(s)));
+  const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
+  return {items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
- const paintWork=()=>paint($('flow-work-wave'),filePeaks,ratio||0,'result');
- $('flow-work-wave').repaint=paintWork;sizes.observe($('flow-work-wave'));
- function endWork({keepWorker=false}={}){token++;clearInterval(ticker);if(helper)helper.terminate();helper=null;if(worker&&!keepWorker){worker.terminate();worker=null;}}
- function fail(error){
-  endWork();show('setup');
-  if(error.needsConverter)$('flow-convert-row').hidden=false;
-  say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':error.message.replace(/[^.!?]$/,'$&.')+' Your song is unchanged.',true);
-  if(location.hash==='#remove-vocals')(error.needsConverter?$('flow-convert'):$('flow-run')).focus();
- }
- async function run(){
-  if(state==='working'||!file||blocked)return;
-  if(decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
-  const keep=method();let plan;
-  try{
-   if(!$('flow-consent').checked){say('Allow the model download first, then press the button again.',true);$('flow-consent').focus();return;}
-   if(Q.busy.clean)throw Error('Clean up audio is still working. Let it finish or cancel it first.');
-   plan=Q.plan({task:'voice',method:keep,consent:true,cache:$('flow-cache').checked});Q.checkEngine(plan);
-  }catch(e){say(e.message,true);return;}
-  dropResults();say('');show('working');step=-1;started=performance.now();const mine=++token,live=()=>mine===token;
-  $('flow-work-name').textContent=file.name;progress({step:0,ratio:null,percent:null,detail:''});
-  const tick=()=>{$('flow-elapsed').textContent=F.clock((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
-  $('flow-work-title').focus({preventScroll:true});scrollTo(0,0);
-  try{
-   const working=await Q.workingFile(file,plan,{tools:T,decode:Q.browserDecoder(),live,decoding:v=>{decoding=v;},
-    status:text=>progress({step:0,ratio:null,percent:null,detail:/^Decoding/.test(text)?'Decoding':/^Converting to WAV/.test(text)?'Converting to WAV':''}),
-    progress:(i,n)=>progress(F.progressView({stage:'prepare',progress:i,max:n})),
-    convert:$('flow-convert').checked?f=>Q.convertToWav(f,{started:w=>{helper=w;},status:text=>progress({step:0,ratio:null,percent:null,detail:text})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null});
-   if(!live())return;
-   if(!filePeaks)F.peaks(working,T,360,live).then(r=>{if(r&&live()){filePeaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});
-   if(!worker)worker=new Worker(plan.script);
-   worker.onerror=e=>{if(live())fail(Error((e.message||'The separation engine stopped, often because memory ran out')+'. Close other tabs or try a shorter song.'));};
-   worker.onmessage=e=>{if(!live())return;const m=e.data;
-    if(m.type==='status')progress(F.progressView(m));
-    else if(m.type==='error')fail(Error(m.message));
-    else if(m.type==='done')finish(m,keep).catch(fail);
-   };
-   worker.postMessage({type:'run',audioFile:working,...plan.options});
-  }catch(e){if(live())fail(e);}
- }
+ const ENGINES={
+  'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
+  separate:job=>separate(job,Q.plan({task:'stems',method:job.choice,consent:true,cache:job.cache})),
+  async clean(job){
+   if(job.choice==='speech'){
+    const plan=Q.plan({task:'noise',method:'speech',consent:true});Q.checkEngine(plan);
+    const working=await read(job,plan);if(!working)return null;
+    const m=await ask(job,job.hold(new Worker(plan.script)),{type:'run',file:working},s=>job.show(s.max>0?{step:2,ratio:s.progress/s.max,caption:'cleaned'}:/Download/.test(s.message)?{step:1,detail:'Downloading'}:{step:0}));
+    return {items:[{kind:'cleaned',title:'Cleaned speech',blob:m.outputs[0].blob}]};
+   }
+   const [from,to]=job.range,auto=from===''&&to==='';
+   if(!auto&&(from===''||to===''))throw Error('Enter both noise times, or leave both empty.');
+   const plan=Q.plan({task:'noise',method:'steady',noiseAuto:auto,...(auto?{}:{noiseStart:Number(from),noiseEnd:Number(to)})});Q.checkEngine(plan);
+   const working=await read(job,plan);if(!working)return null;
+   let m;
+   try{m=await ask(job,job.hold(Q.localWorker()),{file:working,options:plan.options},s=>job.show({step:1,ratio:s.progress/s.max,caption:'cleaned'}));}
+   catch(e){if(/No moment with only noise/.test(e.message))throw Error('No moment with only noise was found, so nothing was changed. Enter a time range where only the noise is heard. To remove vocals from a song, use Remove vocals instead.');throw e;}
+   return {items:m.outputs.map(x=>x.name==='removed-residual'?{kind:'removed noise',title:'What was removed',blob:x.blob}:{kind:'cleaned',title:'Cleaned audio',blob:x.blob}),message:m.meta.note.match(/^Noise sample: [^.]+\.[^.]+\.[^.]*s\./)?.[0]||''};
+  },
+  async levels(job){
+   let source=job.file,info=await T.wavInfo(source);
+   if(!info){source=await read(job,local(44100));if(!source)return null;info=await T.wavInfo(source);}
+   if(info.seconds>600)throw Error(Q.tooLong(info.seconds));
+   const r=await T.peakNormalize(source,info,Number(job.choice),{live:job.live,onProgress:(i,n)=>job.show({step:1,ratio:i/n,caption:'done'})});if(!r)return null;
+   return {items:[{kind:'peak '+job.choice+' dB',title:'Adjusted',blob:r.blob}],message:'The loudest peak was '+r.sourcePeakDbfs.toFixed(1)+' dBFS. The level was turned '+(r.gainDb<0?'down':'up')+' by '+Math.abs(r.gainDb).toFixed(1)+' dB.'};
+  },
+  async convert(job){
+   let m;
+   try{m=await ask(job,job.hold(new Worker('media-worker.js')),{type:'convert',consent:true,files:[job.file],options:{profile:job.choice}},s=>job.show(/^Loading/.test(s.message)?{step:0,detail:'Downloading'}:{step:1,detail:/^Encoding/.test(s.message)?'Encoding':'Reading the file'}));}
+   catch(e){throw /Codec operation failed/.test(e.message)?Error('The converter could not read or write this file. It may be damaged, or not be audio.'):e;}
+   const r=m.report.files[0];
+   return {items:[{kind:'converted',title:'Converted',blob:m.outputs[0].blob,ext:r.plan.ext}],format:TASKS.convert.choices.find(c=>c[0]===job.choice)[1],actual:r.actual,message:r.plan.notes.join(' ')};
+  },
+  async repair(job){
+   const working=await read(job,{...local(44100),limit:64*MiB});if(!working)return null;
+   const info=await T.wavInfo(working);if(info.frames*info.channels>15000000)throw Error('Repair works on short clips, up to about 2 minutes 50 seconds of stereo. Trim it and choose it again.');
+   job.show({step:1});
+   const hum=job.choice.startsWith('hum');
+   const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice}},()=>{});
+   if(!hum&&!m.meta.edits)return {items:[],message:'Nothing of that kind was found, so your audio was not changed.'};
+   const [fixed,removed]=m.outputs;
+   return {items:[{kind:'repaired',title:'Repaired',blob:fixed.blob},{kind:'removed',title:'What was removed',blob:removed.blob}],message:hum?'':m.meta.edits.toLocaleString('en-US')+(m.meta.edits===1?' sample was':' samples were')+' repaired.'};
+  }
+ };
 
- /* ---- Results step ---- */
- async function finish(m,keep){
-  if(!Array.isArray(m.outputs)||!m.outputs.length)throw Error('The engine returned no audio.');
-  const took=(performance.now()-started)/1000;endWork({keepWorker:true});
-  const items=[...m.outputs].sort((a,b)=>(a.name==='vocals')-(b.name==='vocals'));
-  show('done');
-  $('flow-done-title').textContent=KINDS[keep].ready;$('flow-done-sub').textContent='Finished in '+F.clock(took)+'. Listen, then download.';
-  const original=deck({title:'Original',url:sourceUrl,tone:'source',data:filePeaks,seconds:m.meta.frames/m.meta.sampleRate});$('flow-decks').append(original.el);results.push({deck:original,url:''});
-  let clipped=0,bytes=0;
-  items.forEach((item,i)=>{
-   const title=KINDS[item.name]?.title||item.name,url=URL.createObjectURL(item.blob),d=deck({title,url,tone:'result',seconds:m.meta.frames/m.meta.sampleRate});
-   results.push({deck:d,url});$('flow-decks').append(d.el);clipped+=item.clippedSamples||0;bytes=item.blob.size;
-   F.peaks(item.blob,T).then(r=>{if(r)d.setData(r.peaks);}).catch(()=>{});
-   const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.name);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+(item.name==='vocals'?'vocals':item.name));$('flow-downloads').append(a);
-  });
-  const facts=[['Format','WAV, 24-bit'],['Quality','44.1 kHz stereo'],['Length',F.clock(m.meta.frames/m.meta.sampleRate)],['Size',F.megabytes(bytes)+(items.length>1?' each':'')]];
-  $('flow-facts').replaceChildren(...facts.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return [a,b];}));
-  $('flow-clipped').hidden=!clipped;$('flow-clipped').textContent=clipped+(clipped===1?' sample':' samples')+' went over full scale and were limited to it.';
-  if(location.hash==='#remove-vocals'){$('flow-done-title').focus({preventScroll:true});scrollTo(0,0);}
+ /* ---- One task screen ---- */
+ function makeFlow(key){
+  const task=TASKS[key],card=document.querySelector('.task-card[href="#'+key+'"]');
+  const flow=$('flow-template').content.firstElementChild.cloneNode(true),el=name=>flow.querySelector('[data-el="'+name+'"]');
+  flow.dataset.view=key;
+  let file=null,info=null,peaks=null,seconds=null,state='setup',token=0,picked=0;
+  let held=[],started=0,ticker=0,ratio=null,step=-1,steps=[],results=[],sourceUrl='',sourceDeck=null;
+
+  flow.querySelector('.qf-flow-head').prepend(card.querySelector('.task-icon').cloneNode(true));
+  el('title').textContent=task.name;el('intro').textContent=task.intro;el('legend').textContent=task.legend;el('fine').textContent=task.fine;el('note').textContent=task.note+' Your original file is unchanged.';
+  el('advanced').href=task.advanced[0];el('advanced').textContent=task.advanced[1];
+  el('drop-title').textContent='Drop your '+task.noun+' here';el('another').textContent='Process another '+task.noun;
+  el('input').id=key+'-input';el('pick').htmlFor=key+'-input';
+  if(key==='convert')el('limits').textContent='Up to 10 minutes and 128 MB.';
+  if(key==='repair')el('limits').textContent='Short clips: up to about 2 minutes 50 seconds of stereo.';
+  const choices=el('choices');choices.classList.toggle('compact',!!task.compact);
+  for(const [value,name,note] of task.choices){
+   const label=document.createElement('label');label.className='qf-choice';
+   const radio=document.createElement('input');radio.type='radio';radio.name='keep-'+key;radio.value=value;radio.checked=value===task.choices[0][0];
+   const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=note;copy.append(a,b);label.append(radio,copy);choices.append(label);
+   radio.addEventListener('change',()=>{say('');ask_consent();refresh();});
+  }
+  const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
+  // Ask for a download only when the chosen method needs one, and again only when the download changes.
+  function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
+
+  function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
+  const why=()=>file?F.problem(key,{size:file.size,seconds,info},chosen()[0],Q):'';
+  function refresh(){
+   const blocked=why();el('run').disabled=!file||!!blocked;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
+   if(blocked)say(blocked,true);
+  }
+  function show(next){
+   state=next;flow.dataset.state=next;for(const x of flow.querySelectorAll('[data-step]'))x.hidden=x.dataset.step!==next;
+   if(next==='working')Q.busy.flow=key;else if(Q.busy.flow===key)Q.busy.flow='';
+   for(const d of decks)d.audio.pause();strip();refresh();
+  }
+  function forget(){if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
+  function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
+  async function choose(f){
+   if(state==='working'||!f)return;
+   dropResults();forget();show('setup');say('');
+   if(!Number.isSafeInteger(f.size)||f.size<12){say('That file is empty. Choose another one.',true);return;}
+   file=f;const mine=++picked;
+   el('drop').hidden=true;el('file').hidden=false;el('name').textContent=f.name;el('meta').textContent=F.megabytes(f.size);
+   sourceUrl=URL.createObjectURL(f);sourceDeck=deck({title:'your '+task.noun,url:sourceUrl,tone:'source'});sourceDeck.el.classList.add('bare');el('source').replaceChildren(sourceDeck.el);
+   sourceDeck.failed=()=>{if(mine===picked&&!why())say('This browser cannot play this file type, but it may still be able to process it.');};
+   sourceDeck.audio.addEventListener('loadedmetadata',()=>{const s=sourceDeck?.audio.duration;if(mine!==picked||!Number.isFinite(s)||info)return;seconds=s;el('meta').textContent=clock(s)+' · '+F.megabytes(f.size);refresh();});
+   refresh();
+   let found=null;try{found=await T.wavInfo(f);}catch{}
+   if(mine!==picked)return;
+   info=found;if(info){seconds=info.seconds;el('meta').textContent=[...F.describe(info),F.megabytes(f.size)].join(' · ');}
+   refresh();if(why())return;
+   if(info&&f.size>256*MiB)say('This is a large WAV. It will be read in pieces.');
+   try{const r=await F.peaks(f,T,360,()=>mine===picked);if(r){peaks=r.peaks;sourceDeck.setData(r.peaks,r.info.seconds);}}catch{}
+  }
+
+  function progress({step:at,ratio:r=null,detail='',caption=''}){
+   const ring=el('ring'),percent=r===null?null:Math.floor(100*Math.min(1,r));ratio=r;
+   if(at!==step){step=at;el('live').textContent=steps[step];}
+   [...el('steps').children].forEach((li,i)=>{li.className=i<step?'done':i===step?'now':'';li.querySelector('small').textContent=i===step?detail:i<step?'Done':'';});
+   ring.classList.toggle('spin',r===null);el('arc').style.strokeDashoffset=r===null?75:100-100*Math.min(1,r);
+   el('percent').textContent=percent===null?'':percent+'%';el('caption').textContent=percent===null?'Working':caption;
+   if(percent===null)ring.removeAttribute('aria-valuenow');else ring.setAttribute('aria-valuenow',percent);ring.setAttribute('aria-valuetext',steps[step]+(detail?', '+detail:''));
+   paintWork();strip();
+  }
+  const paintWork=()=>paint(el('work-wave'),peaks,ratio||0,'result');
+  el('work-wave').repaint=paintWork;sizes.observe(el('work-wave'));
+  function stop(){token++;clearInterval(ticker);for(const w of held)if(w!==stemWorker)w.terminate();held=[];}
+  function release(){if(stemWorker){stemWorker.terminate();stemWorker=null;}}
+  function cancel(){const engine=held.includes(stemWorker);stop();if(engine)release();}
+  function fail(error){
+   cancel();show('setup');
+   if(error.needsConverter)el('convert-row').hidden=false;
+   say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':error.message.replace(/[^.!?]$/,'$&.')+' Your '+task.noun+' is unchanged.',true);
+   if(view===key)el(error.needsConverter?'convert':'run').focus();
+  }
+  async function run(){
+   if(state==='working'||!file||why())return;
+   if(decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
+   const choice=chosen()[0];
+   if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
+   if(Q.busy.flow){say(TASKS[Q.busy.flow].name+' is still working. Let it finish or cancel it first.',true);return;}
+   if(Q.busy.clean){say('The older cleanup panel is still working. Let it finish or cancel it first.',true);return;}
+   dropResults();say('');
+   steps=task.steps(choice);el('steps').replaceChildren(...steps.map(text=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');a.textContent=text;li.append(a,b);return li;}));
+   show('working');step=-1;started=performance.now();const mine=++token,live=()=>mine===token;
+   el('work-name').textContent=file.name;progress({step:0});
+   const tick=()=>{el('elapsed').textContent=clock((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
+   el('work-title').focus({preventScroll:true});scrollTo(0,0);
+   const job={file,choice,live,cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
+    hold:w=>{if(w)held.push(w);return w;},show:v=>{if(live())progress(v);}};
+   const reading=file;
+   if(!peaks)F.peaks(reading,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});
+   try{const r=await ENGINES[key](job);if(r&&live())await finish(r,chosen(),live);}
+   catch(e){if(live())fail(e);}
+  }
+
+  async function finish(r,choice,live){
+   const took=(performance.now()-started)/1000,items=r.items;
+   const first=items.length&&!r.actual?await T.wavInfo(items[0].blob):null;if(!live())return;
+   stop();latest=key;show('done');
+   const length=first?first.seconds:r.actual?.duration??seconds;
+   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+clock(took)+'.')+(items.length?' Listen, then download.':'');
+   el('done').classList.toggle('empty',!items.length);
+   if(items.length){const original=deck({title:'Original',url:sourceUrl,tone:'source',data:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url:''});}
+   let clipped=0,bytes=0;
+   items.forEach((item,i)=>{
+    const url=URL.createObjectURL(item.blob),d=deck({title:item.title,url,tone:'result',seconds:length});
+    results.push({deck:d,url});el('decks').append(d.el);clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
+    F.peaks(item.blob,T).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
+    const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.kind,item.ext);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+item.title.toLowerCase());el('downloads').append(a);
+   });
+   const out=first||r.actual,facts=!out?[]:[['Format',r.format||'WAV, '+(first.float?'32-bit float':first.bits+'-bit')],['Quality',(out.rate/1000)+' kHz '+(out.channels===1?'mono':'stereo')],['Length',clock(length)],[items.length>1?'Largest file':'Size',F.megabytes(bytes)]];
+   el('facts').replaceChildren(...facts.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return [a,b];}));
+   const notes=[r.message,clipped?clipped+(clipped===1?' sample':' samples')+' went over full scale and were limited to it.':''].filter(Boolean).join(' ');
+   el('result-note').hidden=!notes;el('result-note').textContent=notes;
+   if(view===key){el('done-title').focus({preventScroll:true});scrollTo(0,0);}
+  }
+
+  el('input').addEventListener('change',()=>choose(el('input').files[0]));
+  el('replace').addEventListener('click',()=>el('input').click());
+  // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
+  flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
+  flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
+  el('run').addEventListener('click',run);
+  el('cancel').addEventListener('click',()=>{cancel();show('setup');say('Cancelled. Your '+task.noun+' is unchanged.');el('run').focus();});
+  el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
+  el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});
+  el('back-results').addEventListener('click',()=>show('done'));
+  $('flows').append(flow);
+  flows[key]={choose,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
+  ask_consent();show('setup');
  }
 
  /* ---- Homepage: file picked first, job strip, routes ---- */
- let waiting=null;
+ let waiting=null,view='';
  function hold(f){waiting=f||null;$('home').classList.toggle('has-file',!!waiting);$('home-file-bar').hidden=!waiting;if(!waiting){$('home-input').value='';return;}$('home-file-name').textContent=waiting.name;$('tasks').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$('tasks').focus({preventScroll:true});}
  function hand(id){if(!waiting)return;const d=new DataTransfer();d.items.add(waiting);$(id).files=d.files;$(id).dispatchEvent(new Event('change'));hold(null);}
  function strip(){
-  const on=state==='working'||state==='done';$('home-strip').hidden=!on;if(!on||!file)return;
-  $('home-strip-text').textContent=(state==='done'?$('flow-done-title').textContent:STEPS[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+file.name;$('home-strip-link').textContent=state==='done'?'Open results':'View progress';
+  const key=Q.busy.flow||latest,flow=flows[key];$('home-strip').hidden=!flow;if(!flow)return;
+  $('home-strip-text').textContent=TASKS[key].name+': '+flow.summary();$('home-strip-link').textContent=Q.busy.flow?'View progress':'Open results';$('home-strip-link').href='#'+key;
  }
- const TITLES={home:'Tone Legion | AudioToolkit','remove-vocals':'Remove vocals | AudioToolkit','quick-clean':'Clean up audio | AudioToolkit'};
- let view='';
  function route(){
-  const hash=location.hash.slice(1),next=hash==='remove-vocals'||hash==='quick-clean'?hash:'home',moved=view&&view!==next;view=next;
-  for(const el of document.querySelectorAll('[data-view]'))el.hidden=el.dataset.view!==next;
+  const hash=location.hash.slice(1),next=Object.hasOwn(TASKS,hash)||hash==='quick-clean'?hash:'home',moved=view&&view!==next;view=next;
+  for(const x of document.querySelectorAll('[data-view]'))x.hidden=x.dataset.view!==next;
   for(const a of document.querySelectorAll('.site-nav a'))if(a.getAttribute('href')==='#home'){if(next==='home')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
-  document.title=TITLES[next];for(const p of document.querySelectorAll('audio'))p.pause();
-  if(next==='remove-vocals'&&waiting&&state!=='working'){const f=waiting;hold(null);choose(f);}
+  document.title=next==='home'?'Tone Legion | AudioToolkit':(TASKS[next]?.name||'Clean up audio: more options')+' | AudioToolkit';for(const p of document.querySelectorAll('audio'))p.pause();
+  if(flows[next]&&waiting&&flows[next].state!=='working'){const f=waiting;hold(null);flows[next].choose(f);}
   if(next==='quick-clean')hand('quick-file');
   if(next!=='home'){scrollTo(0,0);if(moved)document.querySelector('[data-view="'+next+'"] h1').focus({preventScroll:true});}
   else if(hash&&hash!=='home')document.getElementById(hash)?.scrollIntoView();else if(moved)scrollTo(0,0);
+  // A task screen that was hidden has no size until now.
+  for(const c of document.querySelectorAll('[data-view="'+next+'"] canvas'))c.repaint?.();
  }
+ for(const key of Object.keys(TASKS))makeFlow(key);
  addEventListener('hashchange',route);
  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-view="'+view+'"] h1').focus();});
  $('home-input').addEventListener('change',()=>hold($('home-input').files[0]));$('home-file-clear').addEventListener('click',()=>hold(null));
- $('card-levels').addEventListener('click',e=>{e.preventDefault();$('tools').open=true;$('batch-normalize').checked=true;hand('batch-files');$('nav-batch').click();});
- $('flow-input').addEventListener('change',()=>choose($('flow-input').files[0]));
- $('flow-replace').addEventListener('click',()=>$('flow-input').click());
- // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
- flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
- flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
- for(const r of document.querySelectorAll('input[name=flow-keep]'))r.addEventListener('change',refresh);
- $('flow-run').addEventListener('click',run);
- $('flow-cancel').addEventListener('click',()=>{endWork();show('setup');say('Cancelled. Your song is unchanged.');$('flow-run').focus();});
- $('flow-another').addEventListener('click',()=>{dropResults();forget();show('setup');say('');if(worker){worker.terminate();worker=null;}$('flow-title').focus({preventScroll:true});scrollTo(0,0);});
- $('flow-adjust').addEventListener('click',()=>{show('setup');say('');scrollTo(0,0);$('flow-title').focus({preventScroll:true});});
- $('flow-back-results').addEventListener('click',()=>show('done'));
- addEventListener('beforeunload',e=>{if(state==='working')e.preventDefault();});
- show('setup');route();
+ addEventListener('beforeunload',e=>{if(Q.busy.flow)e.preventDefault();});
+ route();
 })(F,root.TLQuick,root.TLTools);}})(typeof globalThis!=='undefined'?globalThis:this);

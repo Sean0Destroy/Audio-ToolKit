@@ -15,6 +15,10 @@
    if(consent!==true)throw Error('Allow the model download first: tick the box just above the button, then press it again.');
    return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{model:'vocals',rows:4,mode:method,format:'pcm24',budgetMiB:384,provider:'cpu',useCache:cache===true,modelFile:null}};
   }
+  if(task==='stems'&&(method==='4'||method==='6')){
+   if(consent!==true)throw Error('Allow the model download first: tick the box just above the button, then press it again.');
+   return {engine:'stems',script:'stem-worker.js',limit:256*1048576,maxSeconds:600,decodeRate:44100,options:{rows:Number(method),mode:'stems',format:'pcm24',budgetMiB:512,provider:'cpu',useCache:cache===true,modelFile:null}};
+  }
   throw Error('Choose a supported processing method.');
  }
  const labels={'noise-reduced':'Noise-reduced audio','removed-residual':'Removed residual (not an isolated source)','center-reduced':'Stereo center reduced','center-content':'Stereo center content','instrumental':'Instrumental estimate','vocals':'Vocal estimate','speech-enhanced.wav':'Enhanced speech estimate'};
@@ -105,7 +109,7 @@ async function workingFile(file,p,{tools,decode,convert,live=()=>true,status=()=
  return input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
 }
 const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;return Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined;};
- return {plan,label,filename,prepareInput,decodedSpec,tooLong,pickProblem,checkEngine,convertToWav,workingFile,browserDecoder,busy:{clean:false,vocals:false}};
+ return {plan,label,filename,prepareInput,decodedSpec,tooLong,pickProblem,checkEngine,convertToWav,workingFile,browserDecoder,busy:{clean:false,flow:''}};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
  const $=id=>document.getElementById(id),status=(s,bad=false)=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',bad||/^(Unable|Processing failed|Output error)/.test(s));};
@@ -156,7 +160,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   $('quick-results-wrap').hidden=false;
  }
  function localWorker(){
-  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const r=self.TLTools.restoreLong(await file.arrayBuffer(),{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
+  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const data=await file.arrayBuffer();const r=options.job==="repair"?self.TLTools.repair(data,options):self.TLTools.restoreLong(data,{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,buffer,...meta})=>({...meta,blob:new Blob(parts||[buffer],{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels,edits:r.edits}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
  }
  async function launch(){
@@ -166,7 +170,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   try{
    if(!file)throw Error('Choose an audio file first.');const method=$('quick-method').value;
    const p=Q.plan({task,method,consent:$('quick-consent').checked,cache:$('quick-cache').checked,...(method==='steady'?{noiseAuto:$('quick-auto').checked,...($('quick-auto').checked?{}:{noiseStart:number('quick-start'),noiseEnd:number('quick-end')}),strength:number('quick-strength')}:{})});
-   if(Q.busy.vocals)throw Error('Remove vocals is still working. Let it finish or cancel it first.');
+   if(Q.busy.flow)throw Error('Another task is still working. Let it finish or cancel it first.');
    Q.checkEngine(p);
    clearResults();try{$('quick-original').pause();}catch{}controls(true);status('Checking the selected audio…');token=++generation;
    const live=()=>token===generation;
@@ -186,6 +190,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    else worker.postMessage({type:'run',audioFile:working,...p.options});
   }catch(e){if(token!==null&&token!==generation)return;stop();if(e.needsConverter)$('quick-convert-row').hidden=false;status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
  }
+ Q.localWorker=localWorker;
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
  $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(Q.tooLong(s));});
