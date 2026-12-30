@@ -302,9 +302,15 @@ async function wavInfo(blob){
  }
  return null;
 }
+// Reads one sample of any WAV layout wavInfo accepts, as -1..1.
+function sampleReader({bits,float}){
+ return float?(bits===32?(d,p)=>d.getFloat32(p,true):(d,p)=>d.getFloat64(p,true))
+  :bits===8?(d,p)=>(d.getUint8(p)-128)/128:bits===16?(d,p)=>d.getInt16(p,true)/32768
+  :bits===24?(d,p)=>(d.getUint8(p)|d.getUint8(p+1)<<8|d.getInt8(p+2)<<16)/8388608:(d,p)=>d.getInt32(p,true)/2147483648;
+}
 // Converts a WAV of any size to a float WAV at toRate, holding only one block of the source at a time.
 async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
- const {channels,rate,bits,float,blockAlign,dataStart,frames}=info;
+ const {channels,rate,bits,blockAlign,dataStart,frames}=info;
  if(info.seconds>600)throw Error('This recording is '+(info.seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.');
  const total=Math.max(1,Math.round(frames*toRate/rate)),writer=floatWriter(total,channels,toRate),width=bits/8;
  const same=rate===toRate,radius=same?0:32,phases=256,cutoff=.94*Math.min(1,toRate/rate),table=[];
@@ -313,9 +319,7 @@ async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
   for(let k=0;k<a.length;k++){const x=k-radius+1-p/phases,s=cutoff*x;a[k]=Math.abs(x)<radius?cutoff*(s===0?1:Math.sin(Math.PI*s)/(Math.PI*s))*(.5+.5*Math.cos(Math.PI*x/radius)):0;sum+=a[k];}
   for(let k=0;k<a.length;k++)a[k]/=sum;table.push(a);
  }
- const sample=float?(bits===32?(d,p)=>d.getFloat32(p,true):(d,p)=>d.getFloat64(p,true))
-  :bits===8?(d,p)=>(d.getUint8(p)-128)/128:bits===16?(d,p)=>d.getInt16(p,true)/32768
-  :bits===24?(d,p)=>(d.getUint8(p)|d.getUint8(p+1)<<8|d.getInt8(p+2)<<16)/8388608:(d,p)=>d.getInt32(p,true)/2147483648;
+ const sample=sampleReader(info);
  for(let start=0;start<total;start+=65536){
   onProgress(start,total);
   const end=Math.min(total,start+65536),first=Math.max(0,Math.floor(start*rate/toRate)-radius),last=Math.min(frames-1,Math.floor((end-1)*rate/toRate)+radius);
@@ -413,5 +417,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

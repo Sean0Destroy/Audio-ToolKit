@@ -4,7 +4,8 @@ const RUNTIME='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 // Any graph optimization aborts ONNX Runtime Web 1.18.0 while it loads the fp16-weight HTDemucs model.
 const GRAPH='disabled';
 let session=null,sessionKey='',loadedRuntime='',busy=false;
-const report=(message,progress=null,max=null)=>self.postMessage({type:'status',message,progress,max});
+let stage='prepare';// prepare, model or separate: tells the page which step a status belongs to.
+const report=(message,progress=null,max=null)=>self.postMessage({type:'status',stage,message,progress,max});
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
 async function getModel(id,file,useCache){
  const m=TLModels.models[id];if(!m)throw Error('Unsupported model.');
@@ -42,7 +43,7 @@ async function setup(id,file,useCache,provider){
 self.onmessage=async event=>{
  if(busy)return;const m=event.data;
  if(m.type==='release'){await release();self.postMessage({type:'released'});return;}
- if(m.type!=='run')return;busy=true;
+ if(m.type!=='run')return;busy=true;stage='prepare';
  try{
   const {audioFile,modelFile,mode,format,budgetMiB,useCache,provider}=m,id=m.model||m.rows,vocalsOnly=TLModels.models[id]?.vocalsOnly===true,rows=vocalsOnly?4:m.rows;
   if(vocalsOnly&&!['vocals','instrumental','both'].includes(mode))throw Error('The vocal specialist exports vocals and instrumental only.');
@@ -50,7 +51,7 @@ self.onmessage=async event=>{
   report('Inspecting local WAV and estimating output memory…');
   const source=TLStems.sourceLong(await audioFile.arrayBuffer()),plan=TLStems.estimate(source.frames,rows,mode,format,budgetMiB);
   report('Planned output '+(plan.bytes/1048576).toFixed(1)+' MiB; model memory is additional.');
-  await setup(id,modelFile,useCache,provider);
+  stage='model';await setup(id,modelFile,useCache,provider);stage='separate';
   const result=await TLStems.streamSeparate(source,rows,async(chunk,dims)=>{
    const tensor=new ort.Tensor('float32',chunk,dims);let out;
    try{out=await session.run({mix:tensor});if(!out.stems)throw Error('Missing model output.');return {data:new Float32Array(out.stems.data),dims:Array.from(out.stems.dims)};}

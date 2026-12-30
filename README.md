@@ -29,7 +29,7 @@ The simplified homepage puts background noise removal and vocal removal/isolatio
 
 ## Quick audio cleanup
 
-1. Open the homepage and select **Remove background noise** or **Remove or isolate vocals**.
+1. Open the homepage and pick a task card: **Clean up audio** for noise, or **Remove vocals** for an instrumental or a vocal track.
 2. Use the visible native file picker or drop a mono/stereo WAV, MP3, FLAC, or another format supported by your browser. Listen to the original, select a processing method, and review the brief settings.
 3. Process locally, listen to the results and download the generated WAV files.
 

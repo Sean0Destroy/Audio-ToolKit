@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New task-first homepage: six task cards, each opening a tool that already works, with every advanced tool still one click away.
+- New Remove vocals flow on the homepage: pick a song, keep the music, the vocals or both, watch real download and separation progress, compare with the original, then download files named after the song. It uses the same model and engine as before.
+- The previous homepage panel is now the Clean up audio screen (`index.html#quick-clean`).
 - WAV files over 256 MiB now work on the homepage and in Stem Separator: they are converted in pieces (44.1 or 48 kHz float) as they load. Files over 10 minutes are refused as soon as they are picked.
 - Vocal removal now uses the HTDemucs FT vocal model, on the homepage and by default in Stem Separator. The instrumental is the mix minus the vocals.
 - Speech cleanup now uses DeepFilterNet3 at 48 kHz and keeps stereo. It replaces GTCRN (16 kHz mono).

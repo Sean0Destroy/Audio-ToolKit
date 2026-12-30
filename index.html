@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; manifest-src 'self'; connect-src 'none'; media-src blob:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
-<link rel="manifest" href="manifest.webmanifest"><title>Tone Legion | AudioToolkit</title>
-<meta name="description" content="Free local audio cleanup: reduce background noise, remove or isolate vocals, and access advanced audio tools.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.svg" type="image/svg+xml"><title>Tone Legion | AudioToolkit</title>
+<meta name="description" content="Free audio tools that run in your browser: remove vocals, separate instruments, clean up, convert and repair audio.">
 <meta name="theme-color" content="#080b0e">
 <style>
 :root{color-scheme:dark;--bg:#111316;--panel:#1a1e23;--line:#353b43;--txt:#edf0f3;--muted:#a1aab6;--accent:#8be2c9;--warn:#f3bd83}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#232a2f 0,transparent 45%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,-apple-system,sans-serif;min-height:100vh}main{max-width:1080px;margin:0 auto;padding:30px 24px 48px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 0 20px;gap:12px}.brand{font-weight:800;letter-spacing:.24em;font-size:12px;color:var(--accent)}.tag{font:11px ui-monospace,monospace;letter-spacing:.06em;color:var(--muted);border:1px solid var(--line);padding:6px 9px;border-radius:4px}h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.1;margin:25px 0 8px}h2{font-size:15px;letter-spacing:.025em;margin:0 0 14px}p{color:var(--muted);margin:6px 0 18px}.drop{margin:22px 0 16px;padding:23px 20px;border:1px dashed #52636b;border-radius:10px;background:#171c20;display:flex;align-items:center;justify-content:space-between;gap:12px}.drop.active{border-color:var(--accent);background:#20322f}.drop strong{font-size:16px}.drop small{display:block;color:var(--muted)}button,.pick{display:inline-block;background:var(--accent);border:0;color:#152321;font-weight:700;font-size:14px;border-radius:5px;padding:10px 15px;cursor:pointer;white-space:nowrap}button.secondary{background:transparent;border:1px solid var(--line);color:var(--txt)}button:disabled{opacity:.45;cursor:default}button:focus-visible,.pick:focus-within{outline:2px solid white;outline-offset:4px}input[type=file]{position:absolute;width:1px;height:1px;opacity:0}.status{min-height:27px;color:var(--muted);overflow-wrap:anywhere}.status.error{color:#ffb1a5}.panel{border:1px solid var(--line);background:linear-gradient(140deg,#1e2328,#181c20);border-radius:9px;padding:18px;margin:12px 0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.meta{display:flex;flex-wrap:wrap;gap:18px;color:var(--muted);font:12px ui-monospace,monospace;padding:5px 0 10px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}.metric{background:var(--panel);border:1px solid var(--line);padding:13px;border-radius:7px;min-width:0}.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font:700 24px/1.4 ui-monospace,monospace;color:var(--txt);overflow-wrap:anywhere}.metric .sub{font-size:11px;color:var(--muted)}canvas{width:100%;height:200px;background:#101417;border:1px solid #30373c;border-radius:5px;display:block}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:right;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid #32383e;white-space:nowrap}th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase}th:first-child,td:first-child{text-align:left}tr:last-child td{border:0}.foot{font-size:12px;color:var(--muted);margin-top:12px}.warning{color:var(--warn)}[hidden]{display:none!important}@media(max-width:650px){main{padding:20px 13px}.metrics{grid-template-columns:repeat(2,1fr)}.drop{flex-direction:column;align-items:stretch}.pick{text-align:center}.panel{padding:12px}.panel-head{flex-wrap:wrap}.metric .v{font-size:20px}}
@@ -161,10 +161,7 @@ main>header .tl-brand{min-width:0;justify-self:start}main>header .tl-brand svg{f
 main>header .site-nav{margin:0;order:0;width:auto;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;overflow:visible;white-space:normal}
 main>header .site-nav a{font-size:13px;min-height:38px;padding:8px 10px;border:1px solid transparent;white-space:nowrap}main>header .site-nav a[aria-current=page]{border-color:#476d73}
 main>header .header-link{justify-self:end;white-space:nowrap}
-.quick-intro{width:100%;margin:42px auto 24px;text-align:center;min-width:0}
-.quick-intro h1{margin:8px 0 12px;font-size:clamp(34px,5vw,54px);line-height:1.08;letter-spacing:-.045em;color:var(--txt);overflow-wrap:break-word}
-.quick-intro p{max-width:60ch;margin:0 auto;color:var(--muted);font-size:15px}.quick-intro .quick-kicker{font-size:11px;color:var(--accent);letter-spacing:.18em;font-weight:750}
-main>section#quick-clean.quick-panel{width:100%;max-width:100%;margin:0 auto;background:#131b21;border:1px solid #35434b;border-radius:16px;padding:clamp(14px,3vw,24px);box-shadow:0 8px 30px #0002;min-width:0}
+#quick-clean.quick-panel{width:100%;max-width:100%;margin:0 auto;background:#131b21;border:1px solid #35434b;border-radius:16px;padding:clamp(14px,3vw,24px);box-shadow:0 8px 30px #0002;min-width:0}
 #quick-clean>*{min-width:0;max-width:100%}
 #quick-clean .quick-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 18px;align-items:stretch}
 #quick-clean .quick-modes button{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:start;justify-content:stretch;gap:5px;min-width:0;min-height:84px;width:100%;padding:13px 15px;text-align:left;color:var(--txt);background:#10191e;border:1px solid #394b54;border-radius:10px;font:inherit;white-space:normal;overflow-wrap:anywhere}
@@ -194,15 +191,163 @@ main>section#quick-clean.quick-panel{width:100%;max-width:100%;margin:0 auto;bac
 #quick-clean .quick-track{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:#0c151a;border:1px solid #2e414a;border-radius:10px;padding:12px;margin:12px 0;min-width:0}
 #quick-clean .quick-track strong{font-size:14px;overflow-wrap:anywhere}#quick-clean .quick-track audio{display:block;width:100%;min-width:0;max-width:100%}#quick-clean .quick-track small{overflow-wrap:anywhere}
 #quick-clean .quick-download{justify-self:start;color:#072227;background:var(--accent);padding:8px 14px;border-radius:7px;text-decoration:none;font-weight:650;font-size:13px;max-width:100%;overflow-wrap:anywhere}#quick-clean .quick-download:hover{background:#a8f7f6}
-#quick-clean .quick-note,.quick-footer{color:var(--muted);font-size:12px;line-height:1.6;margin:14px 0 0;overflow-wrap:anywhere}.quick-footer{width:100%;text-align:center;margin:14px auto 26px}
+#quick-clean .quick-note{color:var(--muted);font-size:12px;line-height:1.6;margin:14px 0 0;overflow-wrap:anywhere}
 #tools.advanced-directory{width:100%;max-width:100%;margin:26px auto 0;min-width:0;border:0;padding:0;scroll-margin-top:12px}
 #tools>summary{width:100%;margin:0 auto;display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:baseline;border-top:1px solid #303d46;cursor:pointer;color:var(--txt);font-size:16px;font-weight:650;padding:16px 0;list-style:none}
 #tools>summary::-webkit-details-marker{display:none}#tools>summary::before{content:'\203a';font-size:22px;line-height:1;display:inline-block;transform-origin:center}#tools[open]>summary::before{transform:rotate(90deg)}#tools>summary small{margin:0;font-size:12px;font-weight:400;text-align:right}
 #tools .advanced-content{padding-top:15px;min-width:0}#tools:not([open]){max-width:100%}
-@media(max-width:640px){main>header{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}main>header .tl-brand{grid-column:1;grid-row:1}main>header .header-link{grid-column:2;grid-row:1}main>header .site-nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:center;gap:5px}.quick-intro{margin:28px auto 20px}.quick-intro p{font-size:14px}#quick-clean .quick-modes button{padding:12px;min-height:90px}#quick-clean .quick-modes button strong{font-size:14px}#quick-clean .quick-modes button span{font-size:12px}}
+@media(max-width:640px){main>header{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}main>header .tl-brand{grid-column:1;grid-row:1}main>header .header-link{grid-column:2;grid-row:1}main>header .site-nav{grid-column:1/-1;grid-row:2;width:100%;justify-content:center;gap:5px}#quick-clean .quick-modes button{padding:12px;min-height:90px}#quick-clean .quick-modes button strong{font-size:14px}#quick-clean .quick-modes button span{font-size:12px}}
 @media(max-width:520px){#quick-clean .quick-options{grid-template-columns:repeat(2,minmax(0,1fr))}#quick-clean .quick-options label:last-child{grid-column:1/-1}#quick-clean .quick-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#quick-clean #quick-run{grid-column:1/-1}#tools>summary{grid-template-columns:12px minmax(0,1fr);gap:4px 10px}#tools>summary small{grid-column:2;text-align:left}}
-@media(max-width:400px){#quick-clean .quick-modes{grid-template-columns:minmax(0,1fr);gap:8px}#quick-clean .quick-modes button{min-height:64px}main>header .tl-brand strong{letter-spacing:.13em;font-size:12px}main>header .tl-brand small{letter-spacing:.12em;font-size:9px}main>header .site-nav a{padding:7px 8px;font-size:12px}.quick-intro h1{font-size:34px}}
-</style></head><body><main><a class="skip" href="#quick-clean">Skip to audio cleanup</a><header><a class="tl-brand" href="index.html" aria-label="AudioToolkit home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h3l2-7 4 14 3-16 3 16 2-7h3"/></svg><span><strong>TONE LEGION</strong><small>AUDIO TOOLKIT</small></span></a><nav class="site-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="#tools">Advanced tools</a><a href="https://github.com/Sean0Destroy/Audio-ToolKit#readme" target="_blank" rel="noopener noreferrer">Help</a></nav><a class="header-link" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></header><div class="quick-intro"><p class="quick-kicker">TONE LEGION / AUDIO TOOLKIT</p><h1>Clean up your audio.</h1><p>Remove background noise, remove vocals, or keep just the voice. Free, local audio processing.</p></div>
+@media(max-width:400px){#quick-clean .quick-modes{grid-template-columns:minmax(0,1fr);gap:8px}#quick-clean .quick-modes button{min-height:64px}main>header .tl-brand strong{letter-spacing:.13em;font-size:12px}main>header .tl-brand small{letter-spacing:.12em;font-size:9px}main>header .site-nav a{padding:7px 8px;font-size:12px}}
+/* QuickFlow: task-first homepage and the Remove vocals flow. */
+body{background:#080b0e;overflow-x:clip}
+main>header{border-bottom:0;min-height:68px;position:relative}
+main>header .tl-brand svg{width:38px;height:38px}main>header .tl-brand strong{letter-spacing:.24em}
+.qf-sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.qf-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.qf-file:focus-visible+.qf-btn,.qf-actions .qf-file:focus-visible~.qf-btn.ghost{outline:none}
+.qf-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:11px 22px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:#04191b;font:700 15px/1.3 system-ui,-apple-system,sans-serif;text-decoration:none;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+.qf-btn:hover{background:#a8f7f6;color:#04191b}.qf-btn.ghost{background:#0c1318cc;border-color:#5b6f7a;color:var(--txt)}.qf-btn.ghost:hover{background:#1a2a32;border-color:#8ba1ac;color:var(--txt)}
+.qf-btn:disabled{background:#1b2b31;border-color:#2c4047;color:#90a3ad;opacity:1}.qf-btn svg{width:20px;height:20px;flex:none}
+.wide{width:100%}
+[data-view] svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-view] h1:focus,[data-view] h2:focus,#tasks:focus{outline:none}
+/* hero */
+.qf-hero{position:relative;isolation:isolate;margin:0 calc(50% - 50vw);height:300px;display:flex;align-items:center;border-block:1px solid #1d2a32;overflow:hidden;background:#080b0e}
+.qf-hero-art{position:absolute;z-index:-1;right:0;top:0;height:100%;width:auto;aspect-ratio:800/340;max-width:none}
+.qf-hero-copy{width:100%;max-width:1440px;margin:0 auto;padding:0 clamp(16px,3.5vw,52px)}
+.qf-hero p{margin:0}.qf-hero .qf-eyebrow{display:flex;align-items:center;gap:14px;color:var(--accent);font-size:12px;font-weight:650;letter-spacing:.28em}.qf-eyebrow::after{content:"";width:56px;height:2px;background:var(--accent)}
+.qf-hero h1{margin:4px 0 2px;font-size:clamp(44px,5.4vw,74px);font-weight:760;font-stretch:125%;letter-spacing:-.03em;line-height:1.05}.qf-hero h1 span{color:var(--accent)}
+.qf-hero .qf-tagline{font-size:22px;line-height:1.35;color:#d3dfe4}.qf-hero .qf-verbs{font-size:15px;color:var(--muted);margin:3px 0 18px}.qf-verbs i{color:var(--accent);font-style:normal;margin:0 3px}
+.qf-actions{display:flex;flex-wrap:wrap;gap:12px;position:relative}
+.qf-actions>.qf-file:focus-visible{opacity:0}.qf-hero .qf-actions:has(.qf-file:focus-visible)>label,.qf-drop:has(.qf-file:focus-visible)>label{outline:2px solid var(--focus);outline-offset:3px}
+/* task cards */
+.qf-tasks{padding-top:22px;scroll-margin-top:4px}
+.qf-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.qf-heading>div:first-child{border-left:4px solid var(--accent);padding-left:16px}
+.qf-heading h2,.qf-how h2{margin:0;font-size:25px;font-weight:720;letter-spacing:-.025em}.qf-heading p{margin:1px 0 0;font-size:15px}
+.qf-mode{display:flex;gap:8px}.qf-mode>*{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 16px;border:1px solid #35464f;border-radius:10px;font-size:14px;font-weight:650;color:var(--txt);text-decoration:none;background:#0f161b}.qf-mode a:hover{background:#1a2a32;color:var(--txt)}.qf-mode .on{background:#12353a;border-color:var(--accent);color:#c9fbfb}.qf-mode svg{width:18px;height:18px}
+.task-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.task-card{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:18px;min-height:126px;padding:19px 20px;border:1px solid #26363f;border-radius:14px;background:linear-gradient(135deg,#131c22,#0c1216 70%);color:var(--txt);text-decoration:none;transition:border-color .15s,background .15s}
+.task-card:hover{border-color:var(--accent);background:linear-gradient(135deg,#182a30,#0d161a 70%);color:var(--txt)}
+.task-icon{width:40px;height:40px;flex:none;color:var(--accent);stroke-width:1.6!important}
+.task-copy{display:block;max-width:235px}.task-copy strong{display:block;font-size:18px;font-weight:700;letter-spacing:-.015em;line-height:1.3;margin-bottom:4px}.task-copy>span{display:block;font-size:14px;line-height:1.45;color:var(--muted)}
+.task-art{position:absolute;z-index:-1;right:62px;bottom:12px;width:auto;height:40px;opacity:.5;stroke-width:initial}.task-card:hover .task-art{opacity:.85}
+#card-vocals .task-art,#card-clean .task-art{height:32px}#card-convert .task-art{stroke:none;height:46px;bottom:12px}#card-convert text{stroke:none}#card-stems .task-art,#card-levels .task-art,#card-repair .task-art{height:48px}
+.task-go{position:absolute;right:18px;bottom:16px;width:32px;height:32px;display:grid;place-items:center;border:1.5px solid #8ea2ac;border-radius:50%;font-style:normal;font-size:17px;line-height:1;background:#0c1216}.task-card:hover .task-go{background:var(--accent);border-color:var(--accent);color:#04191b}
+.qf-filebar,.qf-strip{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:8px 10px 8px 16px;border:1px solid var(--accent);border-radius:12px;background:#0f272b;color:var(--txt);font-size:15px;overflow-wrap:anywhere}.qf-strip{margin:14px 0 0;padding-block:12px}.qf-filebar span,.qf-strip span{flex:1;min-width:0}.qf-filebar svg{width:22px;height:22px;flex:none;color:var(--accent)}.qf-strip a{font-weight:700;padding-right:8px;white-space:nowrap}
+.has-file [data-away] .task-copy::after{content:"Opens its own page. Choose the file again there.";display:block;margin-top:6px;font-size:13px;line-height:1.4;color:#f3cf9f}.has-file [data-away] .task-art{opacity:.12}
+/* how it works */
+.qf-how{margin-top:22px;padding-top:18px;border-top:1px solid #1d2a32}.qf-how h2{font-size:20px;border-left:4px solid var(--accent);padding-left:14px}
+.qf-how ol{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0 0;padding:0}.qf-how ol li{display:flex;align-items:center;gap:15px;padding:12px 16px;border:1px solid #1f2d35;border-radius:12px;background:#0c1216}.qf-how ol svg{width:44px;height:44px;padding:10px;flex:none;border-radius:10px;background:#12292e;color:var(--accent)}
+.qf-how strong{display:block;font-size:15px}.qf-how li span{display:block;font-size:14px;line-height:1.45;color:var(--muted)}
+.qf-trust{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:18px 0 0;padding:0 0 4px}.qf-trust li{padding:0 17px;border-left:1px solid #2a3b44}
+/* flow */
+.qf-flow,.qf-legacy{max-width:1240px;margin:0 auto;padding-top:8px}
+.qf-back{display:inline-flex;align-items:center;min-height:44px;color:#c9d6dc;text-decoration:none;font-size:14px;font-weight:600}.qf-back:hover{color:var(--accent)}
+.qf-flow-head{display:flex;align-items:center;gap:18px;margin:4px 0 22px;flex-wrap:wrap}.qf-flow-head>div:nth-child(2){flex:1;min-width:220px}.qf-flow-head h1{margin:0;font-size:34px;font-weight:740;letter-spacing:-.035em;line-height:1.15}.qf-flow-head p{margin:3px 0 0;font-size:16px}.qf-flow-head .task-icon{width:46px;height:46px}
+.qf-setup,.qf-done{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px}.qf-done{align-items:start}
+.qf-source,.qf-drop{height:100%}
+.qf-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:430px;padding:28px;border:2px dashed #3f8f95;border-radius:16px;background:#0a1216;text-align:center;position:relative}.qf-drop>svg{width:76px;height:76px;stroke-width:1.3;color:var(--accent)}.qf-drop>strong{font-size:24px;letter-spacing:-.02em}.dragging .qf-drop,.dragging .qf-filecard{border-color:var(--accent);background:#10272b}
+.qf-drop ul{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px 0 0;padding:0}.qf-drop li{padding:5px 13px;border:1px solid #33454e;border-radius:7px;font-size:13px;font-weight:700}.qf-drop p{max-width:46ch;margin:0;font-size:14px}
+.qf-filecard{height:100%;padding:22px;display:flex;flex-direction:column;border:1px solid #2c3e47;border-radius:16px;background:#0e151a}.qf-filehead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}.qf-filehead>div{min-width:0}.qf-filehead strong{display:block;font-size:20px;letter-spacing:-.015em;line-height:1.35;overflow-wrap:anywhere}.qf-filehead span{font-size:14px;color:var(--muted)}.qf-filehead button{flex:none}
+.qf-panel{padding:20px;border:1px solid #2c3e47;border-radius:16px;background:#10171d}.qf-panel h3{margin:0 0 12px;font-size:18px}
+.qf-panel fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}.qf-panel legend{padding:0;margin-bottom:12px;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.qf-choice{display:flex;gap:13px;align-items:center;min-height:62px;padding:10px 14px;border:1px solid #2b3b44;border-radius:11px;background:#0c1216;cursor:pointer}.qf-choice:hover{border-color:#56707b}.qf-choice:has(:checked){border-color:var(--accent);background:#10292e}.qf-choice:has(:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+#flow .qf-choice input{appearance:none;flex:none;width:20px;height:20px;margin:0;padding:0;border:2px solid #71858f;border-radius:50%;background:none}#flow .qf-choice input:checked{border:6px solid var(--accent);background:#04191b}#flow .qf-choice input:focus-visible{outline:none}
+.qf-panel label strong{display:block;font-size:15px;font-weight:650;color:var(--txt);line-height:1.35}.qf-panel label small{display:block;font-size:13px;line-height:1.45;color:var(--muted)}
+.qf-consent{display:grid;gap:10px;margin-top:14px;padding:14px;border-radius:11px;background:#0c1216;border:1px solid #2b3b44}.qf-consent label{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}.qf-consent input{appearance:none;display:grid;place-items:center;width:20px;height:20px;margin:1px 0 0;border:2px solid #71858f;border-radius:5px;background:none;cursor:pointer}.qf-consent input:checked{border-color:var(--accent);background:var(--accent)}.qf-consent input:checked::before{content:"✓";color:#04191b;font-size:14px;font-weight:800;line-height:1}
+.qf-message{margin:12px 0 0;font-size:14px;line-height:1.5;color:#c9d6dc}.qf-message:empty{display:none}.qf-message.bad{padding:10px 13px;border:1px solid var(--warn);border-radius:9px;color:#ffe2bf;background:#231a10}
+.qf-panel>.wide{margin-top:14px}.qf-fine{margin:12px 0 0;font-size:13px;line-height:1.5}
+/* player */
+.deck{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:2px 16px;padding:14px 18px;border:1px solid #26363f;border-radius:13px;background:#0e151a}.deck.bare{padding:0;border:0;background:none}.deck.bare strong{display:none}.deck.bare .deck-time{grid-column:2/4;justify-self:end}
+.deck audio{display:none}.deck strong{font-size:15px}.deck-time{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.deck .deck-play{grid-row:1/3;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:var(--accent);color:#04191b}.deck.source .deck-play{background:#2a3a43;color:var(--txt)}.deck.source .deck-play:not(:disabled):hover{background:#3c525d;color:var(--txt)}.deck .deck-play svg{width:26px;height:26px;fill:currentColor;stroke:none}
+.deck-wave{grid-column:2/4;position:relative;height:64px}.deck.bare .deck-wave{height:240px}.deck-wave canvas{display:block;width:100%;height:100%;background:none;border:0;border-radius:0}.deck-wave input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;border:0}.deck-wave:has(:focus-visible){outline:2px solid var(--focus);outline-offset:3px;border-radius:4px}.deck.silent .deck-wave input{cursor:default}
+/* working */
+.qf-work{padding:38px 40px 26px;border:1px solid #2c3e47;border-radius:16px;background:radial-gradient(ellipse at 28% 34%,#10292e 0,transparent 46%),#0c1216}
+.qf-work-main{display:flex;align-items:center;justify-content:center;gap:clamp(28px,6vw,84px)}
+.qf-ring{position:relative;width:220px;height:220px;flex:none}.qf-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.qf-ring circle{stroke:#1d3a40;stroke-width:9}.qf-ring #flow-arc{stroke:var(--accent);stroke-dasharray:100;stroke-dashoffset:75;transition:stroke-dashoffset .3s}.qf-ring.spin svg{animation:qf-turn 1.4s linear infinite}@keyframes qf-turn{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+.qf-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.qf-ring b{font-size:46px;font-weight:740;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.qf-ring b:empty{display:none}.qf-ring span{font-size:14px;color:var(--muted)}
+.qf-work-copy{min-width:0}.qf-work h2{margin:0;font-size:29px;letter-spacing:-.03em}.qf-work-copy p{margin:2px 0 16px;font-size:15px;overflow-wrap:anywhere}
+#flow-source{flex:1;display:grid;align-items:center}#flow-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;min-width:min(330px,100%)}#flow-steps li{display:grid;grid-template-columns:26px 1fr;column-gap:14px;color:#8d9fa9}#flow-steps li::before{content:"";grid-row:1/3;width:24px;height:24px;border:2px solid #435660;border-radius:50%}#flow-steps li.now,#flow-steps li.done{color:var(--txt)}#flow-steps li.now::before{border-color:var(--accent);box-shadow:inset 0 0 0 5px #0c1216;background:var(--accent)}#flow-steps li.done::before{content:"✓";display:grid;place-items:center;border-color:var(--accent);background:var(--accent);color:#04191b;font-size:14px;font-weight:800}#flow-steps span{font-size:17px;font-weight:600;line-height:26px}#flow-steps small{font-size:14px;min-height:20px;line-height:20px;font-variant-numeric:tabular-nums}
+#flow-work-wave{display:block;width:100%;height:88px;margin:28px 0 18px;background:none;border:0}
+.qf-work-foot{display:flex;align-items:center;justify-content:space-between;gap:14px}.qf-work-foot p{margin:0;font-size:15px}.qf-work-foot b{color:var(--txt);font-variant-numeric:tabular-nums}
+/* results */
+.qf-done-main{display:grid;gap:16px;min-width:0}.qf-done-head{display:flex;align-items:center;gap:18px}.qf-done-head svg{width:62px;height:62px;flex:none;color:var(--accent);stroke-width:2.6}.qf-done-head h2{margin:0;font-size:29px;letter-spacing:-.03em;line-height:1.2}.qf-done-head p{margin:2px 0 0;font-size:16px}
+#flow-decks{display:grid;gap:12px}#flow-facts{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0 0 18px;font-size:14px}#flow-facts dt{color:var(--muted)}#flow-facts dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}#flow-downloads{display:grid;gap:10px}
+.qf-legacy .quick-panel{margin:0}
+@media(prefers-reduced-motion:reduce){.qf-ring.spin svg{transform:rotate(-90deg)}}
+@media(max-width:1100px){.task-art{opacity:.22}.qf-setup,.qf-done{grid-template-columns:minmax(0,1fr) 350px}}
+@media(max-width:900px){.deck.bare .deck-wave{height:120px}.task-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qf-setup,.qf-done{grid-template-columns:minmax(0,1fr)}.qf-drop{min-height:260px}.qf-hero-art{opacity:.4}.task-art{display:none}.qf-trust{gap:10px}}
+@media(max-width:640px){
+main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-between}main>header .site-nav a{min-height:44px;font-size:14px}
+.qf-hero{height:auto;padding:20px 0 22px}.qf-hero-art{height:92%;top:0;right:-250px;opacity:.2}.qf-hero h1{font-size:clamp(42px,13.500vw,56px)}.qf-hero .qf-tagline{font-size:18px}.qf-hero .qf-verbs{font-size:14px;margin-bottom:16px}.qf-hero .qf-actions{gap:10px}.qf-hero .qf-btn{flex:1 1 100%}
+.qf-heading h2{font-size:22px}.qf-heading .qf-mode,.qf-flow-head .qf-mode{display:none}.qf-tasks{padding-top:18px}
+.task-grid{gap:10px}.task-card{flex-direction:column;gap:9px;min-height:164px;padding:14px}.task-icon{width:30px;height:30px}.task-copy strong{font-size:16px;margin-bottom:3px}.task-copy>span{font-size:13px}.task-art,.task-go{display:none}
+.qf-how ol,.qf-trust{grid-template-columns:minmax(0,1fr);gap:9px}.qf-filebar{flex-wrap:wrap}
+.qf-back{min-height:40px}.qf-flow-head{gap:12px;margin:0 0 14px;flex-wrap:nowrap}.qf-flow-head>div:nth-child(2){min-width:0}.qf-flow-head h1{font-size:27px}.qf-flow-head p{font-size:14px;line-height:1.4}.qf-flow-head .task-icon{width:36px;height:36px}
+.qf-setup,.qf-done{gap:14px}.qf-drop{min-height:0;padding:20px 16px;gap:10px}.qf-drop>svg{width:50px;height:50px}.qf-drop>strong{font-size:20px}.qf-drop p{font-size:13px}.qf-filecard{padding:15px}.qf-filehead{margin-bottom:8px}.qf-filehead strong{font-size:17px}.deck.bare .deck-wave{height:64px}.qf-panel{padding:15px}
+.qf-work{padding:22px 16px 16px}.qf-work-main{flex-direction:column;gap:20px}.qf-ring{width:184px;height:184px}.qf-work-copy{width:100%}.qf-work h2{font-size:24px}.qf-work-copy>h2,.qf-work-copy>p{text-align:center}#flow-steps{max-width:290px;margin:0 auto;min-width:0}#flow-work-wave{height:60px;margin:18px 0 14px}
+.qf-done-head{gap:13px}.qf-done-head svg{width:46px;height:46px}.qf-done-head h2{font-size:23px}.qf-done-head p{font-size:14px}.deck{padding:11px 13px;gap:0 13px}.deck-wave{height:46px}.qf-done-main{display:contents}.qf-done>.qf-panel{order:1;display:flex;flex-direction:column}.qf-done>.qf-panel h3{display:none}#flow-downloads{order:-1;margin-bottom:14px}#flow-facts{margin:0}#flow-decks{order:2}.qf-done .qf-actions{order:3}.qf-done .qf-actions>*{flex:1 1 40%}
+.qf-flow:not([data-state=setup]) .qf-flow-head{display:none}.qf-flow{padding-top:0}
+}
+@media(max-width:340px){.task-grid{grid-template-columns:minmax(0,1fr)}.task-card{min-height:0}}
+</style></head><body><main><a class="skip" href="#home">Skip to content</a><header><a class="tl-brand" href="#home" aria-label="Tone Legion AudioToolkit home"><svg viewBox="0 0 64 64" fill="none" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M32 4L56.2 18V46L32 60L7.8 46V18Z" stroke="#EEF0F3" stroke-width="3"/><path d="M32 20L42.4 38H21.6Z" fill="#9FD4E6"/><path d="M32 20L7.8 18M32 20L32 4M32 20L56.2 18M42.4 38L56.2 18M42.4 38L56.2 46M42.4 38L32 60M21.6 38L32 60M21.6 38L7.8 46M21.6 38L7.8 18" stroke="#EEF0F3" stroke-width="1.6"/></svg><span><strong>TONE LEGION</strong><small>AUDIOTOOLKIT</small></span></a><nav class="site-nav" aria-label="Main navigation"><a href="#home" aria-current="page">Home</a><a href="#tools">Tools</a><a href="workstation.html">Workstation</a><a href="https://github.com/Sean0Destroy/Audio-ToolKit#readme" target="_blank" rel="noopener noreferrer">Help</a></nav><a class="header-link" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></header>
+
+<div id="home" data-view="home">
+<div class="qf-hero"><img class="qf-hero-art" src="hero-knob.svg" alt="" width="800" height="340"><div class="qf-hero-copy"><p class="qf-eyebrow">TONE LEGION LABS</p><h1 tabindex="-1">Audio<span>Toolkit</span></h1><p class="qf-tagline">Your free audio workspace</p><p class="qf-verbs">Clean <i>•</i> Separate <i>•</i> Restore <i>•</i> Convert <i>•</i> Create</p>
+<div class="qf-actions"><label class="qf-btn" for="home-input"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-5 4.5L12 4l5 4.5M4 15v4.5h16V15"/></svg>Choose audio to start</label><input id="home-input" class="qf-file" type="file" accept="audio/*,.wav,.wave,.mp3,.flac,.aif,.aiff,.m4a,.aac,.ogg,.opus,.wma,.caf,.au"><a class="qf-btn ghost" href="#tools">Browse advanced tools</a></div></div></div>
+<div id="home-strip" class="qf-strip" hidden><span id="home-strip-text"></span><a id="home-strip-link" href="#remove-vocals">View progress</a></div>
+<div id="tasks" class="qf-tasks" tabindex="-1">
+<div class="qf-heading"><div><h2>What do you want to do?</h2><p>Pick a task, choose your audio, download the result.</p></div><div class="qf-mode"><span class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3 5 13.5h6L10.5 21 19 10.5h-6z"/></svg>Quick tasks</span><a href="#tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 12h2m5 0h9M4 17h7m5 0h4M15.5 4.8v4.4M8.5 9.8v4.4M13.5 14.8v4.4"/></svg>Advanced tools</a></div></div>
+<div id="home-file-bar" class="qf-filebar" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg><span><strong id="home-file-name"></strong> is ready. Now pick a task.</span><button id="home-file-clear" type="button" class="secondary">Remove</button></div>
+<nav class="task-grid" aria-label="Tasks">
+<a class="task-card" id="card-vocals" href="#remove-vocals"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg><span class="task-copy"><strong>Remove vocals</strong><span>Turn a song into an instrumental, or keep only the voice.</span></span><svg class="task-art" viewBox="0 0 180 44" fill="none" aria-hidden="true" focusable="false"><path d="M1 21.5v1M4 21.5v1M7 21.5v1M10 21.5v1.1M13 20.6v2.8M16 20.3v3.4M19 20.2v3.6M22 18.6v6.8M25 17.8v8.4M28 17.8v8.3M31 16.5v11M34 15.9v12.1M37 14.1v15.8M40 16.9v10.2M43 15.4v13.1M46 12.2v19.5M49 11.5v21M52 16.6v10.8M55 10.1v23.8M58 11.6v20.7M61 6.2v31.7M64 6.7v30.5M67 14.2v15.6M70 9.1v25.7M73 3.6v36.8M76 6.2v31.7M79 6.4v31.2M82 7.1v29.9M85 2.4v39.3M88 2.3v39.4M91 9.6v24.9M94 10.1v23.8M97 3.4v37.2M100 10.3v23.3M103 12.9v18.2M106 11.2v21.6M109 9.8v24.4M112 11.8v20.4M115 4.6v34.9M118 9.6v24.9M121 8.3v27.5M124 7.4v29.2M127 16.2v11.6M130 14.6v14.8M133 12.7v18.7M136 13.8v16.4M139 15.1v13.8M142 17.2v9.5M145 13.6v16.9M148 18.9v6.1M151 17.9v8.1M154 18.6v6.8M157 18.1v7.8M160 18.1v7.7M163 19.8v4.4M166 20.9v2.2M169 21v2.1M172 21.4v1.2M175 21.5v1M178 21.5v1" stroke="#72e5e7" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
+<a class="task-card" id="card-stems" href="stem-separator.html" data-away><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></svg><span class="task-copy"><strong>Separate instruments</strong><span>Split a song into vocals, drums, bass and more.</span></span><svg class="task-art" viewBox="0 0 120 56" fill="none" aria-hidden="true" focusable="false"><path d="M1 7.5v3M4 6.4v5.2M7 5.4v7.1M10 6.2v5.7M13 2.9v12.1M16 4.5v9.1M19 2.3v13.4M22 3.3v11.4M25 3.4v11.2M28 4.2v9.6M31 4.6v8.7M34 4.5v9M37 4.5v9M40 6.8v4.5M43 6.8v4.3M46 7.1v3.9M49 5.5v7M52 5.7v6.6M55 5.3v7.3M58 4.7v8.5M61 2.6v12.8M64 2.1v13.8M67 5.9v6.2M70 2.8v12.3M73 6.4v5.1M76 5.6v6.9M79 6.9v4.2M82 7.5v2.9M85 6.3v5.4M88 7.1v3.7M91 5.3v7.3M94 6.5v5.1M97 4.8v8.4M100 3.8v10.4M103 5.7v6.5M106 1.9v14.2M109 2.2v13.6M112 2.5v12.9M115 3.1v11.8M118 3.8v10.5" stroke="#72e5e7" stroke-width="1.6"/><path d="M1 22.3v11.4M4 24.2v7.6M7 25.3v5.3M10 24.2v7.6M13 25.1v5.8M16 25.6v4.8M19 23.4v9.2M22 25.4v5.2M25 24.5v7.1M28 25.9v4.3M31 25.5v5M34 25.9v4.3M37 23.2v9.6M40 25v6.1M43 24v8M46 21.3v13.5M49 24.8v6.4M52 23v10M55 25.5v5.1M58 21.6v12.7M61 23.4v9.3M64 23.1v9.9M67 26.5v3.1M70 25.1v5.9M73 26.5v3M76 23.8v8.3M79 24.2v7.5M82 23.2v9.6M85 24.5v7.1M88 24.4v7.2M91 24.4v7.3M94 22.6v10.7M97 25.2v5.5M100 22.3v11.4M103 23.1v9.7M106 23.8v8.4M109 25.2v5.6M112 26.8v2.3M115 26.6v2.7M118 23.9v8.1" stroke="#9b6bff" stroke-width="1.6"/><path d="M1 43.9v6.1M4 41.8v10.4M7 41.7v10.7M10 45.2v3.6M13 43.5v7M16 44.5v4.9M19 43.4v7.2M22 42.5v9.1M25 42.2v9.5M28 43v8M31 43.4v7.1M34 40.9v12.1M37 40.1v13.9M40 42.5v9M43 43.5v7.1M46 43v7.9M49 41.7v10.6M52 43.6v6.8M55 44.8v4.3M58 45v4M61 44v6.1M64 44.3v5.3M67 42.4v9.3M70 43v8M73 43.6v6.7M76 42.9v8.1M79 39.6v14.9M82 39.6v14.7M85 41.7v10.7M88 41.1v11.8M91 41.6v10.7M94 44.7v4.6M97 44.1v5.7M100 45.8v2.3M103 44.5v5M106 43.6v6.8M109 42.2v9.7M112 40.8v12.4M115 42.3v9.3M118 43.5v7" stroke="#ff5d8f" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
+<a class="task-card" id="card-clean" href="#quick-clean"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7zM18.5 2.5v5M16 5h5M19 16.5v4M17 18.5h4"/></svg><span class="task-copy"><strong>Clean up audio</strong><span>Reduce hiss, hum and fan noise, or clean up speech.</span></span><svg class="task-art" viewBox="0 0 180 44" fill="none" aria-hidden="true" focusable="false"><path d="M1 11.1v21.8M4 14.2v15.6M7 8.7v26.5M10 10.3v23.4M13 9.8v24.3M16 10.5v23.1M19 7.7v28.6M22 12v19.9M25 7.8v28.5M28 15.8v12.5M31 12.7v18.5M34 10.1v23.9M37 13.8v16.4M40 8.1v27.9M43 12.8v18.3M46 13.4v17.1M49 8.8v26.5M52 11.3v21.4M55 15.2v13.6M58 7.5v29M61 7v30.1M64 5.9v32.1M67 6v32M70 8.5v26.9M73 5.5v33.1M76 15.8v12.5" stroke="#55656f" stroke-width="1.6"/><path d="M79 21.5v1M82 21.5v1M85 21.3v1.4M88 20.5v3.1M91 21v1.9M94 20.4v3.1M97 20.1v3.7M100 19.6v4.9M103 19.2v5.6M106 19.1v5.7M109 15.3v13.5M112 12.3v19.3M115 16.8v10.3M118 16.9v10.2M121 16.1v11.8M124 12v20M127 15.4v13.1M130 13.6v16.8M133 9.1v25.7M136 14.1v15.8M139 12.4v19.2M142 12.1v19.8M145 15.4v13.2M148 15.8v12.4M151 18.5v7.1M154 18v8M157 16v12.1M160 16.3v11.4M163 19.9v4.2M166 18.6v6.8M169 20.3v3.5M172 21.3v1.4M175 21.5v1M178 21.5v1" stroke="#72e5e7" stroke-width="1.6"/></svg><i class="task-go" aria-hidden="true">→</i></a>
+<a class="task-card" id="card-levels" href="#tools"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-5h3.5v5zM10.25 20V10h3.5v10zM16.5 20V4H20v16z"/></svg><span class="task-copy"><strong>Improve levels</strong><span>Bring quiet WAV files up to a set peak level.</span></span><svg class="task-art" viewBox="0 0 106 56" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="44" width="7" height="12" rx="1.5" fill="#72e5e7" fill-opacity="0.3"/><rect x="12" y="39.4" width="7" height="16.6" rx="1.5" fill="#72e5e7" fill-opacity="0.3"/><rect x="24" y="34.8" width="7" height="21.2" rx="1.5" fill="#72e5e7" fill-opacity="0.4"/><rect x="36" y="30.2" width="7" height="25.8" rx="1.5" fill="#72e5e7" fill-opacity="0.5"/><rect x="48" y="25.6" width="7" height="30.4" rx="1.5" fill="#72e5e7" fill-opacity="0.6"/><rect x="60" y="21" width="7" height="35" rx="1.5" fill="#72e5e7" fill-opacity="0.7"/><rect x="72" y="16.4" width="7" height="39.6" rx="1.5" fill="#72e5e7" fill-opacity="0.7"/><rect x="84" y="11.8" width="7" height="44.2" rx="1.5" fill="#72e5e7" fill-opacity="0.8"/><rect x="96" y="7.2" width="7" height="48.8" rx="1.5" fill="#72e5e7" fill-opacity="0.9"/></svg><i class="task-go" aria-hidden="true">→</i></a>
+<a class="task-card" id="card-convert" href="media-lab.html" data-away><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20m-3.5-3.5L20 6l-3.5 3.5M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4m3.5 3.5L4 18l3.5-3.5"/></svg><span class="task-copy"><strong>Convert audio</strong><span>Change to WAV, FLAC, MP3 and other formats.</span></span><svg class="task-art" viewBox="0 0 112 62" fill="none" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="56" height="26" rx="5" fill="#12343a" stroke="#3f8f95"/><text x="28" y="18" text-anchor="middle" fill="#a8eff0" font-size="12" font-weight="700" font-family="system-ui,sans-serif">WAV</text><rect x="26.5" y="17.5" width="56" height="26" rx="5" fill="#12343a" stroke="#3f8f95"/><text x="54" y="35" text-anchor="middle" fill="#a8eff0" font-size="12" font-weight="700" font-family="system-ui,sans-serif">FLAC</text><rect x="52.5" y="34.5" width="56" height="26" rx="5" fill="#12343a" stroke="#3f8f95"/><text x="80" y="52" text-anchor="middle" fill="#a8eff0" font-size="12" font-weight="700" font-family="system-ui,sans-serif">MP3</text></svg><i class="task-go" aria-hidden="true">→</i></a>
+<a class="task-card" id="card-repair" href="restoration-studio.html" data-away><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 15 6-6M10.5 6.5l2-2a4.95 4.95 0 0 1 7 7l-2 2M13.5 17.5l-2 2a4.95 4.95 0 0 1-7-7l2-2"/></svg><span class="task-copy"><strong>Repair audio</strong><span>Find and fix clicks, crackle and other recording faults.</span></span><svg class="task-art" viewBox="0 0 138 56" fill="none" aria-hidden="true" focusable="false"><defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="0" y1="56" x2="0" y2="4"><stop stop-color="#ffb35c"/><stop offset=".45" stop-color="#ef5a6f"/><stop offset="1" stop-color="#7a3cc4"/></linearGradient></defs><path d="M1 56v-3.4M4 56v-3M7 56v-4.8M10 56v-8.6M13 56v-9.2M16 56v-10M19 56v-18M22 56v-7.3M25 56v-13.8M28 56v-13.6M31 56v-8.8M34 56v-9.7M37 56v-20.4M40 56v-13.6M43 56v-18.5M46 56v-40M49 56v-37.5M52 56v-38.7M55 56v-29.1M58 56v-44.4M61 56v-49.2M64 56v-44.2M67 56v-39.6M70 56v-36.4M73 56v-28.2M76 56v-30M79 56v-32.7M82 56v-31.9M85 56v-33.5M88 56v-37.3M91 56v-34M94 56v-31.4M97 56v-32.3M100 56v-34.3M103 56v-30.9M106 56v-31.6M109 56v-17.6M112 56v-16.8M115 56v-22.7M118 56v-20.3M121 56v-10M124 56v-5.6M127 56v-7.2M130 56v-10.5M133 56v-7.8M136 56v-7" stroke="url(#heat)" stroke-width="2"/></svg><i class="task-go" aria-hidden="true">→</i></a>
+</nav></div>
+<div class="qf-how"><h2>How it works</h2><ol><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v-8m-3.5 3L12 10.5l3.5 3.5M7 18H6a4 4 0 0 1-.5-8A6.5 6.5 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18H17"/></svg><div><strong>1. Choose</strong><span>Pick a file or drop it in.</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 12h2m5 0h9M4 17h7m5 0h4M15.5 4.8v4.4M8.5 9.8v4.4M13.5 14.8v4.4"/></svg><div><strong>2. Process</strong><span>Your own device does the work.</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg><div><strong>3. Download</strong><span>Listen first, then save it.</span></div></li></ol>
+<ul class="qf-trust"><li><strong>Free to use</strong><span>No account needed.</span></li><li><strong>Runs in your browser</strong><span>Nothing to install.</span></li><li><strong>Your files stay with you</strong><span>Audio is never uploaded. AI tasks ask before downloading a model.</span></li></ul></div>
+</div>
+
+<div id="flow" class="qf-flow" data-view="remove-vocals" data-state="setup" hidden>
+<a class="qf-back" href="#home">← All tasks</a>
+<div class="qf-flow-head"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7"/></svg><div><h1 id="flow-title" tabindex="-1">Remove vocals</h1><p>Turn a song into an instrumental, or keep only the voice.</p></div><div class="qf-mode"><span class="on">Quick</span><a href="stem-separator.html">Advanced</a></div></div>
+<p id="flow-live" class="qf-sr" role="status"></p>
+
+<div class="qf-setup" data-step="setup">
+<div class="qf-source">
+<div id="flow-drop" class="qf-drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v-8m-3.5 3L12 10.5l3.5 3.5M7 18H6a4 4 0 0 1-.5-8A6.5 6.5 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18H17"/></svg><strong>Drop your song here</strong><input id="flow-input" class="qf-file" type="file" accept="audio/*,.wav,.wave,.mp3,.flac,.aif,.aiff,.m4a,.aac,.ogg,.opus,.wma,.caf,.au" aria-describedby="flow-limits"><label class="qf-btn ghost" for="flow-input">Choose a file</label><ul aria-label="Common formats"><li>WAV</li><li>MP3</li><li>FLAC</li><li>M4A</li></ul><p id="flow-limits">Up to 10 minutes. WAV files can be any size, other types up to 128 MB. AIFF and rarer types may need a small converter first.</p></div>
+<div id="flow-file" class="qf-filecard" hidden><div class="qf-filehead"><div><strong id="flow-name"></strong><span id="flow-meta"></span></div><button id="flow-replace" type="button" class="secondary">Change file</button></div><div id="flow-source"></div></div>
+</div>
+<div class="qf-panel"><fieldset><legend>What do you want to keep?</legend>
+<label class="qf-choice"><input type="radio" name="flow-keep" value="instrumental" checked><span><strong>The music</strong><small>An instrumental without the vocals.</small></span></label>
+<label class="qf-choice"><input type="radio" name="flow-keep" value="vocals"><span><strong>The vocals</strong><small>Only the voice, without the music.</small></span></label>
+<label class="qf-choice"><input type="radio" name="flow-keep" value="both"><span><strong>Both, as two files</strong><small>One instrumental and one vocal track.</small></span></label></fieldset>
+<div class="qf-consent"><label><input id="flow-consent" type="checkbox"><span><strong>Allow the model download (about 166&nbsp;MB)</strong><small>The AI model comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.</small></span></label><label><input id="flow-cache" type="checkbox"><span>Keep the model in this browser for next time</span></label></div>
+<div id="flow-convert-row" class="qf-consent" hidden><label><input id="flow-convert" type="checkbox"><span><strong>Allow the converter (about 10 MB)</strong><small>FFmpeg, from jsDelivr. It turns this file into a WAV on your device.</small></span></label></div>
+<p id="flow-message" class="qf-message" role="status"></p>
+<button id="flow-run" type="button" class="qf-btn wide" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 3.5v17M16 7v10M20 10v4"/></svg><span id="flow-run-label">Remove vocals</span></button>
+<button id="flow-back-results" type="button" class="secondary wide" hidden>Back to your results</button>
+<p class="qf-fine">On our test Mac this takes about twice the length of the song. Best on a computer: phones can run out of memory.</p></div></div>
+
+<div class="qf-work" data-step="working" hidden>
+<div class="qf-work-main"><div id="flow-ring" class="qf-ring" role="progressbar" aria-label="Progress of the current step" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="flow-arc" cx="60" cy="60" r="52" pathLength="100"/></svg><div><b id="flow-percent"></b><span id="flow-caption"></span></div></div>
+<div class="qf-work-copy"><h2 id="flow-work-title" tabindex="-1">Working on your song</h2><p id="flow-work-name"></p><ol id="flow-steps"><li><span>Read your song</span><small></small></li><li><span>Load the separation model</span><small></small></li><li><span>Separate the vocals</span><small></small></li></ol></div></div>
+<canvas id="flow-work-wave" aria-hidden="true"></canvas>
+<div class="qf-work-foot"><p>Time so far <b id="flow-elapsed">0:00</b>. Keep this tab open.</p><button id="flow-cancel" type="button" class="secondary">Cancel</button></div></div>
+
+<div class="qf-done" data-step="done" hidden>
+<div class="qf-done-main"><div class="qf-done-head"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m15 24.5 6.5 6.5L34 18"/></svg><div><h2 id="flow-done-title" tabindex="-1">Your instrumental is ready</h2><p id="flow-done-sub"></p></div></div>
+<div id="flow-decks"></div><div class="qf-actions"><button id="flow-another" type="button" class="secondary">Process another song</button><button id="flow-adjust" type="button" class="secondary">Change settings</button></div></div>
+<div class="qf-panel"><h3>Your download</h3><dl id="flow-facts"></dl><p id="flow-clipped" class="qf-message" hidden></p><div id="flow-downloads"></div><p class="qf-fine">AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it. Your original file is unchanged.</p></div></div>
+</div>
+
+<div data-view="quick-clean" class="qf-legacy" hidden><a class="qf-back" href="#home">← All tasks</a><div class="qf-flow-head"><svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7zM18.5 2.5v5M16 5h5M19 16.5v4M17 18.5h4"/></svg><div><h1 tabindex="-1">Clean up audio</h1><p>Reduce background noise, clean up speech, or use the no-download stereo tricks for vocals.</p></div></div>
 <section id="quick-clean" class="quick-panel" aria-label="Quick audio cleanup">
 <div class="quick-modes" role="group" aria-label="Choose a task"><button id="quick-noise" type="button" aria-pressed="true"><strong>Remove background noise</strong><span>Clean up hiss, fans and noisy speech</span></button><button id="quick-voice" type="button" aria-pressed="false"><strong>Remove or isolate vocals</strong><span>Make an instrumental or vocal track</span></button></div>
 <div id="quick-drop" class="quick-drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5" stroke-linecap="round" stroke-linejoin="round"/></svg><label class="quick-upload-title" for="quick-file">Choose an audio file</label><input id="quick-file" type="file" accept="audio/*,.wav,.wave,.mp3,.flac,.aif,.aiff,.m4a,.aac,.ogg,.opus,.wma,.caf,.au" aria-describedby="quick-file-info quick-format-hint"><small id="quick-file-info">WAV, MP3, FLAC and browser-supported audio</small><small id="quick-format-hint">Choose a file or drag it here. Non-WAV files are decoded locally when supported. <a href="media-lab.html">More formats</a></small></div>
@@ -215,8 +360,8 @@ main>section#quick-clean.quick-panel{width:100%;max-width:100%;margin:0 auto;bac
 <div id="quick-results-wrap" hidden><h2>Results</h2><div id="quick-results"></div></div>
 <p class="quick-note">Original files are unchanged. Quick cleanup supports up to 10 minutes. WAV files over 256 MiB are converted in pieces as they load; other formats can be up to 128 MiB. Browser-supported formats decode locally (48 kHz repair, 44.1 kHz music AI, 48 kHz speech AI). Memory limits still apply; very large noise-reduction jobs export the cleaned track only. <a href="restoration-studio.html">Advanced repair</a> · <a href="stem-separator.html">Full stem separator</a></p>
 </section>
-<p class="quick-footer">No account or paid service required. Optional AI downloads run on your device.</p>
-<details id="tools" class="advanced-directory"><summary><span>Advanced tools</span><small>13 audio engineering tools and workspaces</small></summary><div class="advanced-content">
+</div>
+<details id="tools" class="advanced-directory" data-view="home"><summary><span>Advanced tools</span><small>13 audio engineering tools and workspaces</small></summary><div class="advanced-content">
 <div id="directory-title" tabindex="-1" class="directory-heading"><h2>Choose Your Tool</h2><div class="tool-filters" role="group" aria-label="Filter tools"><button type="button" data-filter="all" aria-pressed="true">All</button><button type="button" data-filter="analysis" aria-pressed="false">Analysis</button><button type="button" data-filter="restoration" aria-pressed="false">Restoration</button><button type="button" data-filter="separation" aria-pressed="false">Separation</button><button type="button" data-filter="creation" aria-pressed="false">Creation</button><button type="button" data-filter="utilities" aria-pressed="false">Utilities</button></div></div>
 <label class="tool-search">Find a tool <input id="tool-search" type="search" placeholder="Search tools…" autocomplete="off"><span id="tool-count" role="status" aria-live="polite">13 tools</span></label>
 <nav class="tool-nav" aria-label="Toolkit modules"><button class="tool-card" data-category="analysis" data-search="Signal &amp; Spectrum Waveform, phase and frequency checks" id="nav-signal" data-title="Signal &amp; Spectrum" aria-pressed="true" aria-controls="tool-signal"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12h3l2-6 4 12 3-15 3 14 2-5h3"/></svg></span><span class="card-copy"><span class="tool-name">Signal &amp; Spectrum</span><span class="tool-desc">Waveform, phase and frequency checks</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><path d="M0.0 33.0v2.0" stroke="#70e5e7"/><path d="M3.1 10.1v47.8" stroke="#70e5e7"/><path d="M6.2 21.2v25.6" stroke="#70e5e7"/><path d="M9.3 22.9v22.1" stroke="#70e5e7"/><path d="M12.4 23.7v20.6" stroke="#70e5e7"/><path d="M15.5 32.8v2.5" stroke="#70e5e7"/><path d="M18.6 28.9v10.2" stroke="#70e5e7"/><path d="M21.7 27.5v13.1" stroke="#70e5e7"/><path d="M24.8 21.4v25.2" stroke="#70e5e7"/><path d="M27.9 13.6v40.8" stroke="#70e5e7"/><path d="M31.0 29.4v9.2" stroke="#70e5e7"/><path d="M34.1 8.3v51.4" stroke="#70e5e7"/><path d="M37.2 22.8v22.5" stroke="#70e5e7"/><path d="M40.3 18.2v31.6" stroke="#70e5e7"/><path d="M43.4 19.9v28.3" stroke="#70e5e7"/><path d="M46.5 31.0v5.9" stroke="#70e5e7"/><path d="M49.6 31.2v5.6" stroke="#70e5e7"/><path d="M52.7 31.0v5.9" stroke="#70e5e7"/><path d="M55.8 23.5v21.0" stroke="#70e5e7"/><path d="M58.9 18.2v31.6" stroke="#70e5e7"/><path d="M62.0 26.5v15.0" stroke="#70e5e7"/><path d="M65.1 8.5v51.1" stroke="#70e5e7"/><path d="M68.2 25.7v16.7" stroke="#70e5e7"/><path d="M71.3 13.9v40.3" stroke="#70e5e7"/><path d="M74.4 17.8v32.5" stroke="#70e5e7"/><path d="M77.5 27.8v12.4" stroke="#70e5e7"/><path d="M80.6 25.3v17.4" stroke="#70e5e7"/><path d="M83.7 32.9v2.3" stroke="#70e5e7"/><path d="M86.8 27.3v13.4" stroke="#70e5e7"/><path d="M89.9 23.3v21.3" stroke="#70e5e7"/><path d="M93.0 24.9v18.2" stroke="#70e5e7"/><path d="M96.1 10.6v46.8" stroke="#70e5e7"/></svg></button>
@@ -840,9 +985,15 @@ async function wavInfo(blob){
  }
  return null;
 }
+// Reads one sample of any WAV layout wavInfo accepts, as -1..1.
+function sampleReader({bits,float}){
+ return float?(bits===32?(d,p)=>d.getFloat32(p,true):(d,p)=>d.getFloat64(p,true))
+  :bits===8?(d,p)=>(d.getUint8(p)-128)/128:bits===16?(d,p)=>d.getInt16(p,true)/32768
+  :bits===24?(d,p)=>(d.getUint8(p)|d.getUint8(p+1)<<8|d.getInt8(p+2)<<16)/8388608:(d,p)=>d.getInt32(p,true)/2147483648;
+}
 // Converts a WAV of any size to a float WAV at toRate, holding only one block of the source at a time.
 async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
- const {channels,rate,bits,float,blockAlign,dataStart,frames}=info;
+ const {channels,rate,bits,blockAlign,dataStart,frames}=info;
  if(info.seconds>600)throw Error('This recording is '+(info.seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.');
  const total=Math.max(1,Math.round(frames*toRate/rate)),writer=floatWriter(total,channels,toRate),width=bits/8;
  const same=rate===toRate,radius=same?0:32,phases=256,cutoff=.94*Math.min(1,toRate/rate),table=[];
@@ -851,9 +1002,7 @@ async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
   for(let k=0;k<a.length;k++){const x=k-radius+1-p/phases,s=cutoff*x;a[k]=Math.abs(x)<radius?cutoff*(s===0?1:Math.sin(Math.PI*s)/(Math.PI*s))*(.5+.5*Math.cos(Math.PI*x/radius)):0;sum+=a[k];}
   for(let k=0;k<a.length;k++)a[k]/=sum;table.push(a);
  }
- const sample=float?(bits===32?(d,p)=>d.getFloat32(p,true):(d,p)=>d.getFloat64(p,true))
-  :bits===8?(d,p)=>(d.getUint8(p)-128)/128:bits===16?(d,p)=>d.getInt16(p,true)/32768
-  :bits===24?(d,p)=>(d.getUint8(p)|d.getUint8(p+1)<<8|d.getInt8(p+2)<<16)/8388608:(d,p)=>d.getInt32(p,true)/2147483648;
+ const sample=sampleReader(info);
  for(let start=0;start<total;start+=65536){
   onProgress(start,total);
   const end=Math.min(total,start+65536),first=Math.max(0,Math.floor(start*rate/toRate)-radius),last=Math.min(frames-1,Math.floor((end-1)*rate/toRate)+radius);
@@ -951,7 +1100,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
 
 </script>
@@ -1151,7 +1300,58 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  if(!Array.isArray(r.parts)||r.bytes!==meta.bytes||r.bytes>limit)throw Error('Decoded WAV size mismatch.');
  return {parts:r.parts,converted:true,...meta};
 }
- return {plan,label,filename,prepareInput,decodedSpec};
+// Why a picked file can never work, said at pick time. Empty when it is fine.
+const tooLong=seconds=>'This recording is '+(seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.';
+function pickProblem(file,info){
+ if(info&&info.seconds>600)return tooLong(info.seconds);
+ if(!info&&file.size>128*1048576)return 'This file is too large to decode ('+(file.size/1048576).toFixed(0)+' MiB; the limit for this type is 128 MiB). Export it as a mono or stereo WAV and choose it again: WAVs of any size work.';
+ return '';
+}
+function checkEngine(p){
+ if(typeof Worker==='undefined')throw Error('Use a modern browser with worker support.');
+ if(p.engine!=='dsp'&&(!globalThis.isSecureContext||location.protocol==='file:'))throw Error('AI tools require the hosted HTTPS site. You can use the no-download methods locally.');
+ if(p.engine==='stems'&&!globalThis.crypto?.subtle)throw Error('Secure model verification is unavailable in this browser.');
+}
+// The Format Lab worker (FFmpeg) reads what the browser cannot: AIFF, CAF, Apple Lossless and more.
+function convertToWav(source,{started=()=>{},status=()=>{}}={}){
+ return new Promise((resolve,reject)=>{
+  let profile='wav24';const worker=new Worker('media-worker.js'),send=()=>worker.postMessage({type:'convert',consent:true,files:[source],options:{profile}});
+  started(worker);
+  worker.onerror=e=>reject(Error(e.message||'The converter could not start.'));
+  worker.onmessage=e=>{const m=e.data;
+   if(m.type==='status'){status(m.message);return;}
+   if(m.type==='error'){reject(Error(m.message));return;}
+   if(m.type!=='done')return;
+   if(m.outputs.length){worker.terminate();started(null);resolve(m.outputs[0].blob);return;}
+   const why=m.report.files[0].error;
+   if(profile==='wav24'&&/128 MiB/.test(why)){profile='wav16';send();}else reject(Error(why));
+  };
+  send();
+ });
+}
+// Turn a picked file into the WAV the chosen method works on. Resolves to null once live() says the job was cancelled.
+async function workingFile(file,p,{tools,decode,convert,live=()=>true,status=()=>{},progress=()=>{},decoding=()=>{}}={}){
+ const info=await tools.wavInfo(file);if(!live())return null;
+ if(info&&(file.size>p.limit||info.rate>(p.engine==='speech'?96000:192000))){
+  // Too big (or too fast) to load whole: convert it block by block to the rate this method works at.
+  const small=await tools.shrinkWav(file,info,p.decodeRate,{onProgress:(i,n)=>{if(!live())throw Error('Cancelled.');status('Converting your large WAV to '+(p.decodeRate/1000)+' kHz: '+Math.floor(100*i/n)+'%');progress(i,n);}});
+  if(!live())return null;status('Starting local processing…');return small;
+ }
+ let input;decoding(true);
+ try{input=await prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode,pack:tools.packFloatWav,onDecode:hz=>{if(live())status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});}
+ catch(e){if(!e.needsConverter)throw e;}finally{decoding(false);}
+ if(!live())return null;
+ if(!input){
+  if(!convert)throw needsConverter('This browser cannot read this file type on its own. Tick “Allow the converter” below, then press the button again.');
+  status('Converting to WAV on this device…');
+  const wav=await convert(file);if(!live())return null;
+  input=await prepareInput(wav,{limit:p.limit});if(!live())return null;
+ }
+ status(input.converted?'Audio decoded locally at '+(input.sampleRate/1000)+' kHz · '+input.seconds.toFixed(1)+' seconds. Starting processing…':'Starting local processing…');
+ return input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
+}
+const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;return Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined;};
+ return {plan,label,filename,prepareInput,decodedSpec,tooLong,pickProblem,checkEngine,convertToWav,workingFile,browserDecoder,busy:{clean:false,vocals:false}};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=Q;else{root.TLQuick=Q;(function quickPage(Q){
  'use strict';
  const $=id=>document.getElementById(id),status=(s,bad=false)=>{$('quick-status').textContent=s;$('quick-status').classList.toggle('error',bad||/^(Unable|Processing failed|Output error)/.test(s));};
@@ -1159,7 +1359,7 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  const methods={noise:[['steady','Steady noise (no model download)'],['speech','Speech cleanup (AI preview)']],voice:[['instrumental','Remove vocals (AI preview)'],['vocals','Keep only vocals (AI preview)'],['both','Vocals + instrumental (AI preview)'],['stereo-reduce','Reduce stereo center (no download)'],['stereo-center','Keep stereo center (no download)']]};
  const hints={steady:'Reduce steady hiss, hum or fan noise. It needs a moment with only the noise: it can find one itself (and changes nothing if there is none), or you can enter the range.',speech:'Neural speech noise suppression (DeepFilterNet3). Best for spoken recordings, at full 48 kHz. It is not speaker isolation or dereverberation.',instrumental:'Estimate the instrumental track by separating music vocals from other instruments.',vocals:'Estimate the isolated vocal track from music.',both:'Estimate and export both vocals and instrumental tracks.','stereo-reduce':'Fast stereo center reduction. Centered instruments may disappear too; off-center vocals may remain. Requires stereo.','stereo-center':'Extract centered stereo content. Includes centered drums, bass and instruments, not just vocals. Requires stereo.'};
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
- function controls(v){busy=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file||!!blocked;$('quick-cancel').disabled=!v;autoChanged();}
+ function controls(v){busy=v;Q.busy.clean=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file||!!blocked;$('quick-cancel').disabled=!v;autoChanged();}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
  function autoChanged(){$('quick-start').disabled=$('quick-end').disabled=busy||$('quick-auto').checked;}
@@ -1178,12 +1378,11 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  }
  // Say at pick time when a file cannot work, instead of after the button is pressed.
  function block(message){blocked=message;status(message,true);controls(false);}
- const tooLong=seconds=>'This recording is '+(seconds/60).toFixed(1)+' minutes; the limit is 10 minutes. Trim it and choose it again.';
  async function inspect(f){
   const token=++picked;let info=null;try{info=await TLTools.wavInfo(f);}catch{}
   if(token!==picked||f!==file)return;
-  if(info&&info.seconds>600)block(tooLong(info.seconds));
-  else if(!info&&f.size>128*1048576)block('This file is too large to decode ('+(f.size/1048576).toFixed(0)+' MiB; the limit for this type is 128 MiB). Export it as a mono or stereo WAV and choose it again: WAVs of any size work.');
+  const problem=Q.pickProblem(f,info);
+  if(problem)block(problem);
   else if(info&&f.size>256*1048576&&!busy)status('Large WAV selected. It will be converted as it loads. Ready to process.');
  }
  function choose(f){
@@ -1206,23 +1405,6 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const r=self.TLTools.restoreLong(await file.arrayBuffer(),{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
  }
- // The Format Lab worker (FFmpeg) reads what the browser cannot: AIFF, CAF, Apple Lossless and more.
- function convertToWav(source){
-  return new Promise((resolve,reject)=>{
-   let profile='wav24';const send=()=>worker.postMessage({type:'convert',consent:true,files:[source],options:{profile}});
-   worker=new Worker('media-worker.js');
-   worker.onerror=e=>reject(Error(e.message||'The converter could not start.'));
-   worker.onmessage=e=>{const m=e.data;
-    if(m.type==='status'){status(m.message);return;}
-    if(m.type==='error'){reject(Error(m.message));return;}
-    if(m.type!=='done')return;
-    if(m.outputs.length){worker.terminate();worker=null;resolve(m.outputs[0].blob);return;}
-    const why=m.report.files[0].error;
-    if(profile==='wav24'&&/128 MiB/.test(why)){profile='wav16';send();}else reject(Error(why));
-   };
-   send();
-  });
- }
  async function launch(){
   if(busy)return;
   if(preparing){status('The previous browser decoder is still releasing memory. Try processing again once it finishes.');return;}
@@ -1230,29 +1412,14 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
   try{
    if(!file)throw Error('Choose an audio file first.');const method=$('quick-method').value;
    const p=Q.plan({task,method,consent:$('quick-consent').checked,cache:$('quick-cache').checked,...(method==='steady'?{noiseAuto:$('quick-auto').checked,...($('quick-auto').checked?{}:{noiseStart:number('quick-start'),noiseEnd:number('quick-end')}),strength:number('quick-strength')}:{})});
-   
-   if(typeof Worker==='undefined')throw Error('Use a modern browser with worker support.');
-   if(p.engine!=='dsp'&&(!globalThis.isSecureContext||location.protocol==='file:'))throw Error('AI tools require the hosted HTTPS site. You can use the no-download methods locally.');
-   if(p.engine==='stems'&&!globalThis.crypto?.subtle)throw Error('Secure model verification is unavailable in this browser.');
+   if(Q.busy.vocals)throw Error('Remove vocals is still working. Let it finish or cancel it first.');
+   Q.checkEngine(p);
    clearResults();try{$('quick-original').pause();}catch{}controls(true);status('Checking the selected audio…');token=++generation;
-   let input;const info=await TLTools.wavInfo(file);if(token!==generation)return;
-   if(info&&(file.size>p.limit||info.rate>(p.engine==='speech'?96000:192000))){
-    // Too big (or too fast) to load whole: convert it block by block to the rate this method works at.
-    input={converted:false,source:await TLTools.shrinkWav(file,info,p.decodeRate,{onProgress:(i,n)=>{if(token!==generation)throw Error('Cancelled.');status('Converting your large WAV to '+(p.decodeRate/1000)+' kHz: '+Math.floor(100*i/n)+'%');$('quick-progress').max=n;$('quick-progress').value=i;}})};
-    if(token!==generation)return;
-   }else{preparing=true;
-   try{const Offline=globalThis.OfflineAudioContext||globalThis.webkitOfflineAudioContext;
-    input=await Q.prepareInput(file,{limit:p.limit,maxSeconds:p.maxSeconds,decodeRate:p.decodeRate,decode:Offline?(b,hz)=>new Offline(2,1,hz).decodeAudioData(b):undefined,pack:TLTools.packFloatWav,onDecode:hz=>{if(token===generation)status('Decoding audio locally to '+(hz/1000)+' kHz float WAV…');}});
-   }catch(e){if(!e.needsConverter)throw e;}finally{preparing=false;}}
-   if(token!==generation)return;
-   if(!input){
-    if(!$('quick-convert').checked){$('quick-convert-row').hidden=false;throw Error('This browser cannot read this file type on its own. Tick “Allow the converter” below, then press the button again.');}
-    status('Converting to WAV on this device…');
-    const wav=await convertToWav(file);if(token!==generation)return;
-    input=await Q.prepareInput(wav,{limit:p.limit});
-   }
-   const working=input.converted?new Blob(input.parts,{type:'audio/wav'}):input.source;
-   status(input.converted?'Audio decoded locally at '+(input.sampleRate/1000)+' kHz · '+input.seconds.toFixed(1)+' seconds. Starting processing…':'Starting local processing…');
+   const live=()=>token===generation;
+   const working=await Q.workingFile(file,p,{tools:TLTools,decode:Q.browserDecoder(),live,status,
+    progress:(i,n)=>{$('quick-progress').max=n;$('quick-progress').value=i;},decoding:v=>{preparing=v;},
+    convert:$('quick-convert').checked?f=>Q.convertToWav(f,{status,started:w=>{worker=w;}}):null});
+   if(!live())return;
    worker=p.engine==='dsp'?localWorker():new Worker(p.script);
    worker.onmessage=e=>{if(token!==generation)return;const m=e.data;
     if(m.type==='status'){status(m.message);if(m.max>0){$('quick-progress').max=m.max;$('quick-progress').value=m.progress||0;}else $('quick-progress').removeAttribute('value');return;}
@@ -1263,11 +1430,11 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
    if(p.engine==='dsp')worker.postMessage({file:working,options:p.options});
    else if(p.engine==='speech')worker.postMessage({type:'run',file:working});
    else worker.postMessage({type:'run',audioFile:working,...p.options});
-  }catch(e){if(token!==null&&token!==generation)return;stop();status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
+  }catch(e){if(token!==null&&token!==generation)return;stop();if(e.needsConverter)$('quick-convert-row').hidden=false;status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
  }
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
- $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(tooLong(s));});
+ $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(Q.tooLong(s));});
  $('quick-original').addEventListener('error',()=>{if(file&&!busy&&!blocked)status('File selected locally. Your browser cannot preview this format; try processing or use Format Lab.');});
  const drop=$('quick-drop');drop.addEventListener('dragover',e=>{e.preventDefault();if(!busy)drop.classList.add('active');});drop.addEventListener('dragleave',()=>drop.classList.remove('active'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('active');if(!busy){$('quick-file').value='';choose(e.dataTransfer.files[0]);}});
  $('quick-run').addEventListener('click',launch);$('quick-cancel').addEventListener('click',()=>{if(busy){stop();clearResults();status('Cancelled. Your original is unchanged.');}});
@@ -1275,5 +1442,226 @@ async function prepareInput(source,{limit=256*1048576,decodeRate=48000,maxSecond
  const advanced=$('tools');function hash(){if(['#tools','#workspace','#directory-title'].includes(location.hash))advanced.open=true;}window.addEventListener('hashchange',hash);for(const a of document.querySelectorAll('a[href="#tools"]'))a.addEventListener('click',()=>{advanced.open=true;});hash();
  switchTask('noise');controls(false);
 })(Q);}})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script><script>
+/* QuickFlow: task-first homepage and the Remove vocals flow. All audio work is done by the existing local engines. */
+(function(root){const F=(function flowFactory(){
+ 'use strict';
+ const clock=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+ const megabytes=b=>(b/1e6).toFixed(b<1e7?1:0)+' MB';
+ // "My Song.mp3" + "instrumental" -> "My Song - instrumental.wav", safe on every desktop file system.
+ function outputName(source,kind){
+  const base=String(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
+  return (base||'song')+' - '+kind+'.wav';
+ }
+ function describe(info){return [clock(info.seconds),info.channels===1?'Mono':'Stereo',(info.rate/1000)+' kHz',info.bits+'-bit'+(info.float?' float':'')];}
+ // Real peaks of a WAV of any size: one short read per bar, so a 600 MB file costs no more than a small one.
+ async function peaks(blob,tools,bars=360,live=()=>true){
+  const info=await tools.wavInfo(blob);if(!info||!info.frames)return null;
+  const count=Math.min(bars,info.frames),out=new Float32Array(count),sample=tools.sampleReader(info),width=info.bits/8;
+  for(let b=0;b<count;b++){
+   if(!live())return null;
+   const from=Math.floor(b*info.frames/count),n=Math.min(2048,Math.max(1,Math.floor((b+1)*info.frames/count)-from)),at=info.dataStart+from*info.blockAlign;
+   const view=new DataView(await blob.slice(at,at+n*info.blockAlign).arrayBuffer());let top=0;
+   for(let i=0;i+width<=view.byteLength;i+=width){const v=Math.abs(sample(view,i));if(v>top)top=v;}
+   out[b]=Math.min(1,top);
+  }
+  return {peaks:out,info};
+ }
+ // What the working screen shows for one status report. A percentage appears only when the engine reported one.
+ function progressView(m){
+  const known=m.max>0&&Number.isFinite(m.progress),ratio=known?Math.min(1,m.progress/m.max):null,step={prepare:0,model:1,separate:2}[m.stage]??0;
+  let detail='';
+  if(step===1)detail=known?megabytes(m.progress)+' of '+megabytes(m.max):/verif|integrity/i.test(m.message)?'Checking the download':/initializ/i.test(m.message)?'Starting the model':/reusing/i.test(m.message)?'Already loaded':/runtime/i.test(m.message)?'Loading the runtime':'Connecting';
+  else if(step===2&&known)detail=m.progress+' of '+m.max+(m.max===1?' part done':' parts done');
+  return {step,ratio,percent:known?Math.floor(ratio*100):null,detail,caption:known?(step===1?'downloaded':step===2?'separated':'converted'):''};
+ }
+ return {clock,megabytes,outputName,describe,peaks,progressView};
+})();if(typeof module!=='undefined'&&module.exports)module.exports=F;else{root.TLFlow=F;(function flowPage(F,Q,T){
+ 'use strict';
+ const {clock}=F,$=id=>document.getElementById(id),flow=$('flow'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const KINDS={instrumental:{title:'Instrumental',ready:'Your instrumental is ready',run:'Remove vocals'},vocals:{title:'Vocals only',ready:'Your vocal track is ready',run:'Keep only the vocals'},both:{title:'',ready:'Your two tracks are ready',run:'Split vocals and music'}};
+ let file=null,fileInfo=null,filePeaks=null,blocked='',state='setup',token=0,picked=0,decoding=false;
+ let worker=null,helper=null,started=0,ticker=0,ratio=null,results=[],decks=[],sourceUrl='',sourceDeck=null;
+
+ /* ---- Waveform player ---- */
+ function paint(canvas,data,done,tone){
+  const w=canvas.clientWidth,h=canvas.clientHeight,k=devicePixelRatio||1;if(!w||!h)return;
+  if(canvas.width!==Math.round(w*k)||canvas.height!==Math.round(h*k)){canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);}
+  const c=canvas.getContext('2d');c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h);
+  const colors=tone==='source'?['#55656f','#dfe8ec']:['#2c7377','#72e5e7'];
+  if(!data){c.fillStyle='#30434d';c.fillRect(0,h/2-1,w,2);c.fillStyle=colors[1];c.fillRect(0,h/2-1,w*done,2);return;}
+  const bars=Math.floor(w/3);
+  for(let i=0;i<bars;i++){
+   const a=Math.floor(i*data.length/bars),b=Math.max(a+1,Math.floor((i+1)*data.length/bars));let v=0;for(let j=a;j<b;j++)v=Math.max(v,data[j]);
+   const size=Math.max(2,v*(h-4));c.fillStyle=(i+.5)/bars<=done?colors[1]:colors[0];c.fillRect(i*3,(h-size)/2,2,size);
+  }
+ }
+ const sizes=new ResizeObserver(list=>{for(const x of list)x.target.repaint?.();});
+ const ICON={play:'M8 5.2v13.6L19 12z',pause:'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z'};
+ function deck({title,url,tone,data=null,seconds=0}){
+  const el=document.createElement('div');el.className='deck '+tone;
+  const button=document.createElement('button');button.type='button';button.className='deck-play';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);button.append(svg);
+  const name=document.createElement('strong');name.textContent=title;const time=document.createElement('span');time.className='deck-time';
+  const wave=document.createElement('div');wave.className='deck-wave';const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
+  const seek=document.createElement('input');seek.type='range';seek.min=0;seek.max=1000;seek.value=0;seek.setAttribute('aria-label','Position in '+title);wave.append(canvas,seek);
+  const audio=document.createElement('audio');audio.preload='metadata';audio.volume=.7;audio.src=url;
+  el.append(button,name,time,wave,audio);
+  const length=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:seconds;
+  const draw=()=>{const n=length(),at=n?audio.currentTime/n:0;paint(canvas,data,at,tone);if(document.activeElement!==seek||!audio.paused)seek.value=Math.round(at*1000);seek.setAttribute('aria-valuetext',clock(audio.currentTime)+' of '+clock(n));time.textContent=audio.currentTime>0?clock(audio.currentTime)+' / '+clock(n):n?clock(n):'';};
+  const face=()=>{path.setAttribute('d',audio.paused?ICON.play:ICON.pause);button.setAttribute('aria-label',(audio.paused?'Play ':'Pause ')+title);};
+  let frame=0;const loop=()=>{draw();if(!audio.paused)frame=requestAnimationFrame(loop);};
+  button.addEventListener('click',()=>{if(audio.paused){for(const d of decks)if(d!==api)d.audio.pause();audio.play().catch(()=>{});}else audio.pause();});
+  audio.addEventListener('play',()=>{face();cancelAnimationFrame(frame);loop();});audio.addEventListener('pause',()=>{face();draw();});
+  audio.addEventListener('loadedmetadata',draw);audio.addEventListener('seeked',draw);
+  audio.addEventListener('error',()=>{button.disabled=seek.disabled=true;el.classList.add('silent');time.textContent=seconds?clock(seconds):'';button.setAttribute('aria-label','This browser cannot preview '+title);api.failed?.();});
+  seek.addEventListener('input',()=>{const n=length();if(n)audio.currentTime=seek.value/1000*n;draw();});
+  canvas.repaint=draw;sizes.observe(canvas);face();draw();
+  const api={el,audio,setData(d,s){data=d;if(s)seconds=s;draw();},drop(){audio.pause();audio.removeAttribute('src');audio.load();sizes.unobserve(canvas);el.remove();decks=decks.filter(d=>d!==api);}};
+  decks.push(api);return api;
+ }
+
+ /* ---- Setup step ---- */
+ const method=()=>document.querySelector('input[name=flow-keep]:checked').value;
+ function say(text,bad=false){$('flow-message').textContent=text;$('flow-message').classList.toggle('bad',bad);}
+ function refresh(){$('flow-run').disabled=!file||!!blocked;$('flow-run-label').textContent=KINDS[method()].run;$('flow-back-results').hidden=!results.length;}
+ function show(next){
+  state=next;flow.dataset.state=next;for(const el of flow.querySelectorAll('[data-step]'))el.hidden=el.dataset.step!==next;
+  Q.busy.vocals=next==='working';for(const d of decks)d.audio.pause();strip();refresh();
+ }
+ function forget(){if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=null;fileInfo=filePeaks=null;blocked='';picked++;$('flow-file').hidden=true;$('flow-drop').hidden=false;$('flow-input').value='';$('flow-convert-row').hidden=true;$('flow-convert').checked=false;}
+ function dropResults(){for(const r of results){r.deck.drop();URL.revokeObjectURL(r.url);}results=[];$('flow-decks').replaceChildren();$('flow-downloads').replaceChildren();}
+ async function choose(f){
+  if(state==='working'||!f)return;
+  dropResults();forget();show('setup');
+  if(!Number.isSafeInteger(f.size)||f.size<12){say('That file is empty. Choose another one.',true);return;}
+  file=f;const mine=++picked;
+  $('flow-drop').hidden=true;$('flow-file').hidden=false;$('flow-name').textContent=f.name;$('flow-meta').textContent=F.megabytes(f.size);
+  sourceUrl=URL.createObjectURL(f);sourceDeck=deck({title:'your song',url:sourceUrl,tone:'source'});sourceDeck.el.classList.add('bare');$('flow-source').replaceChildren(sourceDeck.el);
+  const block=text=>{blocked=text;say(text,true);refresh();};
+  sourceDeck.failed=()=>{if(mine===picked&&!blocked)say('This browser cannot play this file type, but it may still be able to process it.');};
+  sourceDeck.audio.addEventListener('loadedmetadata',()=>{const s=sourceDeck?.audio.duration;if(mine!==picked||!Number.isFinite(s))return;if(s>600)block(Q.tooLong(s));else if(!fileInfo)$('flow-meta').textContent=F.clock(s)+' · '+F.megabytes(f.size);});
+  say('');refresh();
+  let info=null;try{info=await T.wavInfo(f);}catch{}
+  if(mine!==picked)return;
+  fileInfo=info;const problem=Q.pickProblem(f,info);
+  if(info)$('flow-meta').textContent=[...F.describe(info),F.megabytes(f.size)].join(' · ');
+  if(problem){block(problem);return;}
+  if(info&&f.size>256*1048576)say('This is a large WAV. It will be converted in pieces as it loads.');
+  try{const r=await F.peaks(f,T,360,()=>mine===picked);if(r){filePeaks=r.peaks;sourceDeck.setData(r.peaks,r.info.seconds);}}catch{}
+ }
+
+ /* ---- Working step ---- */
+ const STEPS=['Read your song','Load the separation model','Separate the vocals'];
+ let step=-1;
+ function progress(view){
+  const busy=$('flow-ring');ratio=view.step===2?view.ratio:null;
+  if(view.step!==step){step=view.step;$('flow-live').textContent=STEPS[step];}
+  [...$('flow-steps').children].forEach((li,i)=>{li.className=i<step?'done':i===step?'now':'';li.querySelector('small').textContent=i===step?view.detail:i<step?'Done':'';});
+  busy.classList.toggle('spin',view.ratio===null);$('flow-arc').style.strokeDashoffset=view.ratio===null?75:100-100*view.ratio;
+  $('flow-percent').textContent=view.percent===null?'':view.percent+'%';$('flow-caption').textContent=view.percent===null?'Working':view.caption;
+  if(view.percent===null)busy.removeAttribute('aria-valuenow');else busy.setAttribute('aria-valuenow',view.percent);busy.setAttribute('aria-valuetext',STEPS[step]+(view.detail?', '+view.detail:''));
+  paintWork();strip();
+ }
+ const paintWork=()=>paint($('flow-work-wave'),filePeaks,ratio||0,'result');
+ $('flow-work-wave').repaint=paintWork;sizes.observe($('flow-work-wave'));
+ function endWork({keepWorker=false}={}){token++;clearInterval(ticker);if(helper)helper.terminate();helper=null;if(worker&&!keepWorker){worker.terminate();worker=null;}}
+ function fail(error){
+  endWork();show('setup');
+  if(error.needsConverter)$('flow-convert-row').hidden=false;
+  say(error.needsConverter?'This browser cannot read this file type on its own. Allow the converter above, then try again.':error.message.replace(/[^.!?]$/,'$&.')+' Your song is unchanged.',true);
+  if(location.hash==='#remove-vocals')(error.needsConverter?$('flow-convert'):$('flow-run')).focus();
+ }
+ async function run(){
+  if(state==='working'||!file||blocked)return;
+  if(decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
+  const keep=method();let plan;
+  try{
+   if(!$('flow-consent').checked){say('Allow the model download first, then press the button again.',true);$('flow-consent').focus();return;}
+   if(Q.busy.clean)throw Error('Clean up audio is still working. Let it finish or cancel it first.');
+   plan=Q.plan({task:'voice',method:keep,consent:true,cache:$('flow-cache').checked});Q.checkEngine(plan);
+  }catch(e){say(e.message,true);return;}
+  dropResults();say('');show('working');step=-1;started=performance.now();const mine=++token,live=()=>mine===token;
+  $('flow-work-name').textContent=file.name;progress({step:0,ratio:null,percent:null,detail:''});
+  const tick=()=>{$('flow-elapsed').textContent=F.clock((performance.now()-started)/1000);};tick();clearInterval(ticker);ticker=setInterval(tick,1000);
+  $('flow-work-title').focus({preventScroll:true});scrollTo(0,0);
+  try{
+   const working=await Q.workingFile(file,plan,{tools:T,decode:Q.browserDecoder(),live,decoding:v=>{decoding=v;},
+    status:text=>progress({step:0,ratio:null,percent:null,detail:/^Decoding/.test(text)?'Decoding':/^Converting to WAV/.test(text)?'Converting to WAV':''}),
+    progress:(i,n)=>progress(F.progressView({stage:'prepare',progress:i,max:n})),
+    convert:$('flow-convert').checked?f=>Q.convertToWav(f,{started:w=>{helper=w;},status:text=>progress({step:0,ratio:null,percent:null,detail:text})}).catch(()=>{throw Error('This file could not be read. It may be damaged, or not be an audio file.');}):null});
+   if(!live())return;
+   if(!filePeaks)F.peaks(working,T,360,live).then(r=>{if(r&&live()){filePeaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});
+   if(!worker)worker=new Worker(plan.script);
+   worker.onerror=e=>{if(live())fail(Error((e.message||'The separation engine stopped, often because memory ran out')+'. Close other tabs or try a shorter song.'));};
+   worker.onmessage=e=>{if(!live())return;const m=e.data;
+    if(m.type==='status')progress(F.progressView(m));
+    else if(m.type==='error')fail(Error(m.message));
+    else if(m.type==='done')finish(m,keep).catch(fail);
+   };
+   worker.postMessage({type:'run',audioFile:working,...plan.options});
+  }catch(e){if(live())fail(e);}
+ }
+
+ /* ---- Results step ---- */
+ async function finish(m,keep){
+  if(!Array.isArray(m.outputs)||!m.outputs.length)throw Error('The engine returned no audio.');
+  const took=(performance.now()-started)/1000;endWork({keepWorker:true});
+  const items=[...m.outputs].sort((a,b)=>(a.name==='vocals')-(b.name==='vocals'));
+  show('done');
+  $('flow-done-title').textContent=KINDS[keep].ready;$('flow-done-sub').textContent='Finished in '+F.clock(took)+'. Listen, then download.';
+  const original=deck({title:'Original',url:sourceUrl,tone:'source',data:filePeaks,seconds:m.meta.frames/m.meta.sampleRate});$('flow-decks').append(original.el);results.push({deck:original,url:''});
+  let clipped=0,bytes=0;
+  items.forEach((item,i)=>{
+   const title=KINDS[item.name]?.title||item.name,url=URL.createObjectURL(item.blob),d=deck({title,url,tone:'result',seconds:m.meta.frames/m.meta.sampleRate});
+   results.push({deck:d,url});$('flow-decks').append(d.el);clipped+=item.clippedSamples||0;bytes=item.blob.size;
+   F.peaks(item.blob,T).then(r=>{if(r)d.setData(r.peaks);}).catch(()=>{});
+   const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.name);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+(item.name==='vocals'?'vocals':item.name));$('flow-downloads').append(a);
+  });
+  const facts=[['Format','WAV, 24-bit'],['Quality','44.1 kHz stereo'],['Length',F.clock(m.meta.frames/m.meta.sampleRate)],['Size',F.megabytes(bytes)+(items.length>1?' each':'')]];
+  $('flow-facts').replaceChildren(...facts.flatMap(([k,v])=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;b.textContent=v;return [a,b];}));
+  $('flow-clipped').hidden=!clipped;$('flow-clipped').textContent=clipped+(clipped===1?' sample':' samples')+' went over full scale and were limited to it.';
+  if(location.hash==='#remove-vocals'){$('flow-done-title').focus({preventScroll:true});scrollTo(0,0);}
+ }
+
+ /* ---- Homepage: file picked first, job strip, routes ---- */
+ let waiting=null;
+ function hold(f){waiting=f||null;$('home').classList.toggle('has-file',!!waiting);$('home-file-bar').hidden=!waiting;if(!waiting){$('home-input').value='';return;}$('home-file-name').textContent=waiting.name;$('tasks').scrollIntoView({block:'start',behavior:calm?'auto':'smooth'});$('tasks').focus({preventScroll:true});}
+ function hand(id){if(!waiting)return;const d=new DataTransfer();d.items.add(waiting);$(id).files=d.files;$(id).dispatchEvent(new Event('change'));hold(null);}
+ function strip(){
+  const on=state==='working'||state==='done';$('home-strip').hidden=!on;if(!on||!file)return;
+  $('home-strip-text').textContent=(state==='done'?$('flow-done-title').textContent:STEPS[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+file.name;$('home-strip-link').textContent=state==='done'?'Open results':'View progress';
+ }
+ const TITLES={home:'Tone Legion | AudioToolkit','remove-vocals':'Remove vocals | AudioToolkit','quick-clean':'Clean up audio | AudioToolkit'};
+ let view='';
+ function route(){
+  const hash=location.hash.slice(1),next=hash==='remove-vocals'||hash==='quick-clean'?hash:'home',moved=view&&view!==next;view=next;
+  for(const el of document.querySelectorAll('[data-view]'))el.hidden=el.dataset.view!==next;
+  for(const a of document.querySelectorAll('.site-nav a'))if(a.getAttribute('href')==='#home'){if(next==='home')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+  document.title=TITLES[next];for(const p of document.querySelectorAll('audio'))p.pause();
+  if(next==='remove-vocals'&&waiting&&state!=='working'){const f=waiting;hold(null);choose(f);}
+  if(next==='quick-clean')hand('quick-file');
+  if(next!=='home'){scrollTo(0,0);if(moved)document.querySelector('[data-view="'+next+'"] h1').focus({preventScroll:true});}
+  else if(hash&&hash!=='home')document.getElementById(hash)?.scrollIntoView();else if(moved)scrollTo(0,0);
+ }
+ addEventListener('hashchange',route);
+ document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-view="'+view+'"] h1').focus();});
+ $('home-input').addEventListener('change',()=>hold($('home-input').files[0]));$('home-file-clear').addEventListener('click',()=>hold(null));
+ $('card-levels').addEventListener('click',e=>{e.preventDefault();$('tools').open=true;$('batch-normalize').checked=true;hand('batch-files');$('nav-batch').click();});
+ $('flow-input').addEventListener('change',()=>choose($('flow-input').files[0]));
+ $('flow-replace').addEventListener('click',()=>$('flow-input').click());
+ // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
+ flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
+ flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
+ for(const r of document.querySelectorAll('input[name=flow-keep]'))r.addEventListener('change',refresh);
+ $('flow-run').addEventListener('click',run);
+ $('flow-cancel').addEventListener('click',()=>{endWork();show('setup');say('Cancelled. Your song is unchanged.');$('flow-run').focus();});
+ $('flow-another').addEventListener('click',()=>{dropResults();forget();show('setup');say('');if(worker){worker.terminate();worker=null;}$('flow-title').focus({preventScroll:true});scrollTo(0,0);});
+ $('flow-adjust').addEventListener('click',()=>{show('setup');say('');scrollTo(0,0);$('flow-title').focus({preventScroll:true});});
+ $('flow-back-results').addEventListener('click',()=>show('done'));
+ addEventListener('beforeunload',e=>{if(state==='working')e.preventDefault();});
+ show('setup');route();
+})(F,root.TLQuick,root.TLTools);}})(typeof globalThis!=='undefined'?globalThis:this);
 
 </script></body></html>
