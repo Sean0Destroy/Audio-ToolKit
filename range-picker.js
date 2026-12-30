@@ -16,6 +16,11 @@
   const r=ranges[index],low=edge==='start'?(ranges[index-1]?.end??0):r.start+1,high=edge==='start'?r.end-1:(ranges[index+1]?.start??frames);
   return ranges.map((x,i)=>i===index?{...x,[edge]:clamp(Math.round(frame),low,high)}:{...x});
  }
+ // "Start here" and "end here": marking past the other edge opens the range that way instead of crushing it.
+ function markEdge(ranges,index,edge,frame,frames){
+  const r=ranges[index],past=edge==='start'?frame>=r.end:frame<=r.start,other=edge==='start'?'end':'start';
+  return moveEdge(past?moveEdge(ranges,index,other,edge==='start'?frames:0,frames):ranges,index,edge,frame,frames);
+ }
  // A new range in free space: around the marker when it is free, otherwise in the widest gap.
  function freeRange(ranges,frames,marker){
   const gaps=[];let at=0;for(const r of [...ranges,{start:frames,end:frames}]){if(r.start-at>1)gaps.push([at,r.start]);at=r.end;}
@@ -119,9 +124,9 @@
    if(grips.childElementCount!==list.length*2)grips.replaceChildren(...list.flatMap((_,i)=>[grip(i,'start'),grip(i,'end')]));
    for(const g of grips.children){
     const i=Number(g.dataset.index),which=g.dataset.edge,f=list[i][which],x=toX(f),text=formatTime(f,rate),label=(multi?'Range '+(i+1):name)+' '+which;
-    g.style.left=clamp(x,0,width())+'px';g.style.visibility=f<view.from||f>view.to?'hidden':'';g.classList.toggle('active',i===active);
-    // A handle out of view stays reachable with the keyboard.
-    if(g.style.visibility){g.style.visibility='';g.classList.add('away');}else g.classList.remove('away');
+    g.style.left=clamp(x,0,width())+'px';g.classList.toggle('active',i===active);
+    // A handle out of view is invisible but stays reachable with the keyboard.
+    g.classList.toggle('away',f<view.from||f>view.to);
     g.setAttribute('aria-label',label);g.setAttribute('aria-valuenow',(f/rate).toFixed(3));g.setAttribute('aria-valuetext',text);
    }
    const r=list[active];for(const [f,which] of [[start,'start'],[end,'end']]){f.input.value=r?formatTime(r[which],rate):'';f.input.disabled=!r;f.input.removeAttribute('aria-invalid');}
@@ -220,7 +225,7 @@
    const onWave=e.target===canvas||e.target.classList.contains('rp-grip');
    if(e.key==='+'||e.key==='='){e.preventDefault();zoom(2);}
    else if(e.key==='-'){e.preventDefault();zoom(.5);}
-   else if((e.key==='['||e.key===']')&&list[active]){e.preventDefault();const at=playing?position():marker;list=moveEdge(list,active,e.key==='['?'start':'end',at,frames);render();commit();}
+   else if((e.key==='['||e.key===']')&&list[active]){e.preventDefault();const at=playing?position():marker;list=markEdge(list,active,e.key==='['?'start':'end',at,frames);render();commit();}
    else if(onWave&&e.key===' '){e.preventDefault();toggle();}
    else if(onWave&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();removeActive();}
    else if(e.target===canvas){
@@ -236,7 +241,7 @@
   canvas.repaint=render;const sizes=new ResizeObserver(()=>render());sizes.observe(stage);render();
 
   return {
-   element:box,
+   element:box,source,
    get ranges(){return copy(list);},
    set(next){list=copy(next).sort((a,b)=>a.start-b.start);saved=JSON.stringify(list);audio.pause();render();},
    tone(value){box.dataset.tone=value;box.className='rp '+value;draw();},
@@ -244,5 +249,5 @@
    destroy(){dead=true;run++;audio.pause();document.removeEventListener('play',quiet,true);audio.removeAttribute('src');sizes.disconnect();if(url)URL.revokeObjectURL(url);box.remove();}
   };
  }
- return {BUCKET,formatTime,parseTime,moveEdge,freeRange,zoomView,summarize,create};
+ return {BUCKET,formatTime,parseTime,moveEdge,markEdge,freeRange,zoomView,summarize,create};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLRange=api;})(typeof globalThis!=='undefined'?globalThis:this);

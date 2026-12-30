@@ -73,8 +73,8 @@
    return fits&&info.seconds>fits?'This format fits about '+clock(fits)+' of this recording; it is '+clock(info.seconds)+'. Choose WAV 16-bit, or trim it.':'';
   }
   if(key==='separate'&&choice==='6'&&seconds>500)return 'Six parts fits recordings up to 8 minutes 20 seconds. Choose four parts, or trim the song.';
-  if(key==='repair'&&info&&info.seconds*info.channels*Math.min(info.rate,size>64*1048576?44100:info.rate)>REPAIR_SAMPLES)return REPAIR_LIMIT+'This one is '+clock(info.seconds)+'. Trim it and choose it again.';
-  if(key==='repair'&&!info&&seconds>REPAIR_SAMPLES/44100)return REPAIR_LIMIT+'This one is '+clock(seconds)+'. Trim it and choose it again.';
+  if(key==='repair'&&info&&info.seconds*info.channels*Math.min(info.rate,size>64*1048576?44100:info.rate)>REPAIR_SAMPLES)return REPAIR_LIMIT+'This one is '+clock(info.seconds)+'. Trim it, or select a shorter part.';
+  if(key==='repair'&&!info&&seconds>REPAIR_SAMPLES/44100)return REPAIR_LIMIT+'This one is '+clock(seconds)+'. Trim it, or select a shorter part.';
   return quick.pickProblem({size},info);
  }
  return {clock,megabytes,outputName,describe,peaks,progressView,TASKS,problem,convertSeconds};
@@ -201,6 +201,58 @@
   flow.dataset.view=key;
   let checking=false,shown='',file=null,info=null,peaks=null,seconds=null,state='setup',token=0,picked=0;
   let held=[],started=0,ticker=0,ratio=null,step=-1,steps=[],results=[],sourceUrl='',sourceDeck=null;
+  // The selected part and the noise sample share one reading of the file and the range picker from Trim audio.
+  let loaded=null,reading=0,partPicker=null,noisePicker=null,marking=false,workPeaks=null;
+  const E=root.TLEditor,R=root.TLRange,partOn=()=>el('part').checked,steady=()=>key==='clean'&&chosen()[0]==='steady';
+  const note=(text,bad=false)=>{el('part-note').textContent=text;el('part-note').classList.toggle('bad',bad);};
+  function waveform(){
+   const mine=picked,live=()=>mine===picked;
+   return loaded||=(async()=>{
+    const source=await root.TLTrim.open(file,{tools:T,decode:Q.browserDecoder(),busy:Q.busy});
+    const summary=await R.summarize(source,{live,onProgress:(i,n)=>{if(live())note('Drawing the waveform: '+Math.floor(100*i/n)+'%');}});
+    return summary&&{source,peaks:summary};
+   })().catch(e=>{if(live())loaded=null;throw e;});
+  }
+  // Times typed into the noise boxes, as frames. Empty when they do not describe a range.
+  function typedNoise(source){
+   const a=el('from').value.trim(),b=el('to').value.trim(),start=Math.round(Number(a)*source.rate),end=Math.min(source.frames,Math.round(Number(b)*source.rate));
+   return a!==''&&b!==''&&start>=0&&end>start?[{start,end}]:[];
+  }
+  function layout(){
+   const noise=marking&&steady();
+   el('part-picker').hidden=!partOn()||!partPicker;el('noise-picker').hidden=!noise||!noisePicker;
+   el('source').hidden=partOn()&&!!partPicker||noise&&!!noisePicker;el('mark').setAttribute('aria-expanded',String(noise));
+   if(el('part-picker').hidden)partPicker?.pause();if(el('noise-picker').hidden)noisePicker?.pause();
+   refresh();
+  }
+  async function pickers(){
+   const mine=picked;note('');layout();
+   if(!file||!(partOn()&&!partPicker||marking&&steady()&&!noisePicker))return;
+   reading++;refresh();
+   try{
+    const found=await waveform();if(!found||mine!==picked)return;
+    const {source,peaks:summary}=found,quarter=Math.round(source.frames/4);
+    if(partOn()&&!partPicker)partPicker=R.create(el('part-picker'),{source,peaks:summary,editor:E,ranges:[{start:quarter,end:Math.max(quarter+1,3*quarter)}],tone:'keep',name:'Part to process',onChange:refresh,onCommit:refresh});
+    if(marking&&steady()&&!noisePicker){
+     // Whole ten-thousandths, rounded inwards, so the end never passes the end of the file.
+     const write=list=>{const r=list[0];el('from').value=r?String(Math.ceil(r.start/source.rate*1e4)/1e4):'';el('to').value=r?String(Math.floor(r.end/source.rate*1e4)/1e4):'';};
+     noisePicker=R.create(el('noise-picker'),{source,peaks:summary,editor:E,ranges:typedNoise(source),tone:'noise',name:'Noise sample',onChange:write,onCommit:write});
+    }
+    note('');
+   }catch(e){
+    if(mine!==picked)return;
+    el('part').checked=false;marking=false;
+    note(e.needsConverter?'A part cannot be selected for this file type here. Open it in Trim audio, save a WAV, and use that.':e.message,true);
+   }finally{reading--;if(mine===picked)layout();}
+  }
+  // The format a selected part is handed to the engines in: the file's own, or float for decoded audio.
+  const partFormat=source=>source.decoded&&source.format!=='wav16'?'wav32f':source.format;
+  // What will be processed, described the way the limits expect a picked file.
+  function target(){
+   const range=partOn()&&partPicker?.ranges[0];if(!range)return {size:file.size,seconds,info};
+   const {rate,channels,format}=partPicker.source,width={wav16:2,wav24:3,wav32f:4}[partFormat(partPicker.source)],frames=range.end-range.start,length=frames/rate;
+   return {size:frames*channels*width+56,seconds:length,info:{rate,channels,bits:width*8,seconds:length,float:width===4}};
+  }
 
   flow.querySelector('.qf-flow-head').prepend(card.querySelector('.task-icon').cloneNode(true));
   el('title').textContent=task.name;el('intro').textContent=task.intro;el('legend').textContent=task.legend;el('fine').textContent=task.fine;el('note').textContent=task.note+' Your original file is unchanged.';
@@ -214,24 +266,24 @@
    const label=document.createElement('label');label.className='qf-choice';
    const radio=document.createElement('input');radio.type='radio';radio.name='keep-'+key;radio.value=value;radio.checked=value===task.choices[0][0];
    const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=note;copy.append(a,b);label.append(radio,copy);choices.append(label);
-   radio.addEventListener('change',()=>{say('');ask_consent();refresh();});
+   radio.addEventListener('change',()=>{say('');ask_consent();pickers();});
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
   function ask_consent(){const c=task.consent(chosen()[0]);el('consent-box').hidden=!c;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
-  const why=()=>file&&!checking?F.problem(key,{size:file.size,seconds,info},chosen()[0],Q):'';
+  const why=()=>!file||checking?'':partOn()&&partPicker&&!partPicker.ranges.length?'Select a part on the waveform, or untick “Only process a selected part”.':F.problem(key,target(),chosen()[0],Q);
   function refresh(){
-   const blocked=why();el('run').disabled=!file||checking||!!blocked;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
+   const blocked=why();el('run').disabled=!file||checking||!!reading||!!blocked;el('mark').disabled=!file;el('run-label').textContent=chosen()[3];el('back-results').hidden=!results.length;
    if(blocked)say(shown=blocked,true);else if(shown&&el('message').textContent===shown)say('');
   }
   function show(next){
    state=next;flow.dataset.state=next;for(const x of flow.querySelectorAll('[data-step]'))x.hidden=x.dataset.step!==next;
    if(next==='working')Q.busy.flow=key;else if(Q.busy.flow===key)Q.busy.flow='';
-   for(const d of decks)d.audio.pause();strip();refresh();
+   for(const d of decks)d.audio.pause();partPicker?.pause();noisePicker?.pause();strip();refresh();
   }
-  function forget(){if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
+  function forget(){partPicker?.destroy();noisePicker?.destroy();partPicker=noisePicker=loaded=null;marking=false;el('part').checked=false;el('part-picker').hidden=el('noise-picker').hidden=true;el('source').hidden=false;el('mark').setAttribute('aria-expanded','false');note('');if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
   function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
   async function choose(f){
    if(state==='working'||!f)return;
@@ -260,7 +312,7 @@
    if(percent===null)ring.removeAttribute('aria-valuenow');else ring.setAttribute('aria-valuenow',percent);ring.setAttribute('aria-valuetext',steps[step]+(detail?', '+detail:''));
    paintWork();strip();
   }
-  const paintWork=()=>paint(el('work-wave'),peaks,ratio||0,'result');
+  const paintWork=()=>paint(el('work-wave'),workPeaks||peaks,ratio||0,'result');
   el('work-wave').repaint=paintWork;sizes.observe(el('work-wave'));
   function stop(){token++;clearInterval(ticker);for(const w of held)if(w!==stemWorker)w.terminate();held=[];}
   function release(){if(stemWorker&&!Q.busy.flow){stemWorker.terminate();stemWorker=null;}}
@@ -273,13 +325,14 @@
    if(view===key)el(error.needsConverter?'convert':'run').focus();
   }
   async function run(){
-   if(state==='working'||!file||checking||why())return;
+   if(state==='working'||!file||checking||reading||why())return;
    if(Q.busy.decoding){say('The previous file is still being released from memory. Try again in a moment.');return;}
    const choice=chosen()[0];
    if(task.consent(choice)&&!el('consent').checked){say('Allow the download first, then press the button again.',true);el('consent').focus();return;}
    if(Q.busy.flow){say(TASKS[Q.busy.flow].name+' is still working. Let it finish or cancel it first.',true);return;}
    if(Q.busy.clean){say('The older cleanup panel is still working. Let it finish or cancel it first.',true);return;}
-   dropResults();say('');
+   dropResults();say('');workPeaks=null;partPicker?.pause();noisePicker?.pause();
+   const part=partOn()&&partPicker?partPicker.ranges[0]:null;
    steps=task.steps(choice);el('steps').replaceChildren(...steps.map(text=>{const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('small');a.textContent=text;li.append(a,b);return li;}));
    show('working');step=-1;started=performance.now();const mine=++token,live=()=>mine===token;
    el('work-name').textContent=file.name;progress({step:0});
@@ -288,19 +341,33 @@
    const job={file,choice,live,cache:el('cache').checked,converter:el('convert').checked,range:[el('from').value.trim(),el('to').value.trim()],
     hold:w=>{if(w)held.push(w);return w;},show:v=>{if(live())progress(v);}};
    // Files the browser had to decode get their waveform from the working WAV.
-   job.peek=async pending=>{const w=await pending;if(w&&!peaks&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});return w;};
-   try{const r=await ENGINES[key](job);if(r&&live())await finish(r,chosen(),live);}
+   job.peek=async pending=>{const w=await pending;if(w&&!peaks&&!part&&live())F.peaks(w,T,360,live).then(r=>{if(r&&live()){peaks=r.peaks;sourceDeck?.setData(r.peaks,r.info.seconds);paintWork();}}).catch(()=>{});return w;};
+   try{
+    let original=null;
+    if(part){
+     // Cut the selection out first; the engines then treat it like any other file.
+     const {source}=partPicker,out=await E.renderSegments(source,[part],{format:partFormat(source),live});if(!out||!live())return;
+     job.file=new File([out.blob],file.name.replace(/\.[a-z0-9]{1,5}$/i,'')+' (part).wav',{type:'audio/wav'});
+     if(steady()&&job.range.every(x=>x!=='')){
+      const [a,b]=job.range.map(Number),from=part.start/source.rate,to=part.end/source.rate;
+      if(a<from-.001||b>to+.001)throw Error('Mark the noise inside the selected part, or leave the noise times empty');
+      job.range=[String(Math.max(0,a-from)),String(Math.min(out.duration,b-from))];
+     }
+     const found=await F.peaks(job.file,T,360,live);if(!live())return;workPeaks=found?.peaks||null;original={blob:job.file,peaks:workPeaks};paintWork();
+    }
+    const r=await ENGINES[key](job);if(r&&live())await finish(r,chosen(),live,original);
+   }
    catch(e){if(live())fail(e);}
   }
 
-  async function finish(r,choice,live){
+  async function finish(r,choice,live,part){
    const took=(performance.now()-started)/1000,items=r.items;
    const first=items.length&&!r.actual?await T.wavInfo(items[0].blob):null;if(!live())return;
    stop();latest=key;show('done');
    const length=first?first.seconds:r.actual?.duration??seconds;
    el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+clock(took)+'.')+(items.length?' Listen, then download.':'');
    el('done').classList.toggle('empty',!items.length);
-   if(items.length){const original=deck({title:'Original',url:sourceUrl,tone:'source',data:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url:''});}
+   if(items.length){const url=part?URL.createObjectURL(part.blob):'',original=deck({title:part?'Selected part':'Original',url:url||sourceUrl,tone:'source',data:part?part.peaks:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url});}
    let clipped=0,bytes=0;
    items.forEach((item,i)=>{
     const url=URL.createObjectURL(item.blob),d=deck({title:item.title,url,tone:'result',seconds:length});
@@ -318,6 +385,9 @@
 
   el('input').addEventListener('change',()=>choose(el('input').files[0]));
   el('replace').addEventListener('click',()=>el('input').click());
+  el('part').addEventListener('change',()=>{say('');pickers();});
+  el('mark').addEventListener('click',()=>{marking=!marking;pickers();});
+  for(const name of ['from','to'])el(name).addEventListener('change',()=>{if(noisePicker)noisePicker.set(typedNoise(noisePicker.source));});
   // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});

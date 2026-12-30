@@ -85,7 +85,7 @@
  function screen({template,host,icon,F,Q,T,E,R}){
   const flow=template.content.firstElementChild.cloneNode(true),el=name=>flow.querySelector('[data-el="'+name+'"]');
   const clock=(f,rate)=>R.formatTime(f,rate);
-  let file=null,source=null,picker=null,history=null,token=0,state='setup',url='';
+  let file=null,source=null,picker=null,history=null,converter=null,token=0,edits=0,state='setup',url='';
   flow.querySelector('.qf-flow-head').prepend(icon);
   el('input').id='trim-input';el('pick').htmlFor='trim-input';
   const say=(name,text,bad=false)=>{el(name).textContent=text;el(name).classList.toggle('bad',bad);};
@@ -96,7 +96,7 @@
 
   function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();a.onerror=null;if(a.fallbackUrl){URL.revokeObjectURL(a.fallbackUrl);a.fallbackUrl=null;}a.removeAttribute('src');el('download').removeAttribute('href');}
   function update(){
-   stale();say('message','');
+   edits++;stale();say('message','');
    let text,ok=false;
    try{const list=parts(),total=list.reduce((n,s)=>n+s.end-s.start,0);ok=true;text='Result: '+clock(total,source.rate)+' of '+clock(source.frames,source.rate)+(list.length>1?', joined from '+list.length+' parts':'')+'.';}
    catch(e){text=!picker.ranges.length?'Select at least one range.':/entire/.test(e.message)?'That would cut the whole recording. Select less.':e.message;}
@@ -111,7 +111,7 @@
   }
 
   function forget(){
-   token++;stale();picker?.destroy();picker=source=history=file=null;el('panel').hidden=true;el('hint').hidden=true;el('convert-row').hidden=true;el('convert').checked=false;el('input').value='';
+   token++;converter?.terminate();converter=null;stale();picker?.destroy();picker=source=history=file=null;el('panel').hidden=true;el('hint').hidden=true;el('convert-row').hidden=true;el('convert').checked=false;el('input').value='';
   }
   function reset(){forget();el('work').hidden=true;el('drop').hidden=false;say('status','');}
   async function load(){
@@ -119,7 +119,7 @@
    el('convert-row').hidden=true;say('status','Reading your file…');
    try{
     if(f.size<12)throw Error('That file is empty. Choose another one.');
-    const convert=el('convert').checked?input=>Q.convertToWav(input,{status:t=>{if(live())say('status',/^Downloading/.test(t)?'Downloading the converter…':'Converting to WAV…');}}):null;
+    const convert=el('convert').checked?input=>Q.convertToWav(input,{started:w=>{converter=w;},status:t=>{if(live())say('status',/^Downloading/.test(t)?'Downloading the converter…':'Converting to WAV…');}}):null;
     const opened=await open(f,{tools:T,decode:Q.browserDecoder(),convert,busy:Q.busy});if(!live())return;
     const peaks=await R.summarize(opened,{live,onProgress:(i,n)=>{if(live())say('status','Drawing the waveform: '+Math.floor(100*i/n)+'%');}});if(!peaks||!live())return;
     source=opened;say('status','');
@@ -145,9 +145,11 @@
    const mine=token,live=()=>mine===token;picker.pause();stale();
    const busy=v=>{state=v?'working':'setup';for(const x of flow.querySelectorAll('[data-el="panel"] button,[data-el="panel"] input,[data-el="panel"] select,[data-el="replace"]'))x.disabled=v;};
    try{
-    const list=parts(),fade=fadeFrames(),format=el('format').value;busy(true);say('message','Saving…');
+    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Saving…');
     const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Saving: '+Math.floor(100*i/n)+'%')});
-    busy(false);if(!out||!live())return;update();
+    busy(false);if(!out||!live())return;
+    // The waveform stays usable while saving, so the selection may have moved on.
+    const changed=made!==edits;update();if(changed)return say('message','The selection changed while saving. Press Save WAV again.');
     url=URL.createObjectURL(out.blob);
     const audio=el('result-audio');T.previewFallback(audio,out.blob);audio.src=url;
     el('download').href=url;el('download').download=F.outputName(file.name,'trimmed');

@@ -93,6 +93,8 @@ test('handles stop at their neighbours, new ranges find free space, zoom keeps i
  const list=[r(10,20),r(30,40)];
  assert.deepEqual(R.moveEdge(list,0,'end',99,100)[0],r(10,30));assert.deepEqual(R.moveEdge(list,1,'start',0,100)[1],r(20,40));
  assert.deepEqual(R.moveEdge(list,0,'start',25,100)[0],r(19,20));assert.deepEqual(R.moveEdge(list,1,'end',999,100)[1],r(30,100));
+ assert.deepEqual(R.markEdge(list,0,'start',25,100)[0],r(25,30));assert.deepEqual(R.markEdge(list,0,'start',50,100)[0],r(29,30));assert.deepEqual(R.markEdge(list,1,'start',60,100)[1],r(60,100));
+ assert.deepEqual(R.markEdge(list,1,'end',25,100)[1],r(20,25));assert.deepEqual(R.markEdge(list,0,'start',5,100)[0],r(5,20));
  assert.deepEqual(R.freeRange(list,100,70),r(65,75));assert.deepEqual(R.freeRange(list,100,15),r(65,75));assert.equal(R.freeRange([r(0,100)],100,0),null);
  assert.deepEqual(R.zoomView({from:0,to:1000},2,250,1000,10),{from:125,to:625});assert.deepEqual(R.zoomView({from:125,to:625},.25,300,1000,10),{from:0,to:1000});assert.deepEqual(R.zoomView({from:0,to:20},8,0,1000,10),{from:0,to:10});
 });
