@@ -495,7 +495,7 @@ const advancedUI=(function installAdvancedUI(){
   function downloadCsv(){
     if(!current||!current.result.spectrum)return;
     const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv(current.result)],{type:'text/csv;charset=utf-8'}));
-    a.href=url;a.download='spectrum.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    a.href=url;a.download='spectrum.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
   function demo(){
     const sr=48000,n=72000,b=new ArrayBuffer(44+n*4),d=new DataView(b);

@@ -9,13 +9,16 @@
   'light-crackle':[{mode:'decrackle',amount:.6,sensitivity:3}],
   'clipped-take':[{mode:'declip',amount:.7,clipLevel:.98,clipMax:32}]
  };
+ // The same limits tools.repair() and tools.restore() enforce, so a bad preset fails on load.
+ const RANGES={mainsHz:[50,60],harmonics:[1,12,true],q:[5,100],sensitivity:[1,8],clipLevel:[.1,1],clipMax:[2,256,true],noiseStart:[0,600],noiseEnd:[0,600],maxReductionDb:[0,40],essThreshold:[-60,0],essReduction:[0,24],start:[0,600],end:[0,600],bandLow:[0,96000],bandHigh:[0,96000],bandReduction:[0,60]};
  function validateChain(stages){
   if(!Array.isArray(stages)||stages.length<1||stages.length>8)throw Error('Choose 1–8 repair stages.');
   return stages.map(s=>{
    if(!s||!MODES.includes(s.mode)||typeof s.amount!=='number'||!Number.isFinite(s.amount)||s.amount<0||s.amount>1)throw Error('Invalid repair stage.');
    const out={mode:s.mode,amount:s.amount};
    const keys={dehum:['mainsHz','harmonics','q'],declick:['sensitivity'],decrackle:['sensitivity'],declip:['clipLevel','clipMax'],denoise:['noiseStart','noiseEnd','maxReductionDb'],deess:['essThreshold','essReduction'],'spectral-region':['start','end','bandLow','bandHigh','bandReduction']};
-   for(const key of keys[s.mode]||[])if(s[key]!==undefined){if(typeof s[key]!=='number'||!Number.isFinite(s[key]))throw Error('Invalid stage setting '+key);out[key]=s[key];}
+   for(const key of keys[s.mode]||[])if(s[key]!==undefined){const [min,max,whole]=RANGES[key];if(typeof s[key]!=='number'||!Number.isFinite(s[key])||s[key]<min||s[key]>max||whole&&!Number.isInteger(s[key])||key==='mainsHz'&&s[key]!==50&&s[key]!==60)throw Error('Invalid stage setting '+key);out[key]=s[key];}
+   if(out.noiseEnd<=(out.noiseStart??0)||out.end<=(out.start??0)||out.bandHigh<=out.bandLow)throw Error('Invalid stage range.');
    return out;
   });
  }

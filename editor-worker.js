@@ -6,9 +6,11 @@ function overview(buffer){
 self.onmessage=async e=>{try{
  const m=e.data;if(!m.file||m.file.size>128*1048576)throw Error('Choose a WAV up to 128 MiB.');
  const source=await m.file.arrayBuffer(),meta=TLEditor.source(source);
+ const fingerprint=async()=>{if(!self.crypto?.subtle)throw Error('Use HTTPS or localhost for project source verification.');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',source)),v=>v.toString(16).padStart(2,'0')).join('');};
  if(m.type==='load'||m.type==='render'){
+  let sha256=m.type==='load'?await fingerprint():null;
+  if(m.expect&&(m.expect.sha256!==sha256||m.expect.frames!==meta.frames||m.expect.channels!==meta.channels||m.expect.rate!==meta.rate))throw Error('Original source fingerprint or metadata mismatch.');
   const r=TLEditor.render(source,m.ops||[],{onProgress:(i,n,kind)=>self.postMessage({status:'Rendering '+kind+' · '+i+'/'+n})}),wave=overview(r.buffer);
-  let sha256=null;if(m.type==='load'){if(!self.crypto?.subtle)throw Error('Use HTTPS or localhost for project source verification.');sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',source)),v=>v.toString(16).padStart(2,'0')).join('');}
   self.postMessage({result:{meta:{...meta,name:m.file.name,sha256},frames:r.frames,rate:r.rate,channels:r.channels,duration:r.duration,wave,blob:new Blob([r.buffer],{type:'audio/wav'})}},wave.map(x=>x.buffer));
  }else if(m.type==='export'||m.type==='audition'){
   const r=TLEditor.render(source,m.ops||[]),o=TLEditor.exportWav(r.buffer,m.options);self.postMessage({result:{blob:new Blob([o.buffer],{type:'audio/wav'}),outOfRangeSamples:o.outOfRangeSamples,dither:o.dither}});

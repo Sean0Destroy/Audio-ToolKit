@@ -4,7 +4,7 @@
   const ids=['signal','loudness','ir','batch','midi','session','bench','restore'];
   const e=id=>document.getElementById(id),value=id=>e(id).value,num=id=>{const v=value(id);if(!String(v).trim()||!Number.isFinite(Number(v)))throw Error('Enter a valid number.');return Number(v);},checked=id=>e(id).checked;
   const fmt=(n,unit='')=>n===null?'N/A':Number(n).toFixed(2)+(unit?' '+unit:'');
-  const save=(data,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  const save=(data,name,type)=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);};
   const json=(data,name)=>save(JSON.stringify(data,null,2)+'\n',name,'application/json');
   const show=(id,lines)=>{e(id).textContent=Array.isArray(lines)?lines.join('\n'):String(lines);};
   function panel(id){for(const n of ids){e('tool-'+n).hidden=n!==id;e('nav-'+n).setAttribute('aria-pressed',String(n===id));}if(id==='signal'&&current){renderWave(current.result);advancedUI.plot(current.result);}}

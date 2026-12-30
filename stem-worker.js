@@ -1,6 +1,5 @@
 /* Dedicated worker; no audio is posted to a remote endpoint. */
 importScripts('analyzer.js','tools.js','stems.js','model-registry.js');
-const RUNTIME='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 // Any graph optimization aborts ONNX Runtime Web 1.18.0 while it loads the fp16-weight HTDemucs model.
 const GRAPH='disabled';
 let session=null,sessionKey='',loadedRuntime='',busy=false;
@@ -30,8 +29,15 @@ async function setup(id,file,useCache,provider){
  await release();
  const desired=provider==='gpu'&&self.navigator.gpu?'gpu':'cpu';
  if(loadedRuntime&&loadedRuntime!==desired)throw Error('Runtime changed; release/restart the worker and retry.');
- if(!loadedRuntime){report('Loading pinned third-party ONNX Runtime Web…');importScripts(RUNTIME+(desired==='gpu'?'ort.webgpu.min.js':'ort.min.js'));loadedRuntime=desired;}
- ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,self.navigator.hardwareConcurrency||1):1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=RUNTIME;
+ if(!loadedRuntime){
+  report('Downloading and checking ONNX Runtime Web…');
+  const pinned=TLModels.runtime.ort[desired];
+  const js=await TLModels.verifiedURL(pinned.js,'text/javascript'),wasm=await TLModels.verifiedURL(pinned.wasm,'application/wasm');
+  importScripts(js);URL.revokeObjectURL(js);
+  // One thread only: the threaded build would fetch files that are not pinned here.
+  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':wasm};
+  loadedRuntime=desired;
+ }
  let bytes=await getModel(id,file,useCache);
  report('Initializing verified model ('+(desired==='gpu'?'experimental GPU + WASM fallback':'WASM CPU')+')…');
  try{session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:desired==='gpu'?['webgpu','wasm']:['wasm'],graphOptimizationLevel:GRAPH});}
@@ -60,6 +66,6 @@ self.onmessage=async event=>{
   const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
   self.postMessage({type:'done',meta,outputs});
- }catch(err){await release();self.postMessage({type:'error',message:String(err.message||err)});}
+ }catch(err){if(stage!=='prepare')await release();self.postMessage({type:'error',message:String(err.message||err)});}
  finally{busy=false;}
 };

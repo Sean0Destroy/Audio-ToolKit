@@ -5,7 +5,7 @@
  $('profile').value='wav32f';
  $('working').onclick=()=>{$('profile').value='wav32f';$('rate').value='keep';$('channels').value='keep';status('Working WAV format selected. Review channel and duration limits.');};
  function clear(){for(const u of urls)URL.revokeObjectURL(u);urls=[];outputs=[];report=null;$('outputs').replaceChildren();$('report').disabled=true;$('zip').disabled=true;}
- function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
+ function save(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
  function busyState(v){busy=v;for(const id of ['files','consent','profile','rate','channels','start','duration','probe','test','convert','working','clean','estimate','mixture','offset','score','clear'])$(id).disabled=v;for(const b of document.querySelectorAll('[data-panel]'))b.disabled=v;$('cancel').disabled=!worker;$('report').disabled=v||!report;$('zip').disabled=v||!outputs.length||outputs.reduce((n,x)=>n+x.blob.size,0)>TLTools.MAX_OUTPUT-65536;}
  function drop(){epoch++;worker?.terminate();worker=null;busyState(false);}
  function display(item){const row=document.createElement('div');row.className='track';const label=document.createElement('strong');label.textContent=item.name+' · '+(item.blob.size/1048576).toFixed(2)+' MiB';const a=document.createElement('a'),url=URL.createObjectURL(item.blob);urls.push(url);a.href=url;a.download=item.name;a.textContent='Download file';const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=url;row.append(label,player,a);$('outputs').append(row);}
@@ -32,5 +32,5 @@
  $('cancel').onclick=()=>{drop();status('Worker terminated; source files unchanged.');};
  $('clear').onclick=()=>{if(!busy){clear();busyState(false);status('Results cleared.');}};
  $('report').onclick=()=>{if(report&&!busy)save(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}),'audio-toolkit-lab-report.json');};
- $('zip').onclick=async()=>{if(busy||!outputs.length)return;try{const entries=[];for(const x of outputs)entries.push({name:x.name,buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'audio-toolkit-converted.zip');}catch(e){status('ZIP unavailable: '+e.message);}};
+ $('zip').onclick=async()=>{if(busy||!outputs.length)return;busyState(true);$('cancel').disabled=true;try{const entries=[];for(const x of outputs)entries.push({name:x.name,buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'audio-toolkit-converted.zip');}catch(e){status('ZIP unavailable: '+e.message);}finally{busyState(false);}};
 })();
