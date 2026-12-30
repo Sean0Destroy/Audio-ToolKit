@@ -3,21 +3,6 @@
 importScripts('analyzer.js','tools.js','stems.js','model-registry.js','mel-roformer-dsp.js');
 let stage='prepare',busy=false;
 const report=(message,progress=null,max=null,left=null)=>self.postMessage({type:'status',stage,message,progress,max,left,device:'gpu'});
-async function getModel(m,useCache){
- let cache=null;const key=new URL('verified-model-cache/'+m.sha256+'.onnx',self.location.href).href;
- if(useCache&&typeof caches!=='undefined')try{cache=await caches.open(TLModels.CACHE);}catch{}
- if(cache){try{const saved=await cache.match(key);if(saved){report('Checking cached model integrity…');try{return await TLModels.verify(await saved.arrayBuffer(),m.sha256,undefined,m.size);}catch{await cache.delete(key);}}}catch{}}
- report('Downloading model (~'+m.approxMB+' MB) from Hugging Face…');
- const r=await fetch(m.url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store'});
- if(!r.ok)throw Error('Model download failed (HTTP '+r.status+').');
- // The exact size is pinned, so one buffer is filled in place: no second copy of a very large file.
- const bytes=new Uint8Array(m.size),reader=r.body.getReader();let size=0;
- while(true){const {done,value}=await reader.read();if(done)break;if(size+value.byteLength>m.size){await reader.cancel();throw Error('Model download was larger than expected and was not used.');}bytes.set(value,size);size+=value.byteLength;report('Downloading model: '+(size/1e6).toFixed(1)+' MB',size,m.size);}
- if(size!==m.size)throw Error('The model download stopped early. Try again.');
- report('Verifying model SHA-256…');await TLModels.verify(bytes.buffer,m.sha256,undefined,m.size);
- if(cache)try{await cache.put(key,new Response(bytes));}catch{report('Model verified; not enough browser storage to keep it.');}
- return bytes.buffer;
-}
 async function load(useCache){
  const adapter=await self.navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
  if(!adapter||adapter.isFallbackAdapter||adapter.info?.isFallbackAdapter)throw Error('No usable graphics chip was found.');
@@ -26,7 +11,7 @@ async function load(useCache){
  const mjs=await TLModels.verifiedURL(pinned.mjs,'text/javascript'),wasm=await TLModels.verifiedURL(pinned.wasm,'application/wasm');
  importScripts(js);URL.revokeObjectURL(js);
  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths={mjs,wasm};ort.env.webgpu.adapter=adapter;
- let bytes=await getModel(TLModels.best,useCache);
+ let bytes=await TLModels.large(TLModels.best,{useCache,report});
  report('Initializing verified model on your graphics chip…');
  const session=await ort.InferenceSession.create(new Uint8Array(bytes),{executionProviders:['webgpu']});bytes=null;
  if(!session.inputNames.includes('mix_spec')||!session.outputNames.includes('stems_spec'))throw Error('Incompatible model tensor names.');

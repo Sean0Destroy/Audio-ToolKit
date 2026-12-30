@@ -30,6 +30,10 @@
  const best={name:'mel-roformer.fp16.onnx',url:'https://huggingface.co/audiojs/mel-roformer/resolve/c1aba02c00a0bee852d6754fe6ede8164f90a4b3/mel-roformer.fp16.onnx',sha256:'adcbbb826f12453fbb86652b503242d565a9c81cdef1bca2fe0e54752eba91ef',size:464050097,approxMB:464};
  // Speech cleanup, newer model: DPDFNet-8 48 kHz by Ceva-IP (Apache-2.0). See dpdfnet-dsp.js.
  const speechBest={url:'https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/dpdfnet8_48khz_hr.onnx',sha256:'7b3afbb260a08fe9af3d16e3bda992971be1e7e951d1dee7c2d235f5c43f5631',size:14857107,approxMB:15};
+ // Voice restoration: VoiceFixer mode 0 by Haohe Liu (weights CC BY 4.0, doi:10.5281/zenodo.5600188; code MIT),
+ // ONNX export by stellars. See restore-worker.js.
+ const VF='https://huggingface.co/stellars/voicefixer-onnx/resolve/f4418fa90b1228e9173fd874f3b0eb386dcd3b38/';
+ const restore={analysis:{url:VF+'analysis.onnx',sha256:'6b88a3fd7741355d22d81191f1baed9c7d640a393c72446bc11fe0ce496d8e55',size:282233071,approxMB:282},vocoder:{url:VF+'vocoder.onnx',sha256:'30f47b18cd072da2eda74759f957577be72134f8aa8a9f2d7b5c3b8dbe9d68b0',size:132724845,approxMB:133}};
  const CACHE='tone-legion-verified-models-v1';
  async function verify(bytes,expected,subtle=globalThis.crypto?.subtle,max=350000000){
   if(!(bytes instanceof ArrayBuffer)||bytes.byteLength>max||!subtle)throw Error('Model verification requires a supported secure browser and a valid model.');
@@ -51,6 +55,21 @@
   if(data.byteLength>max)throw tooLarge();
   try{return await verify(data,sha256,subtle);}catch{throw Error('A downloaded file failed its SHA-256 check and was not used. Try again.');}
  }
+ // A large model of exactly known size: filled into one buffer, checked, and only then kept in the browser cache.
+ async function large(m,{useCache=false,report=()=>{}}={}){
+  let cache=null,key='';
+  if(useCache&&typeof caches!=='undefined')try{key=new URL('verified-model-cache/'+m.sha256+'.onnx',globalThis.location.href).href;cache=await caches.open(CACHE);}catch{}
+  if(cache){try{const saved=await cache.match(key);if(saved){report('Checking cached model integrity…');try{return await verify(await saved.arrayBuffer(),m.sha256,undefined,m.size);}catch{await cache.delete(key);}}}catch{}}
+  report('Downloading model (~'+m.approxMB+' MB) from Hugging Face…');
+  const r=await fetch(m.url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store'});
+  if(!r.ok)throw Error('Model download failed (HTTP '+r.status+').');
+  const bytes=new Uint8Array(m.size),reader=r.body.getReader();let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;if(size+value.byteLength>m.size){await reader.cancel();throw Error('Model download was larger than expected and was not used.');}bytes.set(value,size);size+=value.byteLength;report('Downloading model: '+(size/1e6).toFixed(1)+' MB',size,m.size);}
+  if(size!==m.size)throw Error('The model download stopped early. Try again.');
+  report('Verifying model SHA-256…');await verify(bytes.buffer,m.sha256,undefined,m.size);
+  if(cache)try{await cache.put(key,new Response(bytes));}catch{report('Model verified; not enough browser storage to keep it.');}
+  return bytes.buffer;
+ }
  const verifiedURL=async(file,type,options)=>URL.createObjectURL(new Blob([await fetchVerified(file,options)],{type}));
- const api={models,best,speechBest,speech,runtime,CACHE,verify,fetchVerified,verifiedURL};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLModels=api;
+ const api={models,best,speechBest,restore,large,speech,runtime,CACHE,verify,fetchVerified,verifiedURL};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLModels=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

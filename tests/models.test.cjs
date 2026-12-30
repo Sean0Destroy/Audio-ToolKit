@@ -50,7 +50,7 @@ test('DPDFNet starting state is read from the model metadata, and refused if it 
 });
 
 test('every large download is pinned to an exact revision, hash and size',()=>{
- for(const m of [registry.best,registry.speechBest,...['drums-ft','bass-ft','other-ft'].map(k=>registry.models[k])]){assert.match(m.url,/\/resolve\/[a-f0-9]{40}\//);assert.match(m.sha256,/^[a-f0-9]{64}$/);}
+ for(const m of [registry.best,registry.speechBest,...Object.values(registry.restore),...['drums-ft','bass-ft','other-ft'].map(k=>registry.models[k])]){assert.match(m.url,/\/resolve\/[a-f0-9]{40}\//);assert.match(m.sha256,/^[a-f0-9]{64}$/);}
  assert.equal(registry.best.size,464050097);assert.equal(registry.speechBest.size,14857107);
  for(const f of Object.values(registry.runtime.best)){assert.match(f.url,/onnxruntime-web@1\.30\.0\//);assert.match(f.sha256,/^[a-f0-9]{64}$/);}
  for(const f of Object.values(registry.runtime.ort).flatMap(Object.values))assert.match(f.url,/onnxruntime-web@1\.18\.0\//);
@@ -73,4 +73,21 @@ test('the Best vocal worker is graphics-chip only and leaves the Fast runtime al
  const w=read('roformer-worker.js');assert.match(w,/executionProviders:\['webgpu'\]\}/);assert.ok(!w.includes("'wasm']"));
  assert.doesNotMatch(read('stem-worker.js'),/1\.30|roformer/);
  for(const f of ['roformer-worker.js','mel-roformer-dsp.js','dpdfnet-worker.js','dpdfnet-dsp.js'])assert.ok(read('sw.js').includes("'./"+f+"'"),f);
+});
+
+test('a large model is kept only when its exact size and hash match',async()=>{
+ const {createHash}=require('node:crypto'),good=Buffer.from('a model of known size'),m={url:'https://example.invalid/m.onnx',size:good.length,sha256:createHash('sha256').update(good).digest('hex'),approxMB:1},real=globalThis.fetch;
+ const load=body=>{globalThis.fetch=async()=>new Response(body);return registry.large(m);};
+ try{
+  assert.deepEqual(Buffer.from(await load(good)),good);
+  await assert.rejects(load(Buffer.concat([good,good])),/larger than expected/);
+  await assert.rejects(load(good.subarray(1)),/stopped early/);
+  const bad=Buffer.from(good);bad[0]^=1;await assert.rejects(load(bad),/SHA-256 mismatch/);
+  globalThis.fetch=async()=>new Response('',{status:503});await assert.rejects(registry.large(m),/HTTP 503/);
+ }finally{globalThis.fetch=real;}
+});
+test('voice restoration is pinned, credited as CC BY 4.0 on the page and listed for offline use',()=>{
+ for(const m of Object.values(registry.restore)){assert.match(m.url,/\/resolve\/[a-f0-9]{40}\//);assert.match(m.sha256,/^[a-f0-9]{64}$/);assert.ok(m.size<350000000);}
+ const flow=read('quickflow.js');assert.match(flow,/VoiceFixer by Haohe Liu \(CC BY 4\.0, doi:10\.5281\/zenodo\.5600188/);assert.match(flow,/rebuilt by VoiceFixer \(Haohe Liu, CC BY 4\.0\)/);
+ assert.ok(read('sw.js').includes("'./restore-worker.js'"));
 });

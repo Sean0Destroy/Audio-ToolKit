@@ -2254,9 +2254,9 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    consent:c=>model(c==='6'?136:166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the parts'],advanced:['stem-separator.html','Advanced'],
    fine:'Uses your graphics chip when it can, otherwise your processor, which takes longer than the song itself. Long songs are saved as 16-bit so the files fit. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Parts can bleed into each other, so listen before you use them.'},
   clean:{name:'Clean up audio',intro:'Reduce hiss, hum and fan noise, or clean up speech.',noun:'recording',legend:'What needs cleaning?',
-   choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready'],['dpdfnet','A spoken recording, best quality','DPDFNet, a newer model. It scored higher than the one above in our one synthetic test.','Clean up the speech','Your cleaned speech is ready']],
-   consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:c==='dpdfnet'?['Allow the speech model download (about 26 MB)','DPDFNet by Ceva-IP (Apache-2.0) from Hugging Face and its engine from jsDelivr. Your recording is not sent anywhere.']:null,
-   steps:c=>c==='speech'||c==='dpdfnet'?['Read your recording','Load the speech engine','Clean the speech']:['Read your recording','Find and reduce the noise'],advanced:['#quick-clean','More options'],
+   choices:[['steady','Steady noise','Hiss, hum or a fan. Nothing to download.','Reduce the noise','Your cleaned audio is ready'],['speech','A spoken recording','AI noise removal for voice. Not for music.','Clean up the speech','Your cleaned speech is ready'],['dpdfnet','A spoken recording, best quality','DPDFNet, a newer model. It scored higher than the one above in our one synthetic test.','Clean up the speech','Your cleaned speech is ready'],['restore','Rebuild a damaged voice (experimental)','For muffled or echoing speech. It re-creates the voice, so it can change how someone sounds.','Rebuild the voice','Your rebuilt audio is ready']],
+   consent:c=>c==='speech'?['Allow the speech engine download (about 11 MB)','From jsDelivr. Your recording is not sent anywhere.']:c==='dpdfnet'?['Allow the speech model download (about 26 MB)','DPDFNet by Ceva-IP (Apache-2.0) from Hugging Face and its engine from jsDelivr. Your recording is not sent anywhere.']:c==='restore'?['Allow the restoration model download (about 425 MB)','VoiceFixer by Haohe Liu (CC BY 4.0, doi:10.5281/zenodo.5600188; exported to ONNX by stellars) from Hugging Face, and its engine from jsDelivr. Mono, up to 3 minutes, desktop only. Your recording is not sent anywhere.']:null,
+   steps:c=>c==='restore'?['Read your recording','Load the restoration model','Rebuild the voice']:c==='speech'||c==='dpdfnet'?['Read your recording','Load the speech engine','Clean the speech']:['Read your recording','Find and reduce the noise'],advanced:['#quick-clean','More options'],
    fine:'Best on a computer for long recordings.',note:'Noise reduction can also affect sound you want to keep, so compare it with the original.'},
   levels:{name:'Improve levels',intro:'Turn a whole recording up or down to a set peak level.',noun:'recording',legend:'How high should the loudest peak be?',
    choices:[['-1','-1 dBFS','As loud as is sensible without touching full scale.','Set the peak level','Your adjusted audio is ready'],['-3','-3 dBFS','Leaves a little more headroom.','Set the peak level','Your adjusted audio is ready'],['-6','-6 dBFS','Headroom for further mixing.','Set the peak level','Your adjusted audio is ready']],
@@ -2383,6 +2383,14 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
     const working=await read(job,plan);if(!working)return null;
     const m=await ask(job,job.hold(new Worker('dpdfnet-worker.js')),{type:'run',file:working},s=>job.show(s.max>0?{step:2,ratio:s.progress/s.max,caption:'cleaned',left:s.left}:/Download/.test(s.message)?{step:1,detail:'Downloading'}:{step:s.message==='Reading your recording…'?0:1}));
     return {device:'cpu',items:[{kind:'cleaned',title:'Cleaned speech',blob:m.outputs[0].blob}]};
+   }
+   if(job.choice==='restore'){
+    // Hundreds of megabytes of model: the same devices are refused as for other large models.
+    if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||navigator.deviceMemory&&navigator.deviceMemory<8)throw Error('Rebuilding a voice needs a desktop computer with at least 8 GB of memory');
+    const plan=Q.plan({task:'noise',method:'speech',consent:true});Q.checkEngine(plan);
+    const working=await read(job,plan);if(!working)return null;
+    const m=await ask(job,job.hold(new Worker('restore-worker.js')),{type:'run',file:working,useCache:job.cache},s=>job.show(s.message==='Rebuilding the voice'?{step:2,ratio:s.progress/s.max,caption:'rebuilt',left:s.left}:/Downloading model:/.test(s.message)?{step:1,ratio:s.progress/s.max,caption:'downloaded'}:{step:s.message==='Reading your recording…'?0:1}));
+    return {device:'cpu',message:'This voice was rebuilt by VoiceFixer (Haohe Liu, CC BY 4.0). Compare it carefully with the original.',items:[{kind:'restored',title:'Rebuilt voice',blob:m.outputs[0].blob}]};
    }
    const [from,to]=job.range,auto=from===''&&to==='';
    if(!auto&&(from===''||to===''))throw Error('Enter both noise times, or leave both empty.');
@@ -2515,7 +2523,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
   function ask_consent(){
    if(bestRadio){bestRadio.disabled=!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
-   const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!task.cache;el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
+   const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!(task.cache||chosen()[0]==='restore');el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
   const why=()=>!file||checking?'':partOn()&&partPicker&&!partPicker.ranges.length?'Select a part on the waveform, or untick “Only process a selected part”.':F.problem(key,target(),chosen()[0],Q);

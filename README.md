@@ -175,6 +175,7 @@ Third-party components are not bundled. Optional features download them after co
 | [Mel-Band RoFormer weights](https://huggingface.co/KimberleyJSN/melbandroformer) by Kimberley Jensen, [ONNX export](https://huggingface.co/audiojs/mel-roformer) by audiojs; model code by Phil Wang and ZFTurbo | Best quality vocals | MIT |
 | [HTDemucs FT ONNX set](https://huggingface.co/StemSplitio/htdemucs-ft-onnx) | Best quality instruments | MIT |
 | [DPDFNet](https://huggingface.co/Ceva-IP/DPDFNet) by Ceva-IP | Speech cleanup, best quality | Apache-2.0 |
+| [VoiceFixer](https://doi.org/10.5281/zenodo.5600188) weights by Haohe Liu (ByteDance), [ONNX export](https://huggingface.co/stellars/voicefixer-onnx) by stellars (changes: exported to ONNX, no retraining) | Rebuild a damaged voice | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (weights), MIT (code) |
 | [DeepFilterNet3](https://github.com/Rikorose/DeepFilterNet) engine and model, via [@workadventure/noise-suppression 0.2.0](https://github.com/workadventure/noise-suppression) | Speech cleanup | MIT OR Apache-2.0 (package: MIT) |
 | [HTDemucs ONNX weights](https://huggingface.co/StemSplitio/htdemucs-onnx) | Stem separation | MIT |
 | [HTDemucs FT vocal weights](https://huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx) | Vocal removal | MIT |
