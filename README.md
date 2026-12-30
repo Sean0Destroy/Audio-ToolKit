@@ -12,7 +12,7 @@ A free-to-use audio engineering workbench by Tone Legion Labs, built independent
 
 **[Launch the simplified audio cleanup website](https://sean0destroy.github.io/Audio-ToolKit/)** — remove background noise or remove/isolate vocals directly from the homepage.
 
-If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=fullsong7) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
+If the homepage does not open, try the [direct homepage link with a cache-busting query](https://sean0destroy.github.io/Audio-ToolKit/index.html?v=fullsong8) in Safari or Chrome. If necessary, try a private window or a hard refresh. No download or installation is required for the hosted core tools.
 
 GitHub Pages reported a successful deployment of the simplified homepage on December 29, 2026 ([deployment run](https://github.com/Sean0Destroy/Audio-ToolKit/actions/runs/52628086332)). Deployment success does not establish that every browser or optional AI engine works.
 
