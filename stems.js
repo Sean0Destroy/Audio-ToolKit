@@ -13,7 +13,7 @@
    for(let k=0;k<a.length;k++){const x=k-radius+1-frac,s=cutoff*x;a[k]=Math.abs(x)<radius?cutoff*(s===0?1:Math.sin(Math.PI*s)/(Math.PI*s))*(.5+.5*Math.cos(Math.PI*x/radius)):0;sum+=a[k];}
    for(let k=0;k<a.length;k++)a[k]/=sum;table.push(a);
   }
-  for(let i=0;i<n;i++){const p=i*from/to,base=Math.floor(p),phase=Math.floor((p-base)*phases),a=table[phase];let v=0;for(let k=0;k<a.length;k++){const j=base+k-radius+1;if(j>=0&&j<input.length)v+=input[j]*a[k];}out[i]=v;}
+  for(let i=0;i<n;i++){const p=i*from/to,base=Math.floor(p),phase=Math.min(phases-1,Math.floor((p-base)*phases)),a=table[phase];let v=0;for(let k=0;k<a.length;k++){const j=base+k-radius+1;if(j>=0&&j<input.length)v+=input[j]*a[k];}out[i]=v;}
   return out;
  }
  function prepare(buffer){
@@ -72,7 +72,7 @@ function sourceLong(buffer){
   const first=Math.floor(start*from/RATE)-radius,last=Math.floor((start+count-1)*from/RATE)+radius;
   const temp=Array.from({length:w.channels},(_,c)=>Float32Array.from({length:last-first+1},(_,i)=>{const j=first+i;return j>=0&&j<w.frames?w.readAt(j,c)*gain:0;}));
   for(let c=0;c<2;c++)for(let i=0;i<count;i++){
-   const p=(start+i)*from/RATE,base=Math.floor(p),frac=Math.floor((p-base)*phases),a=table[frac],x=temp[w.channels===1?0:c];let v=0;
+   const p=(start+i)*from/RATE,base=Math.floor(p),frac=Math.min(phases-1,Math.floor((p-base)*phases)),a=table[frac],x=temp[w.channels===1?0:c];let v=0;
    for(let k=0;k<a.length;k++)v+=x[base-radius+1+k-first]*a[k];
    out[c*segment+i]=Math.max(-1,Math.min(1,v));
   }

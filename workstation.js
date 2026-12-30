@@ -52,10 +52,12 @@
   const input=audio.openWav(reference),rate=input.sampleRate,frames=input.frames;
   if(!Array.isArray(outputs)||!outputs.length||outputs.length>8)throw Error('Missing validation outputs.');
   const tracks=outputs.map(t=>({name:String(t.name),w:audio.openWav(t.buffer)}));
-  if(tracks.some(t=>t.w.sampleRate!==(kind==='speech'?16000:rate)||t.w.frames!==(kind==='speech'?Math.round(frames*16000/rate):frames)||t.w.channels!==(kind==='speech'?1:2)))throw Error('Model output frame, sample rate or channel mismatch.');
+  // Speech output is DeepFilterNet3's: 48 kHz, stereo kept. Stems are 44.1 kHz stereo against the separated WAV.
+  const speech=kind==='speech',wantRate=speech?48000:rate,wantFrames=speech&&rate!==48000?Math.max(1,Math.round(frames*48000/rate)):frames,wantChannels=speech?(input.channels===2?2:1):2;
+  if(tracks.some(t=>t.w.sampleRate!==wantRate||t.w.frames!==wantFrames||t.w.channels!==wantChannels))throw Error('Model output frame, sample rate or channel mismatch. Expected '+wantRate+' Hz, '+wantChannels+' channel(s), '+wantFrames+' frames.');
   const metrics=tracks.map(({name,w})=>{let peak=0,sq=0;for(let i=0;i<w.frames;i++)for(let c=0;c<w.channels;c++){const v=w.readAt(i,c);if(!Number.isFinite(v))throw Error('Nonfinite model output.');peak=Math.max(peak,Math.abs(v));sq+=v*v;}return {name,frames:w.frames,channels:w.channels,rate:w.sampleRate,peak,rms:Math.sqrt(sq/(w.frames*w.channels))};});
   let residualDb=null;
-  if(kind==='stems'){const isolated=tracks.filter(t=>t.name!=='instrumental');if(isolated.length!==4&&isolated.length!==6)throw Error('Validation requires all isolated stems.');let err=0,sig=0;for(let i=0;i<frames;i++)for(let c=0;c<2;c++){let v=0;for(const t of isolated)v+=t.w.readAt(i,c);const x=input.readAt(i,input.channels===1?0:c);err+=(v-x)**2;sig+=x*x;}if(err>0&&sig>0)residualDb=10*Math.log10(err/sig);}
+  if(kind==='stems'){const isolated=tracks.filter(t=>!/instrumental$/i.test(t.name)),pair=tracks.length===2&&isolated.length===1&&/vocals$/i.test(isolated[0].name);if(!pair&&isolated.length!==4&&isolated.length!==6)throw Error('Validation requires all isolated stems, or vocals plus instrumental.');const summed=pair?tracks:isolated;let err=0,sig=0;for(let i=0;i<frames;i++)for(let c=0;c<2;c++){let v=0;for(const t of summed)v+=t.w.readAt(i,c);const x=input.readAt(i,input.channels===1?0:c);err+=(v-x)**2;sig+=x*x;}if(err>0&&sig>0)residualDb=10*Math.log10(err/sig);}
   return {kind,shapeAndFinite:true,metrics,residualRelativeDb:residualDb,note:'Runtime smoke check only. Reconstruction residual does not measure separation quality; no quality pass is inferred.'};
  }
  return {region,history,preview,applyRegions,fingerprint,project,readProject,gains,validateModelOutput};

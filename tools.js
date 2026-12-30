@@ -90,7 +90,7 @@
   if(!Array.isArray(entries)||entries.length<1||entries.length>64)throw Error("ZIP requires 1–64 output files.");
   const table=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;});
   const crc32=a=>{let c=0xffffffff;for(const x of a)c=table[(c^x)&255]^(c>>>8);return (c^0xffffffff)>>>0;};
-  const seen=new Set(),items=entries.map(e=>{const name=String(e.name);if(!/^[A-Za-z0-9_.-]{1,120}$/.test(name)||name==="."||name===".."||seen.has(name)||!(e.buffer instanceof ArrayBuffer))throw Error("Invalid ZIP entry.");seen.add(name);return {name,data:new Uint8Array(e.buffer)};});
+  const seen=new Set(),items=entries.map(e=>{const name=String(e.name);if(!/^[A-Za-z0-9_.-]{1,120}$/.test(name)||name==="."||name===".."||seen.has(name.toLowerCase())||!(e.buffer instanceof ArrayBuffer))throw Error("Invalid ZIP entry.");seen.add(name.toLowerCase());return {name,data:new Uint8Array(e.buffer)};});
   const localLen=items.reduce((s,e)=>s+30+e.name.length+e.data.length,0),centralLen=items.reduce((s,e)=>s+46+e.name.length,0);if(localLen+centralLen+22>MAX_OUTPUT)throw Error("ZIP exceeds 64 MiB output limit.");
   const b=new ArrayBuffer(localLen+centralLen+22),d=new DataView(b),u=new Uint8Array(b);let p=0,c=localLen;
   for(const e of items){const n=e.name.length,len=e.data.length,crc=crc32(e.data);d.setUint32(p,0x04034b50,true);d.setUint16(p+4,20,true);d.setUint16(p+12,33,true);d.setUint32(p+14,crc,true);d.setUint32(p+18,len,true);d.setUint32(p+22,len,true);d.setUint16(p+26,n,true);word(d,p+30,e.name);u.set(e.data,p+30+n);d.setUint32(c,0x02014b50,true);d.setUint16(c+4,20,true);d.setUint16(c+6,20,true);d.setUint16(c+14,33,true);d.setUint32(c+16,crc,true);d.setUint32(c+20,len,true);d.setUint32(c+24,len,true);d.setUint16(c+28,n,true);d.setUint32(c+42,p,true);word(d,c+46,e.name);p+=30+n+len;c+=46+n;}
@@ -124,7 +124,7 @@ function readBenchReport(report){
  const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
  for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
  for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);
- if(out.sample_rate<1||out.block_size<1||![1,2].includes(out.channels)||out.calls<1||out.budget_ms<=0||out.calls_over_budget>out.calls||out.nonfinite_output_calls>out.calls||out.median_ms>out.max_ms||out.p95_ms>out.p99_ms||out.p99_ms>out.max_ms||out.mean_ms>out.max_ms)throw Error("Inconsistent benchmark report.");
+ if(out.sample_rate<1||out.block_size<1||![1,2].includes(out.channels)||out.calls<1||out.budget_ms<=0||out.calls_over_budget>out.calls||out.nonfinite_output_calls>out.calls||out.median_ms>out.max_ms||out.median_ms>out.p95_ms||Math.abs(out.budget_ms-1000*out.block_size/out.sample_rate)>.01*out.budget_ms||out.p95_ms>out.p99_ms||out.p99_ms>out.max_ms||out.mean_ms>out.max_ms)throw Error("Inconsistent benchmark report.");
  out.note="Imported local report; provenance and native measurements have not been independently verified.";
  return out;
 }
@@ -281,6 +281,21 @@ function packFloatWav(src,maxBytes=256*1048576){
  return w.finish();
 }
 // Reads only the headers of a WAV, however large. Null when it is not a mono/stereo PCM or float WAV.
+// File names end up in exported reports: drop control and text-direction characters.
+const cleanName=name=>String(name).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
+// Some browsers cannot play 32-bit float WAV. This 16-bit copy is for listening only; downloads stay untouched.
+async function pcm16Copy(blob){
+ const w=audio.openWav(await blob.arrayBuffer(),256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
+ const text=(at,s)=>{for(let i=0;i<s.length;i++)out.setUint8(at+i,s.charCodeAt(i));};
+ text(0,'RIFF');out.setUint32(4,36+size,true);text(8,'WAVE');text(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,channels,true);out.setUint32(24,sampleRate,true);out.setUint32(28,sampleRate*channels*2,true);out.setUint16(32,channels*2,true);out.setUint16(34,16,true);text(36,'data');out.setUint32(40,size,true);
+ for(let i=0,p=44;i<frames;i++)for(let c=0;c<channels;c++,p+=2)out.setInt16(p,Math.round(Math.max(-1,Math.min(1,w.readAt(i,c)))*32767),true);
+ return new Blob([out.buffer],{type:'audio/wav'});
+}
+// Swaps in the 16-bit copy only if the player cannot open the original.
+function previewFallback(player,blob){
+ if(player.fallbackUrl){URL.revokeObjectURL(player.fallbackUrl);player.fallbackUrl=null;}
+ player.onerror=async()=>{player.onerror=null;try{player.fallbackUrl=URL.createObjectURL(await pcm16Copy(blob));player.src=player.fallbackUrl;}catch{}};
+}
 async function wavInfo(blob){
  const read=async(at,n)=>new DataView(await blob.slice(at,at+n).arrayBuffer()),id=(d,p)=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3));
  const head=await read(0,12);if(head.byteLength<12||id(head,0)!=='RIFF'||id(head,8)!=='WAVE')return null;
@@ -289,7 +304,14 @@ async function wavInfo(blob){
   const h=await read(at,8),name=id(h,0),len=h.getUint32(4,true);
   if(name==='fmt '){
    const f=await read(at+8,Math.min(len,40));if(f.byteLength<16)return null;
-   const tag=f.getUint16(0,true),code=tag===65534&&f.byteLength>=26?f.getUint16(24,true):tag;
+   const tag=f.getUint16(0,true);let code=tag;
+   if(tag===65534){
+    // Refuse foreign subtypes and packed bit depths. Some writers leave these fields zero, which is accepted.
+    if(f.byteLength<40||f.getUint16(16,true)<22)return null;
+    const valid=f.getUint16(18,true),tail=[0,0,16,0,128,0,0,170,0,56,155,113].map((v,i)=>[f.getUint8(28+i),v]);
+    if(valid&&valid!==f.getUint16(14,true)||tail.some(([x,v])=>x!==v)&&tail.some(([x])=>x!==0))return null;
+    code=f.getUint32(24,true);
+   }
    fmt={float:code===3,code,channels:f.getUint16(2,true),rate:f.getUint32(4,true),blockAlign:f.getUint16(12,true),bits:f.getUint16(14,true)};
   }else if(name==='data'){
    if(!fmt)return null;
@@ -327,7 +349,7 @@ async function shrinkWav(blob,info,toRate,{onProgress=()=>{}}={}){
   const source=Array.from({length:channels},(_,c)=>{const x=new Float32Array(count);for(let i=0;i<count;i++){const v=sample(view,i*blockAlign+c*width);if(!Number.isFinite(v))throw Error('Nonfinite audio sample.');x[i]=v;}return x;});
   const value=(x,i)=>{
    if(same)return x[i-first];
-   const at=i*rate/toRate,base=Math.floor(at),a=table[Math.floor((at-base)*phases)];let v=0;
+   const at=i*rate/toRate,base=Math.floor(at),a=table[Math.min(phases-1,Math.floor((at-base)*phases))];let v=0;
    for(let k=0;k<a.length;k++){const j=base-radius+1+k-first;if(j>=0&&j<count)v+=x[j]*a[k];}
    return v;
   };
@@ -440,5 +462,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

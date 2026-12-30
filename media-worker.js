@@ -1,24 +1,29 @@
 /* Local codec worker. The pinned external core is loaded only after explicit consent. */
-importScripts('analyzer.js','tools.js','formats.js','quality.js');
-const ROOT='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/umd/';
-let core=null,busy=false,logs=[];
+importScripts('analyzer.js','tools.js','formats.js','quality.js','model-registry.js');
+// engine keeps the checked files, so a discarded core can be rebuilt without downloading again.
+let core=null,engine=null,busy=false,logs=[];
 const status=(message)=>self.postMessage({type:'status',message});
 function cleanup(){if(!core)return;for(const p of ['/tl-input','/tl-output','/tl-decoded','/tl-probe.json'])try{core.FS.unlink(p);}catch{}}
 async function init(){
  if(core)return;
- status('Loading pinned FFmpeg WebAssembly 0.13.0. This first-use download may be large.');
- importScripts(ROOT+'ffmpeg-core.js');
+ if(!engine){
+  status('Downloading and checking FFmpeg WebAssembly 0.13.0. This first-use download may be large.');
+  const pinned=TLModels.runtime.ffmpeg;
+  const js=await TLModels.verifiedURL(pinned.js,'text/javascript'),wasm=await TLModels.verifiedURL(pinned.wasm,'application/wasm');
+  importScripts(js);engine={js,wasm};
+ }
  if(typeof self.createFFmpegCore!=='function')throw Error('FFmpeg core factory unavailable.');
- const coreURL=ROOT+'ffmpeg-core.js',wasmURL=ROOT+'ffmpeg-core.wasm';
- core=await self.createFFmpegCore({mainScriptUrlOrBlob:coreURL+'#'+btoa(JSON.stringify({wasmURL}))});
+ core=await self.createFFmpegCore({mainScriptUrlOrBlob:engine.js+'#'+btoa(JSON.stringify({wasmURL:engine.wasm}))});
  if(!core.FS||typeof core.exec!=='function'||typeof core.ffprobe!=='function'||typeof core.reset!=='function'||typeof core.setTimeout!=='function')throw Error('Unexpected FFmpeg core interface.');
  core.setLogger(({message})=>{logs.push(String(message).slice(0,1000));if(logs.length>24)logs.shift();});
 }
 async function execute(method,args){
  logs=[];core.setTimeout(180000);
  let ret;
- try{const code=await core[method](...args);ret=typeof code==='number'?code:core.ret;}
- finally{core.reset();}
+ // A trap or failed run can leave WebAssembly memory corrupt, so that core is never reused.
+ try{const code=await core[method](...args);ret=typeof code==='number'?code:core.ret;core.reset();}
+ catch(e){core=null;throw e;}
+ if(ret!==0)core=null;
  if(ret!==0)throw Error('Codec operation failed ('+ret+'): '+logs.slice(-4).join(' | '));
 }
 async function probe(path){
@@ -28,7 +33,7 @@ async function probe(path){
  return TLFormats.probeSummary(JSON.parse(new TextDecoder().decode(bytes)));
 }
 async function convertBytes(bytes,options){
- cleanup();core.FS.writeFile('/tl-input',bytes);
+ await init();cleanup();core.FS.writeFile('/tl-input',bytes);
  try{
   const input=await probe('/tl-input'),p=TLFormats.plan(input,options);
   status('Encoding '+p.profile+' · '+p.rate+' Hz · '+p.channels+' channel(s)');
@@ -72,7 +77,7 @@ self.onmessage=async event=>{
   if(m.type==='probe'){
    const f=m.file;if(!f||f.size>TLFormats.MAX_INPUT)throw Error('Choose a file up to 128 MiB.');
    cleanup();core.FS.writeFile('/tl-input',new Uint8Array(await f.arrayBuffer()));
-   try{self.postMessage({type:'report',report:{kind:'media-probe',file:f.name,stream:await probe('/tl-input')}});}finally{cleanup();}
+   try{self.postMessage({type:'report',report:{kind:'media-probe',file:TLTools.cleanName(f.name),stream:await probe('/tl-input')}});}finally{cleanup();}
    return;
   }
   if(m.type!=='convert')throw Error('Unknown codec task.');
@@ -86,8 +91,8 @@ self.onmessage=async event=>{
     if(total+r.encoded.byteLength>256*1048576)throw Error('Combined output limit reached (256 MiB).');
     const name=TLFormats.outputName(f.name,r.plan,i),blob=new Blob([r.encoded],{type:r.plan.mime});total+=blob.size;
     outputs.push({name,blob});const {args,...plan}=r.plan;
-    results.push({source:f.name,ok:true,name,input:r.input,actual:r.actual,plan,bytes:blob.size});
-   }catch(err){results.push({source:f.name,ok:false,error:String(err.message||err)});}
+    results.push({source:TLTools.cleanName(f.name),ok:true,name,input:r.input,actual:r.actual,plan,bytes:blob.size});
+   }catch(err){results.push({source:TLTools.cleanName(f.name),ok:false,error:String(err.message||err)});}
   }
   self.postMessage({type:'done',outputs,report:{kind:'media-conversion',runtime:'@ffmpeg/core@0.13.0',successful:outputs.length,total:files.length,files:results,note:'Originals unchanged; metadata stripped; first audio stream only.'}});
  }catch(err){self.postMessage({type:'error',message:String(err.message||err)});}

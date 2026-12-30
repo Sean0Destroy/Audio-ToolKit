@@ -16,8 +16,8 @@ self.onmessage=async event=>{
     try{
      const r=TLStudio.chain(await read(f),stages,{onProgress:(j,n,mode)=>status('File '+(i+1)+' / '+files.length+' · '+mode+' · '+j+' / '+n,i*n+j,files.length*n)});
      if(bytes+r.buffer.byteLength>128*1048576)throw Error('Batch output budget exceeded (128 MiB). Process fewer files per batch.');
-     const name=named(f,i),{buffer,...report}=r;bytes+=buffer.byteLength;outputs.push({name,blob:new Blob([buffer],{type:'audio/wav'})});reports.push({source:f.name,output:name,ok:true,...report});
-    }catch(err){reports.push({source:f.name,ok:false,error:String(err.message||err)});}
+     const name=named(f,i),{buffer,...report}=r;bytes+=buffer.byteLength;outputs.push({name,blob:new Blob([buffer],{type:'audio/wav'})});reports.push({source:TLTools.cleanName(f.name),output:name,ok:true,...report});
+    }catch(err){reports.push({source:TLTools.cleanName(f.name),ok:false,error:String(err.message||err)});}
    }
    self.postMessage({type:'done',outputs,meta:{operation:m.type,files:reports,successful:outputs.length,total:files.length,outputBytes:bytes}});
   }else if(m.type==='mix'){

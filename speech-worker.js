@@ -10,11 +10,7 @@ self.onmessage=async e=>{
   const input=TLSpeech.prepare(await file.arrayBuffer());
   const {speech}=TLModels;
   status('Downloading the speech engine (~'+speech.approxMB+' MB) from jsDelivr…');
-  const [wasm,model]=await Promise.all([speech.engine,speech.model].map(async f=>{
-   const r=await fetch(f.url,{credentials:'omit',referrerPolicy:'no-referrer'});
-   if(!r.ok)throw Error('Speech engine download failed: HTTP '+r.status);
-   return TLModels.verify(await r.arrayBuffer(),f.sha256);
-  }));
+  const [wasm,model]=await Promise.all([speech.engine,speech.model].map(f=>TLModels.fetchVerified(f)));
   const engine=await TLDeepFilter.load(wasm,new Uint8Array(model));
   const result=TLSpeech.process(input,engine,{onProgress:(i,n)=>status('Cleaning speech: '+Math.floor(100*i/n)+'%',i,n)});
   const {parts,...meta}=result;self.postMessage({type:'done',outputs:[{name:'speech-enhanced.wav',blob:new Blob(parts,{type:'audio/wav'}),outOfRangeSamples:meta.outOfRangeSamples}],meta});

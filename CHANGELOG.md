@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Security: the ONNX Runtime and FFmpeg engines are now checked against pinned SHA-256 fingerprints before they run, and model links point to exact versions.
+- Security: tighter page rules on Stem Separator, Editor and Workstation; exported reports strip hidden characters from file names.
+- Fixed: Workstation speech validation always failed, and it rejected a vocals-plus-instrumental result.
+- Fixed: the offline cache could mix old and new files after an update.
+- Fixed: downloads that could be cancelled early by slow save dialogs, double-clicked ZIP buttons, a failed project reopen blanking the view, a converter engine reused after a crash, out-of-range repair presets, and several smaller edge cases.
+- If a browser cannot play a 32-bit preview, Editor, Restoration Studio and Workstation now play a 16-bit copy. Downloads are unchanged.
+
 - New task-first homepage: six task cards, each opening a tool that already works, with every advanced tool still one click away.
 - Every task card now opens a quick flow of the same shape: pick a file, choose, watch real progress, listen, download. Separate instruments (4 or 6 parts), Clean up audio (steady noise or speech), Improve levels (peak -1, -3 or -6 dBFS), Convert audio (WAV, FLAC, MP3, M4A, AIFF, OGG) and Repair audio (mains hum, clicks, crackle, clipped peaks) join Remove vocals. The advanced pages are one tap away from each.
 - Improve levels works block by block, so full-length songs fit. It sets the peak level and is not a loudness (LUFS) master.

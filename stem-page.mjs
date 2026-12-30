@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 let busy=false,worker=null,workerProvider=null,urls=[],outputs=[],job=0;
 const status=s=>{$('status').textContent=s;};
 function clear(){for(const u of urls)URL.revokeObjectURL(u);urls=[];outputs=[];$('tracks').replaceChildren();$('zip').disabled=true;$('progress').value=0;}
-function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function save(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 const fields=['run','clear','model-kind','model-source','model-file','audio-file','mode','consent','provider','format','budget','cache-model','clear-cache','release'];
 function setBusy(v){busy=v;for(const id of fields)$(id).disabled=v;$('cancel').disabled=!v;if(!v)updateChoices();}
 function dropWorker(){if(worker)worker.terminate();worker=null;workerProvider=null;}
@@ -13,7 +13,9 @@ $('clear').addEventListener('click',()=>{if(!busy){clear();status('Results clear
 $('release').addEventListener('click',()=>{if(!busy){dropWorker();status('Model worker and inference memory released.');}});
 $('clear-cache').addEventListener('click',async()=>{if(busy)return;try{if(typeof caches==='undefined')throw Error('Browser Cache Storage is unavailable.');const removed=await caches.delete(TLModels.CACHE);status(removed?'Verified model cache cleared.':'No verified model cache found.');}catch(e){status('Cache error: '+e.message);}});
 $('cancel').addEventListener('click',()=>{if(!busy)return;job++;dropWorker();clear();setBusy(false);status('Processing cancelled; model worker terminated.');});
-$('zip').addEventListener('click',async()=>{if(busy||!outputs.length)return;try{const entries=[];for(const x of outputs)entries.push({name:x.name+'.wav',buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'tone-legion-stems.zip');}catch(e){status('ZIP unavailable: '+e.message+'. Use individual WAV exports.');}});
+$('zip').addEventListener('click',async()=>{if(busy||!outputs.length)return;setBusy(true);$('cancel').disabled=true;try{const entries=[];for(const x of outputs)entries.push({name:x.name+'.wav',buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'tone-legion-stems.zip');}catch(e){status('ZIP unavailable: '+e.message+'. Use individual WAV exports.');}finally{setBusy(false);}});
+// Phones run out of memory long before desktops do.
+if(matchMedia('(max-width:680px)').matches)$('budget').value='192';
 function startWorker(provider){
  if(worker&&workerProvider===provider)return worker;
  dropWorker();worker=new Worker('stem-worker.js');workerProvider=provider;
@@ -32,7 +34,7 @@ $('run').addEventListener('click',async()=>{
   if(!audioFile||($('model-source').value==='file'&&!modelFile))throw Error('Choose the required source files.');
   setBusy(true);
   const info=await TLTools.wavInfo(audioFile);if(token!==job)return;
-  if(info&&(audioFile.size>256*1048576||info.rate>192000))audioFile=await TLTools.shrinkWav(audioFile,info,44100,{onProgress:(i,n)=>{if(token!==job)throw Error('Cancelled.');status('Converting your large WAV to 44.1 kHz: '+Math.floor(100*i/n)+'%');$('progress').max=n;$('progress').value=i;}});
+  if(info&&(audioFile.size>256*1048576||info.rate>192000||info.bits===64))audioFile=await TLTools.shrinkWav(audioFile,info,44100,{onProgress:(i,n)=>{if(token!==job)throw Error('Cancelled.');status('Converting your large WAV to 44.1 kHz: '+Math.floor(100*i/n)+'%');$('progress').max=n;$('progress').value=i;}});
   if(token!==job)return;status('Starting background worker…');
   startWorker(provider).postMessage({type:'run',audioFile,modelFile,model,rows,mode:$('mode').value,format:$('format').value,budgetMiB:Number($('budget').value),provider,useCache:$('cache-model').checked});
  }catch(err){if(token!==job)return;setBusy(false);status('Error: '+(err.message||String(err)));}
