@@ -229,10 +229,10 @@
    if(!job.live())return null;
    job.show({step:1});
    const hum=job.choice.startsWith('hum');
-   const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice}},()=>{});
+   const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice,fit:true}},()=>{});
    if(!hum&&!m.meta.edits)return {items:[],message:'Nothing of that kind was found, so your audio was not changed.'};
    const [fixed,removed]=m.outputs;
-   return {items:[{kind:'repaired',title:'Repaired',blob:fixed.blob},{kind:'removed',title:'What was removed',blob:removed.blob}],message:hum?'':m.meta.edits.toLocaleString('en-US')+(m.meta.edits===1?' sample was':' samples were')+' repaired.'};
+   return {items:[{kind:'repaired',title:'Repaired',blob:fixed.blob},{kind:'removed',title:'What was removed',blob:removed.blob}],message:hum?'':[m.meta.edits.toLocaleString('en-US')+(m.meta.edits===1?' sample was':' samples were')+' repaired.',m.meta.loweredNote].filter(Boolean).join(' ')};
   }
  };
 

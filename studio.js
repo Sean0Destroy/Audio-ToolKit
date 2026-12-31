@@ -74,9 +74,13 @@
    current=r.outputs[0].buffer;reports.push({stage:i+1,settings:opts,note:r.note,edits:r.edits??null,skipped:r.skipped??null,outOfRangeSamples:r.outputs[0].outOfRangeSamples});
   }
   onProgress(validated.length,validated.length,'complete');
-  const output=audio.openWav(current);
+  // Only clipped-peak repair raises peaks on purpose. The chain is lowered once, here, not at every stage.
+  let peak=0,output=audio.openWav(current);
+  if(validated.some(s=>s.mode==='declip'))for(let i=0;i<output.frames;i++)for(let c=0;c<output.channels;c++)peak=Math.max(peak,Math.abs(output.readAt(i,c)));
+  const {gain,loweredDb,loweredNote}=tools.lowering(peak,'The result was');
+  if(gain<1){const made=output;current=tools.encode({frames:made.frames,sampleRate:made.sampleRate,channels:made.channels,readAt:(i,c)=>made.readAt(i,c)*gain},'wav32f').buffer;output=audio.openWav(current);}
   if(output.frames!==w.frames||output.sampleRate!==w.sampleRate||output.channels!==w.channels)throw Error('Chain changed source alignment unexpectedly.');
-  return {buffer:current,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,stages:reports,note:'Ordered, non-destructive heuristic repair. Each stage receives the previous stage output. Listen before accepting.'};
+  return {buffer:current,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,stages:reports,loweredDb,loweredNote,note:'Ordered, non-destructive heuristic repair. Each stage receives the previous stage output. Listen before accepting.'+(loweredNote&&' '+loweredNote)};
  }
  function mixer(tracks,{format='pcm24',headroomDb=-1,normalize=false}={}){
   if(!Array.isArray(tracks)||tracks.length<1||tracks.length>8||!['pcm16','pcm24','float32'].includes(format)||typeof normalize!=='boolean'||!Number.isFinite(headroomDb)||headroomDb< -24||headroomDb>0)throw Error('Invalid mixer settings.');
