@@ -69,3 +69,9 @@ test('Best quality leaves parts that fit at their own level',async()=>{
  const m=await best(.5,.8);assert.equal(m.meta.loweredDb,0);
  const v=audio.openWav(await m.outputs[0].blob.arrayBuffer());assert.ok(Math.abs(v.readAt(1000,0)-.4*Math.sin(1000/9))<2e-4);
 });
+
+test('the note says how much the parts were lowered, and nothing when they were not',()=>{
+ const {loweredNote}=require('../stem-run.js');
+ assert.equal(loweredNote(0,2),'');assert.equal(loweredNote(-1.58,2),'All parts were lowered by the same 1.6 dB so nothing clips.');
+ assert.equal(loweredNote(-.001,1),'The level was lowered by less than 0.1 dB so nothing clips.');
+});

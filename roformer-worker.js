@@ -49,12 +49,17 @@ self.onmessage=async event=>{
   const warning=TLStems.missingPart(mix,vocals);
   // PCM24, at the level of the source. The instrumental is the mix minus the vocals.
   const scale=1/(source.inputGain||1),names=mode==='both'?['vocals','instrumental']:[mode];
+  const part=(name,c,i)=>(name==='vocals'?vocals[c][i]:mix[c][i]-vocals[c][i])*scale;
+  // When any part would clip, all of them are lowered by the same amount.
+  let top=0,over=false;
+  for(const name of names)for(let c=0;c<2;c++)for(let i=0;i<frames;i++){const v=part(name,c,i),q=Math.round(v*8388608);if(q>8388607||q<-8388608)over=true;if(Math.abs(v)>top)top=Math.abs(v);}
+  const gain=over?8388607/8388608/top:1;
   const outputs=names.map(name=>{
    const h=TLStems.wavHeader(frames,'pcm24'),data=new Uint8Array(frames*6);let clippedSamples=0,p=0;
-   for(let i=0;i<frames;i++)for(let c=0;c<2;c++){const v=(name==='vocals'?vocals[c][i]:mix[c][i]-vocals[c][i])*scale,q=Math.round(v*8388608),k=Math.max(-8388608,Math.min(8388607,q));if(k!==q)clippedSamples++;data[p++]=k;data[p++]=k>>8;data[p++]=k>>16;}
+   for(let i=0;i<frames;i++)for(let c=0;c<2;c++){const q=Math.round(part(name,c,i)*gain*8388608),k=Math.max(-8388608,Math.min(8388607,q));if(k!==q)clippedSamples++;data[p++]=k;data[p++]=k>>8;data[p++]=k>>16;}
    return {name,blob:new Blob([h.buffer,data],{type:'audio/wav'}),clippedSamples};
   });
-  self.postMessage({type:'done',meta:{frames,warning},outputs});
+  self.postMessage({type:'done',meta:{frames,warning,loweredDb:20*Math.log10(gain)},outputs});
  }catch(err){self.postMessage({type:'error',message:String(err.message||err),stage});}
  finally{busy=false;}
 };

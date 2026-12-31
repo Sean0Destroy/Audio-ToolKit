@@ -2207,7 +2207,9 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }
   return {run,stop};
  }
- return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,duration,timeLeft,create};
+ // Says that the parts were turned down so nothing clips. Empty when nothing was changed.
+ function loweredNote(db,count){if(!(db<0))return '';return (count>1?'All parts were lowered by the same ':'The level was lowered by ')+(db>-.05?'less than 0.1':(-db).toFixed(1))+' dB so nothing clips.';}
+ return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,loweredNote,duration,timeLeft,create};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStemRun=api;})(typeof globalThis!=='undefined'?globalThis:this);
 
 /* QuickFlow: task-first homepage and the Remove vocals flow. All audio work is done by the existing local engines. */
@@ -2378,7 +2380,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning||'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:[m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning,m.meta?.loweredDb&&S.loweredNote(m.meta.loweredDb,m.outputs.length)].filter(Boolean).join(' '),items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
