@@ -88,7 +88,7 @@ test('the kept values cost four bytes each, and are still read back in order',as
 // Clipped-peak repair: the rebuilt peaks may pass full scale, so both files come down together.
 const sine=(level,top,mode='declip',extra={})=>{
  const source=Float32Array.from({length:4410},(_,i)=>Math.max(-top,Math.min(top,level*Math.sin(i/9))));
- const r=tools.repair(tools.encode({frames:source.length,sampleRate:44100,channels:1,readAt:i=>source[i]},'wav32f').buffer,{mode,clipLevel:top,...extra});
+ const r=tools.repair(tools.encode({frames:source.length,sampleRate:44100,channels:1,readAt:i=>source[i]},'wav32f').buffer,{mode,clipLevel:top,fit:true,...extra});
  const [fixed,removed]=r.outputs.map(o=>audio.openWav(o.buffer));
  return {r,source,fixed,removed,peak:Math.max(...[fixed,removed].map(w=>{let p=0;for(let i=0;i<w.frames;i++)p=Math.max(p,Math.abs(w.readAt(i,0)));return p;}))};
 };
@@ -102,5 +102,16 @@ test('clipped-peak repair past full scale lowers both files by one amount and sa
 test('clipped-peak repair that fits keeps the level, and other repairs are left alone',()=>{
  const {r,source,fixed}=sine(.6,.5);assert.ok(r.edits>0);assert.equal(r.loweredDb,0);assert.equal(r.loweredNote,'');
  for(let i=0;i<source.length;i++)if(Math.abs(source[i])<.5)assert.equal(fixed.readAt(i,0),source[i]);
+ const engine=sine(1.5,.98,'declip',{fit:false});assert.equal(engine.r.loweredDb,0);assert.ok(engine.peak>1,'without being asked to fit, the engine keeps the levels');
  const hum=sine(1.5,1.4,'dehum');assert.equal(hum.r.loweredDb,0);assert.ok(hum.peak>1);
+});
+
+test('a repair chain is brought under full scale once, at its end',()=>{
+ const studio=require('../studio.js'),source=Float32Array.from({length:4410},(_,i)=>Math.max(-.98,Math.min(.98,1.5*Math.sin(i/9))));
+ const input=tools.encode({frames:source.length,sampleRate:44100,channels:1,readAt:i=>source[i]},'wav32f').buffer;
+ const r=studio.chain(input,[{mode:'declip',amount:1,clipLevel:.98,clipMax:32}]),w=audio.openWav(r.buffer);
+ let peak=0;for(let i=0;i<w.frames;i++)peak=Math.max(peak,Math.abs(w.readAt(i,0)));
+ assert.ok(r.loweredDb<-.5&&peak<=1&&peak>.999,'peak '+peak+', lowered by '+r.loweredDb);
+ assert.match(r.loweredNote,/^The result was lowered by \d+\.\d dB so nothing goes over full scale\.$/);assert.ok(r.note.endsWith(r.loweredNote));
+ assert.ok(Math.abs(w.readAt(1,0)-10**(r.loweredDb/20)*source[1])<1e-6);
 });
