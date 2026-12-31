@@ -56,6 +56,10 @@
    choices:[['-1','-1 dBFS','As loud as is sensible without touching full scale.','Set the peak level','Your adjusted audio is ready'],['-3','-3 dBFS','Leaves a little more headroom.','Set the peak level','Your adjusted audio is ready'],['-6','-6 dBFS','Headroom for further mixing.','Set the peak level','Your adjusted audio is ready']],
    consent:()=>null,steps:()=>['Read your recording','Set the level'],advanced:['#tools','Batch tools'],
    fine:'This sets the peak level. It is not a loudness (LUFS) master.',note:'Quiet and loud parts keep the same balance. Only the overall level changed.'},
+  video:{name:'Audio from video',intro:'Take the sound out of a video.',noun:'video',legend:'Save the sound as',compact:true,
+   choices:[['original','Original','No quality loss'],['m4a','M4A','AAC 256 kbps'],['mp3','MP3','320 kbps'],['wav16','WAV','16-bit, for editing']].map(([v,n,d])=>[v,n,d,'Get the audio','Your audio is ready']),
+   consent:()=>CONVERTER,steps:()=>['Load the converter','Take out the sound'],advanced:['media-lab.html','Advanced'],
+   fine:'Videos up to 4 GB; the video is not changed or uploaded. The audio can be up to 256 MB: about 25 minutes as WAV, far longer as MP3 or Original.',note:'Only the first sound track is taken. Tags are not copied.'},
   convert:{name:'Convert audio',intro:'Change an audio file to another format.',noun:'file',legend:'Convert to',compact:true,
    choices:[['wav24','WAV 24-bit','Lossless'],['wav16','WAV 16-bit','Lossless'],['flac','FLAC','Lossless, smaller'],['mp3','MP3','320 kbps'],['m4a','M4A','AAC 256 kbps'],['aiff24','AIFF 24-bit','Lossless'],['ogg','OGG','Vorbis']].map(([v,n,d])=>[v,n,d,'Convert to '+n,'Your '+n+' file is ready']),
    consent:()=>CONVERTER,steps:()=>['Load the converter','Convert your file'],advanced:['media-lab.html','Advanced'],
@@ -70,6 +74,8 @@
  function convertSeconds(choice,{rate,channels}){const lossy=['mp3','m4a','ogg'].includes(choice),width={wav16:2,wav24:3,aiff24:3,flac:3}[choice]||4,out=lossy&&rate!==44100&&rate!==48000?48000:rate;return (128*1048576-65536)/(out*channels*width);}
  // Why a picked file cannot work for this task. Empty when it is fine.
  function problem(key,{size,seconds=null,info=null},choice,quick){
+  // A video is only read for its sound, so the length limit of the audio tools does not apply.
+  if(key==='video')return size>4096*1048576?'Videos up to 4 GB can be read; this one is '+(size/1073741824).toFixed(1)+' GB.':'';
   if(seconds>600)return quick.tooLong(seconds);
   if(key==='convert'){
    if(size>128*1048576)return 'The converter takes files up to 128 MB; this one is '+Math.ceil(size/1048576)+' MB.';
@@ -202,6 +208,13 @@
    const r=await T.peakNormalize(source,info,Number(job.choice),{live:job.live,onProgress:(i,n)=>job.show({step:1,ratio:i/n,caption:'done'})});if(!r)return null;
    return {items:[{kind:'peak '+job.choice+' dB',title:'Adjusted',blob:r.blob}],message:'The loudest peak was '+r.sourcePeakDbfs.toFixed(1)+' dBFS. '+(Math.abs(r.gainDb)<.05?'It was already at that level.':'The level was turned '+(r.gainDb<0?'down':'up')+' by '+Math.abs(r.gainDb).toFixed(1)+' dB.')};
   },
+  async video(job){
+   let m;
+   try{m=await ask(job,job.hold(new Worker('media-worker.js')),{type:'extract',consent:true,file:job.file,format:job.choice},s=>job.show(/^(Loading|Downloading)/.test(s.message)?{step:0,detail:'Downloading'}:{step:1,detail:s.message.replace('…','')}));}
+   catch(e){throw /No audio stream/.test(e.message)?Error('This video has no sound.'):/Codec operation failed|Invalid media probe/.test(e.message)?Error('This video could not be read. It may be damaged, or not be a video.'):e;}
+   const r=m.report;
+   return {items:[{kind:'audio',title:'Audio',blob:m.outputs[0].blob,ext:r.ext}],format:r.label,actual:r.actual,message:r.notes.join(' ')};
+  },
   async convert(job){
    let m;
    try{m=await ask(job,job.hold(new Worker('media-worker.js')),{type:'convert',consent:true,files:[job.file],options:{profile:job.choice}},s=>job.show(/^Loading/.test(s.message)?{step:0,detail:'Downloading'}:{step:1,detail:/^Encoding/.test(s.message)?'Encoding':'Reading the file'}));}
@@ -289,6 +302,11 @@
   el('drop-title').textContent='Drop your '+task.noun+' here';el('another').textContent='Process another '+task.noun;
   el('input').id=key+'-input';el('pick').htmlFor=key+'-input';
   if(key==='convert')el('limits').textContent='Up to 10 minutes and 128 MB. Long recordings fit fewer formats.';
+  if(key==='video'){
+   el('input').accept='video/*,.mp4,.mov,.m4v,.mkv,.webm,.avi';el('limits').textContent='Videos up to 4 GB.';
+   flow.querySelector('.qf-part').hidden=true;
+   flow.querySelectorAll('[data-el="drop"] li').forEach((li,i)=>li.textContent=['MP4','MOV','MKV','WEBM'][i]);
+  }
   if(key==='repair')el('limits').textContent='Short clips: up to about 2 minutes 50 seconds of stereo.';
   const choices=el('choices');choices.classList.toggle('compact',!!task.compact);
   for(const [value,name,note] of task.choices){
@@ -480,7 +498,7 @@
  flows.trim=root.TLTrim.screen({template:$('trim-template'),host:$('flows'),icon:document.querySelector('.task-card[href="#trim"] .task-icon').cloneNode(true),F,Q,T,E:root.TLEditor,R:root.TLRange});
  addEventListener('hashchange',route);
  document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.querySelector('[data-view="'+view+'"] h1').focus();});
- $('home-input').addEventListener('change',()=>hold($('home-input').files[0]));$('home-file-clear').addEventListener('click',()=>hold(null));
+ $('home-input').addEventListener('change',()=>{const f=$('home-input').files[0];hold(f);if(f&&(/^video\//.test(f.type)||/\.(mp4|mov|m4v|mkv|webm|avi)$/i.test(f.name)))location.hash='video';});$('home-file-clear').addEventListener('click',()=>hold(null));
  addEventListener('beforeunload',e=>{if(Q.busy.flow)e.preventDefault();});
  route();
 })(F,root.TLQuick,root.TLTools);}})(typeof globalThis!=='undefined'?globalThis:this);

@@ -59,6 +59,28 @@
   if(Math.abs(meta.duration-p.duration)>tolerance)throw Error('Output duration mismatch; possible truncation or unsupported codec.');
   return true;
  }
- function probeArgs(path){if(!['/tl-input','/tl-output','/tl-decoded'].includes(path))throw Error('Invalid virtual path.');return ['-v','error','-protocol_whitelist','file','-show_streams','-show_format','-of','json','-o','/tl-probe.json',path];}
- return {profiles,rates,probeSummary,plan,outputName,checkOutput,probeArgs,MAX_INPUT,MAX_OUTPUT,MAX_DURATION};
+ function probeArgs(path){if(!['/tl-input','/tl-output','/tl-decoded',VIDEO].includes(path))throw Error('Invalid virtual path.');return ['-v','error','-protocol_whitelist','file','-show_streams','-show_format','-of','json','-o','/tl-probe.json',path];}
+ // Sound from a video. The video is read in place, so it can be far larger than what is held in memory.
+ const MAX_VIDEO=4096*MiB,MAX_AUDIO=256*MiB,VIDEO='/video/in';
+ // Sound types that can be saved exactly as they are, and the file each one goes in.
+ const AS_IS={aac:['m4a','ipod','audio/mp4'],alac:['m4a','ipod','audio/mp4'],mp3:['mp3','mp3','audio/mpeg'],opus:['opus','opus','audio/ogg'],vorbis:['ogg','ogg','audio/ogg'],flac:['flac','flac','audio/flac'],pcm_s16le:['wav','wav','audio/wav'],pcm_s24le:['wav','wav','audio/wav'],pcm_f32le:['wav','wav','audio/wav']};
+ const TOO_BIG='The sound of this video is too long to save in this format here. Choose MP3 or Original.';
+ function extractPlan(input,format){
+  if(!['original','m4a','mp3','wav16'].includes(format))throw Error('Unknown export profile.');
+  const notes=[],args=['-hide_banner','-v','error','-y','-protocol_whitelist','file','-i',VIDEO,'-map','0:a:0','-vn','-sn','-dn','-map_metadata','-1','-map_chapters','-1'];
+  let kept=format==='original'?AS_IS[input.codec]:null,profile=format,ext,mux,mime,label;
+  if(format==='original'&&!kept){profile='wav16';notes.push('The sound in this video ('+input.codec+') cannot be saved as it is, so it was saved as WAV.');}
+  if(kept){[ext,mux,mime]=kept;label='Original '+input.codec.replace(/^pcm.*/,'PCM').toUpperCase()+', not re-encoded';args.push('-c:a','copy');}
+  else{
+   const p=profiles[profile];({ext,mux,mime,label}=p);
+   let {channels,rate}=input;
+   if(channels>2){channels=2;args.push('-ac','2');notes.push('Surround sound was mixed down to stereo.');}
+   if(p.rates&&!p.rates.includes(rate)){rate=48000;args.push('-ar','48000');}
+   if(profile==='wav16'&&input.duration&&input.duration*rate*channels*2>MAX_AUDIO)throw Error(TOO_BIG);
+   args.push('-c:a',p.codec,...(p.extra||[]));
+  }
+  args.push('-fs',String(MAX_AUDIO),'-f',mux,'/tl-output');
+  return {args,ext,mime,label,notes,copied:!!kept};
+ }
+ return {profiles,rates,probeSummary,plan,outputName,checkOutput,probeArgs,extractPlan,MAX_INPUT,MAX_OUTPUT,MAX_DURATION,MAX_VIDEO,MAX_AUDIO,VIDEO,TOO_BIG};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLFormats=api;})(typeof globalThis!=='undefined'?globalThis:this);

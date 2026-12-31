@@ -4,7 +4,7 @@ const F=require('../quickflow.js'),Q=require('../quick-clean.js'),T=require('../
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const wav=(frames,format='wav24',readAt=i=>i<frames/2?.25:-.75)=>new Blob([T.encode({sampleRate:48000,frames,channels:2,readAt},format).buffer]);
 test('every task card opens a real page or view',()=>{
- const home=read('index.template.html'),cards=[...home.matchAll(/<a class="task-card" id="([^"]+)" href="([^"]+)"/g)];assert.equal(cards.length,7);
+ const home=read('index.template.html'),cards=[...home.matchAll(/<a class="task-card" id="([^"]+)" href="([^"]+)"/g)];assert.equal(cards.length,8);
  for(const [,id,href] of cards){assert.ok(Object.hasOwn(F.TASKS,href.slice(1)),id);const more=F.TASKS[href.slice(1)].advanced[0];if(more.startsWith('#'))assert.ok(home.includes('data-view="'+more.slice(1)+'"')||home.includes('id="'+more.slice(1)+'"'),id);else assert.ok(fs.existsSync(path.join(__dirname,'..',more)),id);}
  for(const f of [...home.matchAll(/(?:src|href)="([a-z][a-z0-9-]*\.(?:svg|html|webmanifest))"/g)].map(m=>m[1]))assert.ok(fs.existsSync(path.join(__dirname,'..',f)),f);
  for(const f of ['favicon.svg','hero-knob.svg'])assert.ok(read('sw.js').includes("'./"+f+"'"),f);
