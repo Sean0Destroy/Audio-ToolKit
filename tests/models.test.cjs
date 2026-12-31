@@ -69,6 +69,11 @@ test('Best quality is refused before the download on devices that cannot run it'
   [nav({gpu:{requestAdapter:async()=>({limits:{...limits,maxBufferSize:2**28}})}}),true,/too limited/]];
  for(const [n,secure,why] of cases)assert.match(await run.bestBlocker(n,secure),why);
 });
+test('a graphics chip that is not ready on the first request is asked again before Best is ruled out',async()=>{
+ const limits={maxStorageBufferBindingSize:2**27,maxBufferSize:2**30},nav=answers=>{let calls=0;return {userAgent:'Mozilla/5.0 (Windows NT 10.0)',gpu:{requestAdapter:async()=>answers[Math.min(calls++,answers.length-1)]},calls:()=>calls};};
+ const late=nav([null,{limits,info:{}}]);assert.equal(await run.bestBlocker(late,true,[1,1]),'');assert.equal(late.calls(),2);
+ const never=nav([null]);assert.match(await run.bestBlocker(never,true,[1,1]),/graphics chip/);assert.equal(never.calls(),3);
+});
 test('the Best vocal worker is graphics-chip only and leaves the Fast runtime alone',()=>{
  const w=read('roformer-worker.js');assert.match(w,/executionProviders:\['webgpu'\]\}/);assert.ok(!w.includes("'wasm']"));
  assert.doesNotMatch(read('stem-worker.js'),/1\.30|roformer/);
