@@ -13,3 +13,36 @@ function speechTests(test,assert,a,t,s){
  test('speech adapter rejects incompatible or nonfinite frames and releases the engine',()=>{const input=s.prepare(wav([.1]));let destroyed=0;const bad=output=>({create:()=>({frameLength:480,process:()=>output,destroy(){destroyed++;}})});assert.throws(()=>s.process(input,bad(new Float32Array(12))),/Incompatible speech/);assert.throws(()=>s.process(input,bad(new Float32Array(480).fill(NaN))),/Nonfinite speech/);assert.equal(destroyed,2);});
 }
 speechTests(test,assert,a,t,s);
+
+// The real workers with a stand-in engine that counts its tensors. A freed tensor has no data, as in ONNX Runtime.
+async function runWorker(file,{sessions,extra={},seconds=1}){
+ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),posted=[],made=[];
+ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+ class Tensor{constructor(type,data){this.data=data;this.freed=false;made.push(this);}dispose(){this.freed=true;this.data=undefined;}}
+ const box={console,URL:{revokeObjectURL(){}},Blob,TextDecoder,performance,Float32Array,Float64Array,Int16Array,Uint8Array,ArrayBuffer,DataView,Math,Number,Promise};
+ box.self=box;box.postMessage=m=>posted.push(m);vm.createContext(box);
+ let started=0;
+ box.importScripts=(...files)=>{for(const f of files){
+  if(f==='model-registry.js')box.TLModels={speechBest:{approxMB:1},restore:{analysis:{},vocoder:{}},runtime:{ort:{cpu:{}}},verifiedURL:async()=>'blob:x',fetchVerified:async()=>new ArrayBuffer(1),large:async()=>new ArrayBuffer(1)};
+  else if(f.startsWith('blob:'))box.ort={env:{wasm:{}},Tensor,InferenceSession:{create:async()=>sessions[started++](Tensor)}};
+  else if(extra[f])Object.assign(box,extra[f]);
+  else vm.runInContext(read(f),box,{filename:f});
+ }};
+ vm.runInContext(read(file),box);
+ const audio=t.encode({frames:Math.round(48000*seconds),sampleRate:48000,channels:1,readAt:i=>.2*Math.sin(i/9)},'wav16').buffer;
+ await box.onmessage({data:{type:'run',file:{size:audio.byteLength,arrayBuffer:async()=>audio},useCache:false}});
+ return {last:posted.at(-1),made};
+}
+test('speech cleanup frees every tensor it makes, frame after frame',async()=>{
+ const session=Tensor=>({inputNames:['spec','state'],outputNames:['out','next'],release:async()=>{},run:async feeds=>{
+  assert.ok(feeds.spec.data&&feeds.state.data,'a freed tensor was fed back in');return {out:new Tensor('float32',feeds.spec.data.slice()),next:new Tensor('float32',feeds.state.data.slice())};}});
+ const dsp={TLDpdfDSP:{BINS:481,metadata:()=>({}),initialState:()=>new Float32Array(3),enhance:async(x,frame)=>{for(let i=0;i<20;i++){const y=await frame(new Float32Array(962).fill(.1));assert.ok(y&&Math.abs(y[0]-.1)<1e-7,'the cleaned frame was lost');}return x.slice();}}};
+ const {last,made}=await runWorker('dpdfnet-worker.js',{sessions:[session],extra:{'dpdfnet-dsp.js':dsp}});
+ assert.equal(last.type,'done',last.message);assert.equal(made.length,61);assert.equal(made.filter(x=>!x.freed).length,0,'tensors left unfreed');
+});
+test('voice restoration frees every tensor it makes, piece after piece',async()=>{
+ const analysis=Tensor=>({release:async()=>{},run:async({sp})=>({mel:new Tensor('float32',new Float32Array(sp.data.length/1025*128))})});
+ const vocoder=Tensor=>({release:async()=>{},run:async({mel})=>({wav:new Tensor('float32',new Float32Array(mel.data.length/128*441).fill(.1))})});
+ const {last,made}=await runWorker('restore-worker.js',{sessions:[analysis,vocoder],seconds:12});
+ assert.equal(last.type,'done',last.message);assert.equal(made.length,8);assert.equal(made.filter(x=>!x.freed).length,0,'tensors left unfreed');
+});
