@@ -75,3 +75,12 @@ test('the note says how much the parts were lowered, and nothing when they were 
  assert.equal(loweredNote(0,2),'');assert.equal(loweredNote(-1.58,2),'All parts were lowered by the same 1.6 dB so nothing clips.');
  assert.equal(loweredNote(-.001,1),'The level was lowered by less than 0.1 dB so nothing clips.');
 });
+
+// Ten minutes with 5 % over full scale kept this way cost over 100 MB (31 Dec 2026).
+test('the kept values cost four bytes each, and are still read back in order',async()=>{
+ const r=await separate(1.5,{frames:100000}),o=r.outputs.find(x=>x.name==='vocals');
+ assert.ok(o.rail.length>1&&o.rail.every(x=>x instanceof Float32Array),'kept as '+typeof o.rail[0]);
+ assert.ok(o.rail.reduce((n,x)=>n+x.byteLength,0)<=4*(o.clippedSamples+2*16384),'more room than the samples need');
+ const gain=10**(stems.fitFullScale(r.outputs,'pcm24')/20),w=open(o.parts);
+ for(let i=0;i<w.frames;i++)for(let c=0;c<2;c++)assert.ok(Math.abs(w.readAt(i,c)-gain*1.2*signal(i,c))<3*2**-23,'wrong value at '+i);
+});
