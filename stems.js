@@ -148,8 +148,8 @@ function missingPart(mix,voice){
  for(let c=0;c<mix.length;c++){samples+=mix[c].length;for(let i=0;i<mix[c].length;i++){const x=mix[c][i],y=voice[c][i];all+=x*x;v+=y*y;rest+=(x-y)*(x-y);}}
  if(!(all>samples*1e-8))return '';
  if(rest<all*1e-10)throw Error('The graphics chip produced silence.');
- if(v<all*1e-3)return 'No voice was found. If this song has singing, try Fast.';
- return rest<all*1e-3?'Almost no music was found. If this song has instruments, try Fast.':'';
+ if(v<all*1e-3)return 'Little or no voice was found. If this song has singing, listen to the result or try Fast.';
+ return rest<all*1e-3?'Little or no music was found. If this song has instruments, listen to the result or try Fast.':'';
 }
 return {refuseAbsurd,missingPart,RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);
