@@ -132,3 +132,10 @@ test('after Best quality fails, the Fast button only switches: the person ticks 
  await el('run').fire('click');await settle();assert.equal(runs.length,0);
  el('consent').checked=true;el('run').fire('click');await settle();assert.equal(runs.length,1);assert.equal(runs[0].model,'vocals');
 });
+
+test('hidden characters never reach a download name',()=>{
+ // A right-to-left override makes "gnp.wav" read as "wav.png"; the others are invisible controls.
+ for(const hidden of ['\u202e','\u2066','\u200f','\u0085','\u007f','\u0007'])assert.equal(F.outputName('song'+hidden+'gnp.wav','instrumental').includes(hidden),false,'U+'+hidden.charCodeAt(0).toString(16));
+ assert.equal(F.outputName('song\u202egnp.wav','instrumental'),'songgnp - instrumental.wav');
+ assert.equal(F.outputName('Été 2026.flac','vocals'),'Été 2026 - vocals.wav');
+});
