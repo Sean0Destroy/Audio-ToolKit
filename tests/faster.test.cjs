@@ -105,6 +105,10 @@ for(const [name,gpu] of [['no navigator.gpu','none'],['a null adapter',null],['a
   assert.deepEqual(r.log.sessions.map(s=>s.providers),[['wasm']]);assert.ok(r.seen.some(s=>s.device==='cpu'));assert.ok(r.seen.every(s=>!s.notice));await levelIs(result,.25);
  });
 }
+test('impossible levels from the graphics chip are refused and the processor takes over',async()=>{
+ const r=rig({onGpu:(index,make)=>make(50)}),result=await r.run();
+ assert.deepEqual([result.device,result.fellBack],['cpu',true]);assert.match(r.log.reason,/impossible levels/);await levelIs(result,.25);
+});
 test('a working graphics chip is used, with graph optimization off',async()=>{
  const r=rig(),result=await r.run();
  assert.deepEqual([result.device,result.fellBack,r.log.workers.length],['gpu',false,1]);
