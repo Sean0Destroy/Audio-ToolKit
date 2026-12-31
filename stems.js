@@ -141,8 +141,8 @@ function refuseAbsurd(input,output){
  for(const c of output)for(let i=0;i<c.length;i++){const v=Math.abs(c[i]);if(!Number.isFinite(v))throw Error('The graphics chip produced invalid numbers.');if(v>top)top=v;}
  if(top>4*loud)throw Error('The graphics chip produced impossible levels.');
 }
-// Voice and music (mix minus voice) of a whole recording. A part that is all but missing is possible, so it is only mentioned.
-// A part 30 dB under the whole song counts as missing: the model leaves faint leftovers, not exact silence.
+// Voice and music (mix minus voice) of a whole recording. A missing part is possible, so it is only mentioned.
+// Missing means 30 dB under the whole song: the model leaves faint leftovers, not exact silence.
 function missingPart(mix,voice){
  let all=0,v=0,rest=0,samples=0;
  for(let c=0;c<mix.length;c++){samples+=mix[c].length;for(let i=0;i<mix[c].length;i++){const x=mix[c][i],y=voice[c][i];all+=x*x;v+=y*y;rest+=(x-y)*(x-y);}}
