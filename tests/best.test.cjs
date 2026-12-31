@@ -32,6 +32,10 @@ test('a nearly silent voice is handed out with a warning, not refused',async()=>
 test('nearly silent music is handed out with a warning',async()=>{
  const m=await best(times(.999));assert.equal(m.type,'done',m.message);assert.equal(m.meta.warning,'Almost no music was found. If this song has instruments, try Fast.');
 });
+// The real model leaves faint "music" about 41 dB under a voice sung alone (measured 31 Dec 2026).
+test('the faint leftover of a missing part still counts as missing, a quiet real part does not',async()=>{
+ for(const [k,warning] of [[.991,/Almost no music/],[.009,/No voice/],[.9,/^$/],[.1,/^$/]]){const m=await best(times(k));assert.equal(m.type,'done',m.message);assert.match(m.meta.warning,warning,'model × '+k);}
+});
 test('output that cannot be right is refused',async()=>{
  for(const [model,why] of [[times(10),/impossible levels/],[spec=>spec.map(()=>1e20),/impossible levels/],[spec=>spec.map(()=>NaN),/invalid numbers/],[spec=>spec.map(()=>0),/produced silence/],[times(1),/produced silence/]]){
   const m=await best(model);assert.equal(m.type,'error',why+' was handed out');assert.match(m.message,why);
