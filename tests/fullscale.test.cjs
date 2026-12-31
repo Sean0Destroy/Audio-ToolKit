@@ -84,3 +84,23 @@ test('the kept values cost four bytes each, and are still read back in order',as
  const gain=10**(stems.fitFullScale(r.outputs,'pcm24')/20),w=open(o.parts);
  for(let i=0;i<w.frames;i++)for(let c=0;c<2;c++)assert.ok(Math.abs(w.readAt(i,c)-gain*1.2*signal(i,c))<3*2**-23,'wrong value at '+i);
 });
+
+// Clipped-peak repair: the rebuilt peaks may pass full scale, so both files come down together.
+const sine=(level,top,mode='declip',extra={})=>{
+ const source=Float32Array.from({length:4410},(_,i)=>Math.max(-top,Math.min(top,level*Math.sin(i/9))));
+ const r=tools.repair(tools.encode({frames:source.length,sampleRate:44100,channels:1,readAt:i=>source[i]},'wav32f').buffer,{mode,clipLevel:top,...extra});
+ const [fixed,removed]=r.outputs.map(o=>audio.openWav(o.buffer));
+ return {r,source,fixed,removed,peak:Math.max(...[fixed,removed].map(w=>{let p=0;for(let i=0;i<w.frames;i++)p=Math.max(p,Math.abs(w.readAt(i,0)));return p;}))};
+};
+test('clipped-peak repair past full scale lowers both files by one amount and says so',()=>{
+ const {r,source,fixed,removed,peak}=sine(1.5,.98);
+ assert.ok(r.edits>0&&r.loweredDb<-.5,'lowered by '+r.loweredDb);const gain=10**(r.loweredDb/20);
+ assert.ok(peak<=1&&peak>.999,'peak '+peak);assert.deepEqual(r.outputs.map(o=>o.outOfRangeSamples),[0,0]);
+ for(let i=0;i<source.length;i++)assert.ok(Math.abs(fixed.readAt(i,0)+removed.readAt(i,0)-gain*source[i])<1e-6,'the two files no longer add up at '+i);
+ assert.match(r.loweredNote,/^Both files were lowered by \d+\.\d dB so nothing goes over full scale\.$/);assert.ok(r.note.endsWith(r.loweredNote));
+});
+test('clipped-peak repair that fits keeps the level, and other repairs are left alone',()=>{
+ const {r,source,fixed}=sine(.6,.5);assert.ok(r.edits>0);assert.equal(r.loweredDb,0);assert.equal(r.loweredNote,'');
+ for(let i=0;i<source.length;i++)if(Math.abs(source[i])<.5)assert.equal(fixed.readAt(i,0),source[i]);
+ const hum=sine(1.5,1.4,'dehum');assert.equal(hum.r.loweredDb,0);assert.ok(hum.peak>1);
+});
