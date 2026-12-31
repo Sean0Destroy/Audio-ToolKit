@@ -17,8 +17,8 @@ async function init(){
  if(!core.FS||typeof core.exec!=='function'||typeof core.ffprobe!=='function'||typeof core.reset!=='function'||typeof core.setTimeout!=='function')throw Error('Unexpected FFmpeg core interface.');
  core.setLogger(({message})=>{logs.push(String(message).slice(0,1000));if(logs.length>24)logs.shift();});
 }
-async function execute(method,args){
- logs=[];core.setTimeout(180000);
+async function execute(method,args,limit=180000){
+ logs=[];core.setTimeout(limit);
  let ret;
  // A trap or failed run can leave WebAssembly memory corrupt, so that core is never reused.
  try{const code=await core[method](...args);ret=typeof code==='number'?code:core.ret;core.reset();}
@@ -44,6 +44,25 @@ async function convertBytes(bytes,options){
   const encoded=core.FS.readFile('/tl-output');
   return {encoded,input,actual,plan:p};
  }finally{cleanup();}
+}
+async function extract(file,format){
+ core.FS.mkdir('/video');
+ let mounted=false;
+ try{
+  core.FS.mount(core.FS.filesystems.WORKERFS,{blobs:[{name:'in',data:file}]},'/video');mounted=true;
+  status('Reading your video…');
+  const input=await probe(TLFormats.VIDEO),p=TLFormats.extractPlan(input,format);
+  status(p.copied?'Taking out the sound…':'Encoding the sound…');
+  await execute('exec',p.args,900000);
+  const size=core.FS.stat('/tl-output').size;
+  // ffmpeg stops at the size limit and leaves a shortened file, which is never handed out.
+  if(size>=TLFormats.MAX_AUDIO)throw Error(TLFormats.TOO_BIG);
+  if(size<64)throw Error('No sound could be taken from this video.');
+  const actual=await probe('/tl-output');
+  return {blob:new Blob([core.FS.readFile('/tl-output')],{type:p.mime}),ext:p.ext,label:p.label,notes:p.notes,input,actual:{...actual,duration:actual.duration??input.duration}};
+ }finally{
+  if(core){cleanup();if(mounted)try{core.FS.unmount('/video');}catch{}try{core.FS.rmdir('/video');}catch{}}
+ }
 }
 async function selfTest(){
  const frames=48000,sampleRate=48000,b=TLTools.encode({frames,channels:2,sampleRate,readAt:(i,c)=>.2*Math.sin(2*Math.PI*(c?601:997)*i/sampleRate)},'wav32f').buffer;
@@ -79,6 +98,11 @@ self.onmessage=async event=>{
    cleanup();core.FS.writeFile('/tl-input',new Uint8Array(await f.arrayBuffer()));
    try{self.postMessage({type:'report',report:{kind:'media-probe',file:TLTools.cleanName(f.name),stream:await probe('/tl-input')}});}finally{cleanup();}
    return;
+  }
+  if(m.type==='extract'){
+   const f=m.file;if(!f||!f.size||f.size>TLFormats.MAX_VIDEO)throw Error('Choose a video up to 4 GB.');
+   const {blob,...report}=await extract(f,m.format);
+   self.postMessage({type:'done',outputs:[{name:'audio.'+report.ext,blob}],report});return;
   }
   if(m.type!=='convert')throw Error('Unknown codec task.');
   const files=m.files;if(!Array.isArray(files)||!files.length||files.length>8||files.some(f=>!f||f.size>TLFormats.MAX_INPUT)||files.reduce((s,f)=>s+f.size,0)>256*1048576)throw Error('Choose 1–8 local media files, 128 MiB each and 256 MiB total.');
