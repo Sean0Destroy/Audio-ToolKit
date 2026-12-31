@@ -142,13 +142,14 @@ function refuseAbsurd(input,output){
  if(top>4*loud)throw Error('The graphics chip produced impossible levels.');
 }
 // Voice and music (mix minus voice) of a whole recording. A part that is all but missing is possible, so it is only mentioned.
+// A part 30 dB under the whole song counts as missing: the model leaves faint leftovers, not exact silence.
 function missingPart(mix,voice){
  let all=0,v=0,rest=0,samples=0;
  for(let c=0;c<mix.length;c++){samples+=mix[c].length;for(let i=0;i<mix[c].length;i++){const x=mix[c][i],y=voice[c][i];all+=x*x;v+=y*y;rest+=(x-y)*(x-y);}}
  if(!(all>samples*1e-8))return '';
  if(rest<all*1e-10)throw Error('The graphics chip produced silence.');
- if(v<all*1e-5)return 'No voice was found. If this song has singing, try Fast.';
- return rest<all*1e-5?'Almost no music was found. If this song has instruments, try Fast.':'';
+ if(v<all*1e-3)return 'No voice was found. If this song has singing, try Fast.';
+ return rest<all*1e-3?'Almost no music was found. If this song has instruments, try Fast.':'';
 }
 return {refuseAbsurd,missingPart,RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);
