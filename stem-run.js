@@ -17,12 +17,14 @@
  }
  // Why "Best quality" vocals cannot run on this device, or '' when it can. Checked before the large download.
  // A browser cannot read how much graphics memory is free, so a run can still fail later.
- async function bestBlocker(nav=globalThis.navigator,secure=globalThis.isSecureContext){
+ async function bestBlocker(nav=globalThis.navigator,secure=globalThis.isSecureContext,retries=[1000,3000]){
   const no=why=>'Best quality needs a desktop browser with WebGPU graphics and enough memory, and '+why+'.';
   if(!secure)return no('this page is not on a secure (https) address');
   if(/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1)return no('phones and tablets are not supported');
   if(nav.deviceMemory&&nav.deviceMemory<8)return no('this computer reports under 8 GB of memory');
-  let adapter=null;try{adapter=await nav.gpu?.requestAdapter({powerPreference:'high-performance'});}catch{}
+  const ask=async()=>{try{return await nav.gpu?.requestAdapter({powerPreference:'high-performance'});}catch{return null;}};
+  // A browser that has just started can answer "no chip" and find it a few seconds later.
+  let adapter=await ask();for(const wait of retries){if(adapter||!nav.gpu)break;await new Promise(done=>setTimeout(done,wait));adapter=await ask();}
   if(!adapter||adapter.isFallbackAdapter||adapter.info?.isFallbackAdapter)return no('no usable graphics chip was found here');
   const limits=adapter.limits||{};
   if(!(limits.maxStorageBufferBindingSize>=128*1048576&&limits.maxBufferSize>=512*1048576))return no('this graphics chip is too limited');
@@ -72,5 +74,7 @@
   }
   return {run,stop};
  }
- return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,duration,timeLeft,create};
+ // Says that the parts were turned down so nothing clips. Empty when nothing was changed.
+ function loweredNote(db,count){if(!(db<0))return '';return (count>1?'All parts were lowered by the same ':'The level was lowered by ')+(db>-.05?'less than 0.1':(-db).toFixed(1))+' dB so nothing clips.';}
+ return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,loweredNote,duration,timeLeft,create};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStemRun=api;})(typeof globalThis!=='undefined'?globalThis:this);

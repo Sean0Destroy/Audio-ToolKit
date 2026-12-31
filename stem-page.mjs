@@ -22,7 +22,7 @@ function progress(m){
 }
 function done(m){
  outputs=m.outputs;outputs.forEach(track);const bytes=outputs.reduce((s,x)=>s+x.bytes,0);$('zip').disabled=bytes>TLTools.MAX_OUTPUT-65536;$('progress').max=1;$('progress').value=1;
- status(outputs.length+' output(s) · '+m.meta.chunks+' segment(s) · 44.1 kHz stereo '+m.meta.format+' WAV. '+(m.meta.inputGain<1?'Input peaks were scaled for inference and restored on export. ':'')+($('zip').disabled?'Individual full-length downloads available.':'Ready for ZIP or individual export.')+'\n'+(m.fellBack?'The graphics chip did not work, so your processor did the separation.':'Separated on your '+(m.device==='gpu'?'graphics chip':'processor')+'.')+'\nExperimental inference; not independently validated.');setBusy(false);
+ status(outputs.length+' output(s) · '+m.meta.chunks+' segment(s) · 44.1 kHz stereo '+m.meta.format+' WAV. '+(m.meta.inputGain<1?'Input peaks were scaled for inference and restored on export. ':'')+($('zip').disabled?'Individual full-length downloads available.':'Ready for ZIP or individual export.')+'\n'+(m.fellBack?'The graphics chip did not work, so your processor did the separation.':'Separated on your '+(m.device==='gpu'?'graphics chip':'processor')+'.')+(m.meta.loweredDb?'\n'+TLStemRun.loweredNote(m.meta.loweredDb,outputs.length):'')+'\nExperimental inference; not independently validated.');setBusy(false);
 }
 $('run').addEventListener('click',async()=>{
  if(busy)return;clear();const token=++job;

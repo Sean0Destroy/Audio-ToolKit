@@ -35,6 +35,7 @@ function checkOutput(input,data,dims,vocalsOnly){
  for(let i=0;i<input.length;i++)if(Math.abs(input[i])>1e-4){heard=true;break;}
  for(let i=0;i<used.length;i++){if(!Number.isFinite(used[i]))throw Error('The graphics chip produced invalid numbers.');if(used[i]!==0)sounds=true;}
  if(heard&&!sounds)throw Error('The graphics chip produced silence.');
+ TLStems.refuseAbsurd([input],[data]);
 }
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
 async function getModel(id,file,useCache){
@@ -135,9 +136,10 @@ self.onmessage=async event=>{
    part++;
   }
   const result={...runs[0],outputs:runs.flatMap(r=>r.outputs)};
-  const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
+  const loweredDb=TLStems.fitFullScale(result.outputs,format);
+  const outputs=result.outputs.map(({parts,rail,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
-  self.postMessage({type:'done',meta,outputs});
+  self.postMessage({type:'done',meta:{...meta,loweredDb},outputs});
  }catch(err){
   // On the graphics chip, the page replaces this worker and runs the job again on the processor.
   // Nothing is released first: releasing a broken chip session can hang.
