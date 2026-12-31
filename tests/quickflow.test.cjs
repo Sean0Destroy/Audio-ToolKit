@@ -145,6 +145,10 @@ function bestPage(blocked=''){
  const flow=document.getElementById('flows').children[0],el=name=>flow.querySelector('[data-el="'+name+'"]'),speeds=el('speeds');
  return {el,workers,speeds,radio:value=>speeds.querySelector('input[value="'+value+'"]'),text:()=>speeds.all().map(e=>e.textContent||'').join(' '),settle:()=>new Promise(done=>setTimeout(done,20))};
 }
+test('the Best line claims no more than the small test behind it',async()=>{
+ const p=bestPage();await p.settle();
+ assert.match(p.text(),/A larger AI model\. Cleaner than Fast in our small test \(test mixes, one Windows computer\)\./);assert.doesNotMatch(p.text(),/cleanest/i);
+});
 test('Best quality says what it needs before anything is pressed, and Fast stays selected',async()=>{
  const p=bestPage();await p.settle();
  assert.equal(p.speeds.querySelector('input:checked').value,'fast');assert.ok(!p.el('consent').checked);assert.equal(p.radio('best').disabled,false);
