@@ -33,10 +33,10 @@ self.onmessage=async event=>{
    const y=await D.enhance(x,async frame=>{
     const input=new ort.Tensor('float32',frame,[1,1,D.BINS,2]),out=await session.run({[specIn]:input,[stateIn]:state});
     // Freed at once: a long recording has over a hundred thousand frames.
-    input.dispose();state.dispose();state=out[stateOut];
-    const clean=out[specOut].data;out[specOut].dispose();return clean;
+    input.dispose?.();state.dispose?.();state=out[stateOut];
+    const clean=out[specOut].data;out[specOut].dispose?.();return clean;
    },(i,n)=>{if(i%100&&i!==n)return;const done=c*n+i,total=work.length*n;report('Cleaning speech',done,total,done>=200&&done<total?(performance.now()-began)/1000/done*(total-done):null);});
-   state.dispose();
+   state.dispose?.();
    const back=TLStems.resample(y,48000,rate),fit=new Float32Array(frames);fit.set(back.subarray(0,frames));cleaned.push(fit);
   }
   await session.release?.();
