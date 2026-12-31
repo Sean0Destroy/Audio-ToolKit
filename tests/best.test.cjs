@@ -27,14 +27,25 @@ test('a normal answer gives both parts with no warning',async()=>{
  const m=await best(times(.5));assert.equal(m.type,'done',m.message);assert.deepEqual(Array.from(m.outputs,o=>o.name),['vocals','instrumental']);assert.equal(m.meta.warning,'');
 });
 test('a nearly silent voice is handed out with a warning, not refused',async()=>{
- const m=await best(times(1e-7));assert.equal(m.type,'done',m.message);assert.equal(m.meta.warning,'No voice was found. If this song has singing, try Fast.');
+ const m=await best(times(1e-7));assert.equal(m.type,'done',m.message);assert.equal(m.meta.warning,'Little or no voice was found. If this song has singing, listen to the result or try Fast.');
 });
 test('nearly silent music is handed out with a warning',async()=>{
- const m=await best(times(.999));assert.equal(m.type,'done',m.message);assert.equal(m.meta.warning,'Almost no music was found. If this song has instruments, try Fast.');
+ const m=await best(times(.999));assert.equal(m.type,'done',m.message);assert.equal(m.meta.warning,'Little or no music was found. If this song has instruments, listen to the result or try Fast.');
 });
 // The real model leaves faint "music" about 41 dB under a voice sung alone (measured 31 Dec 2026).
 test('the faint leftover of a missing part still counts as missing, a quiet real part does not',async()=>{
- for(const [k,warning] of [[.991,/Almost no music/],[.009,/No voice/],[.9,/^$/],[.1,/^$/]]){const m=await best(times(k));assert.equal(m.type,'done',m.message);assert.match(m.meta.warning,warning,'model × '+k);}
+ for(const [k,warning] of [[.991,/^Little or no music/],[.009,/^Little or no voice/],[.9,/^$/],[.1,/^$/]]){const m=await best(times(k));assert.equal(m.type,'done',m.message);assert.match(m.meta.warning,warning,'model × '+k);}
+});
+// Under 30 dB of the whole song is not the same as none: the sentence must stay true, and the line must be in the file.
+test('a long song with one quiet sung line gets a true sentence and its files',async()=>{
+ const frames=44100*40,level=i=>.2*Math.sin(i/9),song=new Blob([tools.encode({frames,sampleRate:44100,channels:2,readAt:level},'wav32f').buffer]);
+ let segment=0;
+ const m=await best(spec=>{const k=segment++===2?.05:1e-7;return spec.map(v=>v*k);},{song});
+ assert.equal(m.type,'done',m.message);assert.ok(segment>5,'the song is too short to be a long one: '+segment);
+ assert.equal(m.meta.warning,'Little or no voice was found. If this song has singing, listen to the result or try Fast.');
+ const voice=audio.openWav(await m.outputs.find(o=>o.name==='vocals').blob.arrayBuffer(),256*1048576);let top=0;
+ for(let i=0;i<voice.frames;i+=7)top=Math.max(top,Math.abs(voice.readAt(i,0)));
+ assert.ok(top>.005&&top<.02,'the sung line is not in the file: '+top);
 });
 test('output that cannot be right is refused',async()=>{
  for(const [model,why] of [[times(10),/impossible levels/],[spec=>spec.map(()=>1e20),/impossible levels/],[spec=>spec.map(()=>NaN),/invalid numbers/],[spec=>spec.map(()=>0),/produced silence/],[times(1),/produced silence/]]){
