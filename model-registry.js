@@ -1,18 +1,18 @@
 /* Model files are checked against the SHA-256 published by their distributor. */
 (function(root){
  const models={
-  4:{name:'htdemucs_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx',sha256:'d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a',approxMB:166},
-  6:{name:'htdemucs_6s_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx',sha256:'7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869',approxMB:136},
+  4:{name:'htdemucs_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/d54ed9eb60e258ea82131c6ee14578628816456a/htdemucs_fp16weights.onnx',sha256:'d05c269d0178d2a72ad484b10b11dd370193fc923201c3b27a99f848745db70a',size:165612636,approxMB:166},
+  6:{name:'htdemucs_6s_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx',sha256:'7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869',size:136428532,approxMB:136},
   // Fine-tuned vocal specialist: only its vocals row is meaningful; the instrumental is mix minus vocals.
-  vocals:{name:'htdemucs_ft_vocals_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx/resolve/2ef0d757d3e226d0da85fb8c71514f464fcabdd0/htdemucs_ft_vocals_fp16weights.onnx',sha256:'0cbe651f535415c9d26a7bb614f7d322dd5a080fa0298f2e50f478030a994dce',approxMB:166,vocalsOnly:true},
+  vocals:{name:'htdemucs_ft_vocals_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-vocals-onnx/resolve/2ef0d757d3e226d0da85fb8c71514f464fcabdd0/htdemucs_ft_vocals_fp16weights.onnx',sha256:'0cbe651f535415c9d26a7bb614f7d322dd5a080fa0298f2e50f478030a994dce',size:165612636,approxMB:166,vocalsOnly:true},
   // "Best quality" instruments: one fine-tuned model per part (HTDemucs FT, MIT). Its vocals model is `vocals` above.
-  'drums-ft':{name:'htdemucs_ft_drums_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_drums_fp16weights.onnx',sha256:'047764dff888cfb87da917013377d4ec7a134f7419cbe486d9c339aa17975ddd',approxMB:166},
-  'bass-ft':{name:'htdemucs_ft_bass_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_bass_fp16weights.onnx',sha256:'b533037176b14b2df31c92a5d5b3d5660d0811b9b360d3db761964768b079961',approxMB:166},
-  'other-ft':{name:'htdemucs_ft_other_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_other_fp16weights.onnx',sha256:'b739171a7057b3107bb0711c6222d4a619b41b13a8f04026431d30f32ad2bd71',approxMB:166}
+  'drums-ft':{name:'htdemucs_ft_drums_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_drums_fp16weights.onnx',sha256:'047764dff888cfb87da917013377d4ec7a134f7419cbe486d9c339aa17975ddd',size:165612636,approxMB:166},
+  'bass-ft':{name:'htdemucs_ft_bass_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_bass_fp16weights.onnx',sha256:'b533037176b14b2df31c92a5d5b3d5660d0811b9b360d3db761964768b079961',size:165612636,approxMB:166},
+  'other-ft':{name:'htdemucs_ft_other_fp16weights.onnx',url:'https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_other_fp16weights.onnx',sha256:'b739171a7057b3107bb0711c6222d4a619b41b13a8f04026431d30f32ad2bd71',size:165612636,approxMB:166}
  };
  // DeepFilterNet3 speech engine and official model (see deepfilter.js). approxMB is the download size.
  const DF='https://cdn.jsdelivr.net/npm/@workadventure/noise-suppression@0.2.0/dist/assets/deepfilternet/';
- const speech={approxMB:11,engine:{url:DF+'df_bg.wasm',max:25000000,sha256:'8ebf2b217b80fc128505b993c8d7d7d892df5a845ab7a2516fed74b76e7fe708'},model:{url:DF+'DeepFilterNet3_onnx.tar.gz',max:25000000,sha256:'c94d91f70911001c946e0fabb4aa9adc37045f45a03b56008cb0c8244cb63616'}};
+ const speech={approxMB:11,engine:{url:DF+'df_bg.wasm',max:14643565,sha256:'8ebf2b217b80fc128505b993c8d7d7d892df5a845ab7a2516fed74b76e7fe708'},model:{url:DF+'DeepFilterNet3_onnx.tar.gz',max:7983136,sha256:'c94d91f70911001c946e0fabb4aa9adc37045f45a03b56008cb0c8244cb63616'}};
  // Outside engines, pinned by exact size and SHA-256. Workers run only bytes that match.
  const ORT='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/',FF='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/umd/';
  const pin=(url,max,sha256)=>({url,max,sha256});
@@ -63,6 +63,7 @@
   report('Downloading model (~'+m.approxMB+' MB) from Hugging Face…');
   const r=await fetch(m.url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store'});
   if(!r.ok)throw Error('Model download failed (HTTP '+r.status+').');
+  if(!r.body)throw Error('The model download arrived empty. Try again.');
   const bytes=new Uint8Array(m.size),reader=r.body.getReader();let size=0;
   while(true){const {done,value}=await reader.read();if(done)break;if(size+value.byteLength>m.size){await reader.cancel();throw Error('Model download was larger than expected and was not used.');}bytes.set(value,size);size+=value.byteLength;report('Downloading model: '+(size/1e6).toFixed(1)+' MB',size,m.size);}
   if(size!==m.size)throw Error('The model download stopped early. Try again.');
