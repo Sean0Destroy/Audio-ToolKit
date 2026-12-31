@@ -109,6 +109,11 @@ test('impossible levels from the graphics chip are refused and the processor tak
  const r=rig({onGpu:(index,make)=>make(50)}),result=await r.run();
  assert.deepEqual([result.device,result.fellBack],['cpu',true]);assert.match(r.log.reason,/impossible levels/);await levelIs(result,.25);
 });
+test('the worker lowers its parts together and says by how much',async()=>{
+ const r=rig({gpu:'none',onCpu:(index,make)=>make(6)}),result=await r.run({mode:'both',format:'pcm24'});
+ assert.ok(Math.abs(result.meta.loweredDb+1.58)<.01,'lowered by '+result.meta.loweredDb);
+ assert.deepEqual(Array.from(result.outputs,o=>[o.clippedSamples,'rail' in o]),[[0,false],[0,false]]);
+});
 test('a working graphics chip is used, with graph optimization off',async()=>{
  const r=rig(),result=await r.run();
  assert.deepEqual([result.device,result.fellBack,r.log.workers.length],['gpu',false,1]);
