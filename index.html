@@ -324,6 +324,8 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 @media(max-width:900px){.trim-work{grid-template-columns:minmax(0,1fr)}#card-trim .task-art{display:none}}
 @media(max-width:640px){.rp-stage{height:170px;margin:0 10px}.rp-ticks{margin:-4px 10px 0}.rp .rp-fields label{flex:1 1 40%}.rp .rp-fields input{width:100%}.rp-fields>button{flex:1}.rp-bar:first-child{display:grid;grid-template-columns:1fr 1fr}.rp-bar>button{flex:1 1 auto}.trim-main{padding:12px}}
 @media(max-width:340px){.task-grid{grid-template-columns:minmax(0,1fr)}.task-card{min-height:0}}
+
+.result-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.result-actions>*{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin:0}.preview-note{display:block;grid-column:1/-1;font-size:13px}.deck:not(.bare){grid-template-columns:auto minmax(0,1fr) auto}.deck:not(.bare) .deck-play{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:96px;height:52px;border-radius:26px;padding:0 14px 0 10px;font:700 13px/1 system-ui,sans-serif}.deck.bare .deck-word{display:none}.quick-download{display:inline-flex;align-items:center;min-height:44px}.toolkit .actions button,#result button,.actions button{min-height:44px}#midi-roll{display:block;width:100%;margin-top:12px}#midi-roll[hidden]{display:none}
 </style></head><body><main><a class="skip" href="#home">Skip to content</a><header><a class="tl-brand" href="#home" aria-label="Tone Legion AudioToolkit home"><svg viewBox="0 0 64 64" fill="none" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M32 4L56.2 18V46L32 60L7.8 46V18Z" stroke="#EEF0F3" stroke-width="3"/><path d="M32 20L42.4 38H21.6Z" fill="#9FD4E6"/><path d="M32 20L7.8 18M32 20L32 4M32 20L56.2 18M42.4 38L56.2 18M42.4 38L56.2 46M42.4 38L32 60M21.6 38L32 60M21.6 38L7.8 46M21.6 38L7.8 18" stroke="#EEF0F3" stroke-width="1.6"/></svg><span><strong>TONE LEGION</strong><small>AUDIOTOOLKIT</small></span></a><nav class="site-nav" aria-label="Main navigation"><a href="#home" aria-current="page">Home</a><a href="#tools">Tools</a><a href="workstation.html">Workstation</a><a href="https://github.com/Sean0Destroy/Audio-ToolKit#readme" target="_blank" rel="noopener noreferrer">Help</a></nav><a class="header-link" href="https://github.com/Sean0Destroy/Audio-ToolKit" target="_blank" rel="noopener noreferrer">GitHub ↗</a></header>
 
 <div id="home" data-view="home">
@@ -378,7 +380,7 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <div class="qf-done" data-step="done" data-el="done" hidden>
 <div class="qf-done-main"><div class="qf-done-head"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m15 24.5 6.5 6.5L34 18"/></svg><div><h2 data-el="done-title" tabindex="-1"></h2><p data-el="done-sub"></p></div></div>
 <div data-el="decks" class="qf-decks"></div><div class="qf-actions"><button data-el="another" type="button" class="secondary"></button><button data-el="adjust" type="button" class="secondary">Change settings</button></div></div>
-<div class="qf-panel qf-download"><h3>Your download</h3><dl data-el="facts" class="qf-facts"></dl><p data-el="result-note" class="qf-message" hidden></p><div data-el="downloads" class="qf-downloads"></div><p class="qf-fine" data-el="note"></p></div></div>
+<div class="qf-panel qf-download"><h3>Your result</h3><dl data-el="facts" class="qf-facts"></dl><p data-el="result-note" class="qf-message" hidden></p><div data-el="downloads" class="qf-downloads"></div><p class="qf-fine" data-el="note"></p></div></div>
 </div></template>
 <template id="trim-template"><div class="qf-flow trim" data-view="trim" data-state="setup" hidden>
 <a class="qf-back" href="#home">← All tasks</a>
@@ -396,9 +398,9 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <p data-el="readout" class="qf-message" role="status"></p>
 <button data-el="play-result" type="button" class="secondary wide">Play the result</button>
 <div class="trim-row"><label for="trim-format">Save as</label><select id="trim-format" data-el="format"><option value="wav16">WAV 16-bit</option><option value="wav24">WAV 24-bit</option><option value="wav32f">WAV 32-bit float</option></select></div>
-<button data-el="save" type="button" class="qf-btn wide">Save WAV</button>
+<button data-el="save" type="button" class="qf-btn wide">Make the trimmed file</button>
 <p data-el="message" class="qf-message" role="status"></p>
-<div data-el="result" class="trim-result" hidden><audio data-el="result-audio" controls preload="metadata"></audio><a data-el="download" class="qf-btn wide">Download WAV</a><p data-el="facts" class="qf-fine"></p></div></div>
+<div data-el="result" class="trim-result" hidden><audio data-el="result-audio" controls preload="metadata"></audio><div class="result-actions"><a data-el="download" class="qf-btn">Download WAV</a></div><p data-el="facts" class="qf-fine"></p></div></div>
 </div></div></template>
 <div id="flows"></div>
 
@@ -434,9 +436,9 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <a class="tool-card" data-category="restoration creation utilities" data-search="Format Lab MP3 FLAC AIFF AAC ALAC Opus WMA conversion quality SI-SDR" href="media-lab.html"><span class="card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 10v10M12 15h6"/></svg></span><span class="card-copy"><span class="tool-name">Format &amp; AI Quality Lab</span><span class="tool-desc">15 export profiles and reference tests</span></span><svg class="card-motif" viewBox="0 0 100 66" fill="none" aria-hidden="true" focusable="false"><rect x="0" y="56.0" width="3.5" height="8.0" rx="1" fill="#70e5e7"/><rect x="5.6" y="7.2" width="3.5" height="56.8" rx="1" fill="#a88be6"/><rect x="11.2" y="45.4" width="3.5" height="18.6" rx="1" fill="#ee9d68"/><rect x="16.799999999999997" y="29.6" width="3.5" height="34.4" rx="1" fill="#70e5e7"/><rect x="22.4" y="49.6" width="3.5" height="14.4" rx="1" fill="#a88be6"/><rect x="28" y="52.7" width="3.5" height="11.3" rx="1" fill="#ee9d68"/><rect x="33.599999999999994" y="41.4" width="3.5" height="22.6" rx="1" fill="#70e5e7"/><rect x="39.199999999999996" y="34.7" width="3.5" height="29.3" rx="1" fill="#a88be6"/><rect x="44.8" y="16.5" width="3.5" height="47.5" rx="1" fill="#ee9d68"/><rect x="50.4" y="36.3" width="3.5" height="27.7" rx="1" fill="#70e5e7"/><rect x="56" y="6.4" width="3.5" height="57.6" rx="1" fill="#a88be6"/><rect x="61.599999999999994" y="50.0" width="3.5" height="14.0" rx="1" fill="#ee9d68"/><rect x="67.19999999999999" y="20.5" width="3.5" height="43.5" rx="1" fill="#70e5e7"/><rect x="72.8" y="53.2" width="3.5" height="10.8" rx="1" fill="#a88be6"/><rect x="78.39999999999999" y="51.4" width="3.5" height="12.6" rx="1" fill="#ee9d68"/><rect x="84" y="51.3" width="3.5" height="12.7" rx="1" fill="#70e5e7"/><rect x="89.6" y="31.8" width="3.5" height="32.2" rx="1" fill="#a88be6"/></svg><span class="card-external" aria-hidden="true">↗</span></a></nav>
 <div class="workspace-bar" id="workspace" tabindex="-1"><div><p class="eyebrow">Active workspace</p><h2 id="workspace-title" tabindex="-1">Signal &amp; Spectrum</h2></div><a href="#tools">All tools ↑</a></div>
 <section id="tool-signal"><div id="drop" class="drop"><div><strong>Inspect a WAV recording</strong><small>Mono / stereo · PCM 8–32 bit or float32 · up to 128 MiB</small></div><label class="pick">Choose WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label></div><button id="demo" class="secondary">Try synthetic demo</button><div id="status" role="status" aria-live="polite" class="status">Choose a WAV file or drag one here to begin.</div>
-<section id="result" hidden><div class="panel"><div class="panel-head"><h2>01 / Signal overview</h2><button class="secondary" id="export">Export JSON report</button></div><div class="meta" id="meta"></div><canvas id="wave" role="img" aria-label="Waveform envelope for each channel"></canvas><div class="foot">Waveform envelope · channel peaks per display bucket · not a sample-accurate timeline</div></div>
+<section id="result" hidden><div class="panel"><div class="panel-head"><h2>01 / Signal overview</h2><button class="secondary" id="export">Download JSON report</button></div><div class="meta" id="meta"></div><canvas id="wave" role="img" aria-label="Waveform envelope for each channel"></canvas><div class="foot">Waveform envelope · channel peaks per display bucket · not a sample-accurate timeline</div></div>
 <div class="metrics"><div class="metric"><div class="k">Sample peak</div><div class="v" id="peak"></div><div class="sub">dBFS · loudest channel</div></div><div class="metric"><div class="k">Full-scale samples</div><div class="v" id="rail"></div><div class="sub">at or beyond format rail</div></div><div class="metric"><div class="k">Stereo correlation</div><div class="v" id="corr"></div><div class="sub">−1 opposed / +1 aligned</div></div><div class="metric"><div class="k">Mono fold-down</div><div class="v" id="mono"></div><div class="sub">dB vs mean stereo power</div></div></div>
-<div class="panel"><div class="panel-head"><h2>02 / Spectrum analyzer</h2><div class="actions"><label for="spec-channel" class="small-label">View</label><select id="spec-channel" aria-label="Spectrum channel"></select><button id="spectrum-csv" class="secondary">Export spectrum CSV</button></div></div><p class="foot" id="spec-info" role="status"></p><canvas id="spectrum" role="img" aria-label="Log-frequency magnitude spectrum in dBFS" class="spectrum"></canvas><div id="band-table" class="scroll"><table><thead><tr><th>Frequency band</th><th>Range (Hz)</th><th>Relative energy</th></tr></thead><tbody id="band-rows"></tbody></table></div><div class="foot">Sampled, DC-removed Hann windows; channel mean power is not mono summing. Magnitude is per-bin amplitude dBFS (not calibrated SPL or PSD). Relative band energy excludes DC. Peak bin is not a pitch detector.</div></div>
+<div class="panel"><div class="panel-head"><h2>02 / Spectrum analyzer</h2><div class="actions"><label for="spec-channel" class="small-label">View</label><select id="spec-channel" aria-label="Spectrum channel"></select><button id="spectrum-csv" class="secondary">Download spectrum CSV</button></div></div><p class="foot" id="spec-info" role="status"></p><canvas id="spectrum" role="img" aria-label="Log-frequency magnitude spectrum in dBFS" class="spectrum"></canvas><div id="band-table" class="scroll"><table><thead><tr><th>Frequency band</th><th>Range (Hz)</th><th>Relative energy</th></tr></thead><tbody id="band-rows"></tbody></table></div><div class="foot">Sampled, DC-removed Hann windows; channel mean power is not mono summing. Magnitude is per-bin amplitude dBFS (not calibrated SPL or PSD). Relative band energy excludes DC. Peak bin is not a pitch detector.</div></div>
 <div class="panel"><h2>03 / Recording &amp; DI diagnostics</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Headroom (dB)</th><th>Crest (dB)</th><th>Quiet P10 (dBFS)</th><th>Loud P90 (dBFS)</th><th>Spread (dB)</th><th>Checks</th></tr></thead><tbody id="di-rows"></tbody></table></div><p class="foot" id="di-info"></p><div class="foot">P10/P90 are nearest-rank percentiles of complete, equal-length RMS sections (normally 50 ms); not noise floor, SNR, or measured dynamic range. Headroom is relative to 0 dBFS sample peak. Checks are heuristics, not guitar tone ratings or clipping proof.</div></div>
 <div class="panel"><h2>04 / Channel measurements</h2><div class="scroll"><table><thead><tr><th>Channel</th><th>Peak dBFS</th><th>RMS dBFS</th><th>DC offset</th><th>Full-scale samples</th><th>Near full scale*</th></tr></thead><tbody id="rows"></tbody></table></div><div class="foot">*Samples at or above −0.01 dBFS. Rail hits can indicate clipping, but are not proof of audible clipping. RMS uses full-scale amplitude as reference; a full-scale sine measures approximately −3.01 dBFS. Sample measurements only; see the separate Loudness module for experimental K-weighted and interpolated-peak analysis.</div></div></section>
 </section>
@@ -444,29 +446,29 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <div class="panel-head"><h2>Loudness &amp; interpolated peak</h2><span class="tag">MEASUREMENT PREVIEW</span></div>
 <p>Integrated loudness, maximum momentary and short-term loudness, and an estimated intersample peak.</p>
 <div class="tool-fields"><label class="toolfile">WAV recording<input id="loud-file" type="file" accept=".wav,audio/wav"></label><label class="check"><input id="loud-peak" type="checkbox" checked> Estimate 4× interpolated peak</label></div>
-<div class="actions"><button id="loud-run">Analyze recording</button><button id="loud-save" class="secondary" disabled>Export JSON</button></div>
+<div class="actions"><button id="loud-run">Analyze recording</button><button id="loud-save" class="secondary" disabled>Download JSON report</button></div>
 <pre id="loud-result" class="tool-output" role="status" aria-live="polite">Choose a WAV file.</pre>
 <p class="foot">48 kHz mono/stereo loudness only; minimum 400 ms. Short-term maximum requires 3 seconds. Interpolated peak is available for up to 4 million channel samples at supported WAV rates. The 4× windowed-sinc estimate is not a certified true-peak meter. No ITU/EBU conformance tests have been run.</p></section>
 <section id="tool-ir" class="panel toolkit" hidden>
 <div class="panel-head"><h2>IR Lab</h2><span class="tag">NONDESTRUCTIVE</span></div><p>Inspect an impulse response, preserve or trim its leading delay, remove quiet trailing samples, normalize and export a new WAV.</p>
 <div class="tool-fields"><label class="toolfile">Impulse response WAV<input id="ir-file" type="file" accept=".wav,audio/wav"></label><label>Trim threshold (dB relative to peak)<input id="ir-threshold" type="number" min="-120" max="0" step="1" value="-60"></label><label class="check"><input id="ir-leading" type="checkbox"> Trim leading samples</label><label class="check"><input id="ir-trailing" type="checkbox" checked> Trim trailing samples</label><label class="check"><input id="ir-normalize" type="checkbox" checked> Apply peak normalization</label><label>Target peak (dBFS)<input id="ir-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
-<div class="actions"><button id="ir-run">Inspect &amp; prepare</button><button id="ir-wav" class="secondary" disabled>Save processed WAV</button><button id="ir-csv" class="secondary" disabled>Export response CSV</button></div>
+<div class="actions"><button id="ir-run">Inspect &amp; prepare</button><button id="ir-wav" class="secondary" disabled>Download WAV</button><button id="ir-csv" class="secondary" disabled>Download response CSV</button></div>
 <pre id="ir-result" class="tool-output" role="status" aria-live="polite">Choose an impulse response.</pre><canvas id="ir-response" class="spectrum" role="img" aria-label="Impulse response magnitude in decibels" hidden></canvas>
 <p class="foot">Maximum 131,072 frames. Output is 24-bit PCM WAV at the original sample rate. The FFT is the magnitude of the prepared IR (before PCM quantization), not a room correction or cabinet capture process. Threshold trimming can remove quiet tails; check the result before use.</p></section>
 <section id="tool-batch" class="panel toolkit" hidden>
 <div class="panel-head"><h2>Batch Audio Converter</h2><span class="tag">LOCAL EXPORT</span></div><p>Convert selected WAV recordings into new files, with optional peak normalization and channel conversion.</p>
 <div class="tool-fields"><label class="toolfile">WAV files (up to 32)<input id="batch-files" type="file" accept=".wav,audio/wav" multiple></label><label>Output format<select id="batch-format"><option value="wav24">WAV · PCM 24-bit</option><option value="wav16">WAV · PCM 16-bit</option><option value="wav32f">WAV · Float 32-bit</option><option value="aiff24">AIFF · PCM 24-bit</option><option value="aiff16">AIFF · PCM 16-bit</option></select></label><label>Channels<select id="batch-channels"><option value="keep">Keep source</option><option value="mono">Mono (average stereo)</option><option value="stereo">Stereo (duplicate mono)</option></select></label><label class="check"><input id="batch-normalize" type="checkbox"> Peak normalize each file</label><label>Target peak (dBFS)<input id="batch-target" type="number" min="-60" max="0" step="0.1" value="-1"></label></div>
-<div class="actions"><button id="batch-run">Convert files</button><button id="batch-save" class="secondary" disabled>Download ZIP</button><button id="batch-report" class="secondary" disabled>Export report</button></div><pre id="batch-result" class="tool-output" role="status" aria-live="polite">Choose one or more WAV files.</pre>
+<div class="actions"><button id="batch-run">Convert files</button><button id="batch-save" class="secondary" disabled>Download ZIP</button><button id="batch-report" class="secondary" disabled>Download JSON report</button></div><div id="batch-outputs" class="restore-outputs"></div><pre id="batch-result" class="tool-output" role="status" aria-live="polite">Choose one or more WAV files.</pre>
 <p class="foot">Input: standard mono/stereo RIFF WAV only. Original sample rate retained; no resampling, FLAC/MP3 encoding, dither, metadata retention or destructive edits. Batch input total up to 128 MiB; uncompressed ZIP output up to 64 MiB. Integer output saturates out-of-range samples; float output retains them.</p></section>
 <section id="tool-midi" class="panel toolkit" hidden>
 <div class="panel-head"><h2>MIDI Forge</h2><span class="tag">SEEDED GENERATOR</span></div><p>Create original kick, snare and hi-hat patterns to import into your DAW or drum instrument.</p>
 <div class="tool-fields"><label>Tempo (quarter-note BPM)<input id="midi-bpm" type="number" min="40" max="240" value="140"></label><label>Bars<input id="midi-bars" type="number" min="1" max="32" value="4"></label><label>Meter<select id="midi-meter"><option value="4/4">4/4</option><option value="5/4">5/4</option><option value="7/8">7/8</option><option value="6/8">6/8</option></select></label><label>Style<select id="midi-style"><option value="djent">Syncopated / djent</option><option value="thall">Half-time / thall</option><option value="groove">Groove metal</option><option value="straight">Straight</option></select></label><label>Seed<input id="midi-seed" type="number" min="0" max="4294967295" value="1"></label><label>Humanize (0–20 ticks)<input id="midi-human" type="number" min="0" max="20" value="8"></label></div>
-<button id="midi-run">Generate &amp; download MIDI</button><pre id="midi-result" class="tool-output" role="status" aria-live="polite">Set your groove parameters.</pre>
+<button id="midi-run">Generate MIDI</button> <button id="midi-save" class="secondary" disabled>Download MIDI</button><canvas id="midi-roll" role="img" aria-label="The drum notes of the generated MIDI file" hidden></canvas><p id="midi-note" class="foot" hidden></p><pre id="midi-result" class="tool-output" role="status" aria-live="polite">Set your groove parameters.</pre>
 <p class="foot">Standard MIDI File type 0, 480 PPQ, channel 10 (GM kick 36, snare 38, closed hi-hat 42). Seeded timing and velocity variation; fixed pattern templates, not AI or a full drum composer. Map the notes for your drum library as needed.</p></section>
 <section id="tool-session" class="panel toolkit" hidden>
 <div class="panel-head"><h2>Session Doctor</h2><span class="tag">READ ONLY</span></div><p>Inventory a selected session directory and compare it against an optional expected-file manifest. Detect missing paths, case mismatches, repeated basenames and empty files.</p>
 <div class="tool-fields"><label class="toolfile">Select session folder<input id="session-files" type="file" webkitdirectory multiple></label><label class="full">Expected relative paths (one per line, optional)<textarea id="session-manifest" rows="5" maxlength="2000000" placeholder="Audio/Guitar DI.wav&#10;Audio/Kick.wav"></textarea></label></div>
-<div class="actions"><button id="session-run">Check inventory</button><button id="session-save" class="secondary" disabled>Export JSON inventory</button></div><pre id="session-result" class="tool-output" role="status" aria-live="polite">Select a session folder in a supported browser.</pre>
+<div class="actions"><button id="session-run">Check inventory</button><button id="session-save" class="secondary" disabled>Download JSON inventory</button></div><pre id="session-result" class="tool-output" role="status" aria-live="polite">Select a session folder in a supported browser.</pre>
 <p class="foot">No audio contents are read; no files are moved, modified, deleted or relinked. This compares user-supplied relative paths, not proprietary DAW session references. Same basename does not imply duplicate content. Limit 20,000 files; folder selection depends on browser support. Review filenames and inventory before sharing.</p></section>
 <section id="tool-restore" class="panel toolkit" hidden>
 <div class="panel-head"><h2>Restoration Studio</h2><span class="tag">LOCAL DSP PREVIEW</span></div><p>Reduce centered vocals or stationary background noise, extract stereo components, audition the result and export new WAV files. Original recordings remain unchanged. Click and crackle repair can take a minute or more on long or high-rate files.</p>
@@ -477,14 +479,14 @@ main>header{padding:9px 0 4px}main>header .site-nav{justify-content:space-betwee
 <label id="restore-ess-row" hidden>Sibilance threshold (dBFS)<input id="restore-ess" type="number" min="-60" max="0" value="-24"></label><label id="restore-essmax-row" hidden>Max de-ess (dB)<input id="restore-essmax" type="number" min="0" max="24" value="8"></label>
 <label id="restore-t0-row" hidden>Region start (s)<input id="restore-t0" type="number" min="0" step=".01" value="0"></label><label id="restore-t1-row" hidden>Region end (s)<input id="restore-t1" type="number" min="0" step=".01" value="1"></label><label id="restore-f0-row" hidden>Frequency low (Hz)<input id="restore-f0" type="number" min="0" value="500"></label><label id="restore-f1-row" hidden>Frequency high (Hz)<input id="restore-f1" type="number" min="0" value="4000"></label><label id="restore-band-row" hidden>Region attenuation (dB)<input id="restore-band" type="number" min="0" max="60" value="18"></label>
 </div><div id="restore-spectrogram-panel" hidden><div class="actions"><button id="restore-spec" class="secondary">Analyze spectrogram</button></div><canvas id="restore-spectrogram" role="img" aria-label="Sampled linear-frequency spectrogram; drag to select time and frequency" style="height:260px;touch-action:none"></canvas><p class="foot" id="restore-spec-info">Analyze the source, then drag a rectangle or enter exact coordinates. Top = high frequency, bottom = DC.</p></div>
-<div class="actions"><button id="restore-run">Process WAV</button><button id="restore-cancel" class="secondary" disabled>Cancel</button><button id="restore-zip" class="secondary" disabled>Export outputs ZIP</button><button id="restore-clear" class="secondary">Clear results</button></div><pre id="restore-result" class="tool-output" role="status" aria-live="polite">Choose a WAV and processing mode.</pre>
+<div class="actions"><button id="restore-run">Process WAV</button><button id="restore-cancel" class="secondary" disabled>Cancel</button><button id="restore-zip" class="secondary" disabled>Download ZIP</button><button id="restore-clear" class="secondary">Clear results</button></div><pre id="restore-result" class="tool-output" role="status" aria-live="polite">Choose a WAV and processing mode.</pre>
 <div id="restore-outputs" class="restore-outputs"></div>
 <p class="foot">Center reduction can remove centered instruments as well as voices; mono and off-center vocals are not isolated by stereo math. Noise reduction uses a user-selected noise-only reference, not AI dialogue isolation. Output: original sample rate, float32 WAV (some browsers may not audition this format). Limit 15 million channel samples (about 2m50s stereo at 44.1 kHz). Repair tools are heuristic; compare original, processed and removed-residual tracks. ZIP export is limited to 64 MiB. Results may contain overs; check playback level before use.</p>
 <div class="panel" style="margin-top:18px"><h2>Advanced Restoration / v0.6</h2><p>Stack and reorder repair modules, scan for possible issues, save presets, run batch jobs, mix aligned stems or try neural speech denoising.</p><a class="tool-link" href="restoration-studio.html" target="_blank" rel="noopener noreferrer">Open Advanced Restoration Workbench</a></div><div class="panel" style="margin-top:18px"><h2>AI Stem Separation / Experimental</h2><p>For actual vocals, drums, bass and other instrument stems, use the separate HTDemucs browser engine. Separate AI page supports verified model downloads or local files, background processing and full-song exports (device memory limits apply). The AI page is not yet validated against real model output.</p><a class="tool-link" href="stem-separator.html" target="_blank" rel="noopener noreferrer">Open AI Stem Separator</a></div></section>
 <section id="tool-bench" class="panel toolkit" hidden>
 <div class="panel-head"><h2>PluginBench / Browser DSP</h2><span class="tag">BROWSER PREVIEW</span></div><p>Measure the time to process synthetic audio blocks on this device. No Python, plug-in installation, microphone access or uploads required.</p>
 <div class="tool-fields"><label>DSP workload<select id="bench-workload"><option value="biquad">Biquad low-pass filter</option><option value="gain">Gain multiplication</option><option value="fft">Forward FFT</option></select></label><label>Sample rate<select id="bench-rate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="88200">88.2 kHz</option><option value="96000">96 kHz</option><option value="192000">192 kHz</option></select></label><label>Block size<select id="bench-block"><option>32</option><option>64</option><option selected>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option></select></label><label>Channels<select id="bench-channels"><option value="1">Mono</option><option value="2" selected>Stereo</option></select></label><label>Measured calls<input id="bench-calls" type="number" min="1" max="1000" value="300"></label><label>Warm-up calls<input id="bench-warmup" type="number" min="0" max="100" value="30"></label></div>
-<div class="actions"><button id="bench-run">Run browser benchmark</button><button id="bench-save" class="secondary" disabled>Export JSON</button></div><pre id="bench-result" class="tool-output" role="status" aria-live="polite">Choose a workload and run the benchmark.</pre>
+<div class="actions"><button id="bench-run">Run browser benchmark</button><button id="bench-save" class="secondary" disabled>Download JSON report</button></div><pre id="bench-result" class="tool-output" role="status" aria-live="polite">Choose a workload and run the benchmark.</pre>
 <p class="foot">Reports mean, median, P95/P99 and maximum wall-clock processing time, against a nominal block-duration budget. Zero-duration calls can indicate timer granularity. These are main-thread synthetic JS measurements, not DAW CPU load, real-time audio callback performance, native plug-in benchmarks or latency. Browser JIT, timer precision and device load influence results.</p>
 <h2>Import a native PluginBench report (optional)</h2><p>Inspect a JSON report generated by the separate native CLI. The report is parsed locally as data, never executed. A browser cannot directly load VST3 or AU binaries.</p>
 <div class="tool-fields"><label class="toolfile">Native benchmark JSON<input id="bench-import-file" type="file" accept=".json,application/json"></label></div><button id="bench-import">Read report</button><pre id="bench-import-result" class="tool-output" role="status" aria-live="polite">No native report selected.</pre><p class="foot">Imported measurements are not independently verified and are not directly comparable with browser synthetic workload timings. Native CLI documentation remains in the repository for users who need it.</p>
@@ -813,7 +815,7 @@ $('file').addEventListener('change',e=>{load(e.target.files[0]);e.target.value='
   events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
   const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
   const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
-  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total,hits:events.filter(e=>e.data[0]===0x99).map(e=>({tick:e.t,note:e.data[1]}))};
  }
  function sessionDoctor(entries,expectedText=""){
   if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
@@ -1113,19 +1115,55 @@ function packFloatWav(src,maxBytes=256*1048576){
 // Reads only the headers of a WAV, however large. Null when it is not a mono/stereo PCM or float WAV.
 // File names end up in exported reports: drop control and text-direction characters.
 const cleanName=name=>String(name).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
-// Some browsers cannot play 32-bit float WAV. This 16-bit copy is for listening only; downloads stay untouched.
+// Not every browser plays every WAV or AIFF. A 16-bit copy is made for listening then; downloads stay untouched.
+function aiffSource(buffer){
+ const d=new DataView(buffer),id=p=>String.fromCharCode(...new Uint8Array(buffer,p,4));
+ if(buffer.byteLength<12||id(0)!=='FORM'||id(8)!=='AIFF')return null;
+ let channels=0,frames=0,bits=0,sampleRate=0,data=0;
+ for(let at=12;at+8<=buffer.byteLength;){
+  const name=id(at),size=d.getUint32(at+4);
+  if(name==='COMM'){channels=d.getUint16(at+8);frames=d.getUint32(at+10);bits=d.getUint16(at+14);sampleRate=Math.round(d.getUint32(at+18)*2**((d.getUint16(at+16)&0x7fff)-16383-31));}
+  else if(name==='SSND')data=at+16+d.getUint32(at+8);
+  at+=8+size+(size&1);
+ }
+ const width=bits/8;
+ if(!data||channels<1||channels>2||!sampleRate||![2,3].includes(width)||data+frames*channels*width>buffer.byteLength)return null;
+ return {frames,channels,sampleRate,readAt:(i,c)=>{const p=data+(i*channels+c)*width;return width===2?d.getInt16(p)/32768:(d.getInt16(p)*256+d.getUint8(p+2))/8388608;}};
+}
 async function pcm16Copy(blob){
- const w=audio.openWav(await blob.arrayBuffer(),256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
+ const bytes=await blob.arrayBuffer(),w=aiffSource(bytes)||audio.openWav(bytes,256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
  const text=(at,s)=>{for(let i=0;i<s.length;i++)out.setUint8(at+i,s.charCodeAt(i));};
  text(0,'RIFF');out.setUint32(4,36+size,true);text(8,'WAVE');text(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,channels,true);out.setUint32(24,sampleRate,true);out.setUint32(28,sampleRate*channels*2,true);out.setUint16(32,channels*2,true);out.setUint16(34,16,true);text(36,'data');out.setUint32(40,size,true);
  for(let i=0,p=44;i<frames;i++)for(let c=0;c<channels;c++,p+=2)out.setInt16(p,Math.round(Math.max(-1,Math.min(1,w.readAt(i,c)))*32767),true);
  return new Blob([out.buffer],{type:'audio/wav'});
 }
-// Swaps in the 16-bit copy only if the player cannot open the original.
+const COPY_NOTE='This browser cannot play this file as it is, so the preview is a 16-bit copy. Download saves the real file.';
+const NO_PREVIEW_NOTE='This browser cannot play this format. Download saves the file.';
+// Swaps in the copy only if the player cannot open the original, and says so. With no file, only tidies up.
 function previewFallback(player,blob){
+ const mine=player.previewRun=(player.previewRun||0)+1;
  if(player.fallbackUrl){URL.revokeObjectURL(player.fallbackUrl);player.fallbackUrl=null;}
- player.onerror=async()=>{player.onerror=null;try{player.fallbackUrl=URL.createObjectURL(await pcm16Copy(blob));player.src=player.fallbackUrl;}catch{}};
+ player.copyNote?.remove();player.copyNote=null;player.onerror=null;
+ if(!blob)return;
+ player.preload='metadata';
+ const say=text=>{if(typeof document==='undefined')return;const note=player.copyNote=document.createElement('small');note.className='preview-note';note.textContent=text;player.after(note);};
+ player.onerror=async()=>{
+  player.onerror=null;
+  try{const url=URL.createObjectURL(await pcm16Copy(blob));if(mine!==player.previewRun)return URL.revokeObjectURL(url);player.fallbackUrl=url;player.src=url;say(COPY_NOTE);}
+  catch{if(mine!==player.previewRun)return;say(NO_PREVIEW_NOTE);player.dispatchEvent(new Event('unplayable'));}
+ };
 }
+// A result is played only when the visitor asks, and the player's own menu offers no second way to save it.
+function previewButton(player){
+ player.setAttribute('controlsList','nodownload');
+ const button=document.createElement('button');button.type='button';button.className='preview-btn secondary';
+ const face=()=>{button.textContent=player.paused?'Preview':'Pause';};
+ button.addEventListener('click',()=>{if(!player.paused)return player.pause();for(const other of document.querySelectorAll('audio'))if(other!==player)other.pause();player.play().catch(()=>{button.textContent='Cannot play';});});
+ player.addEventListener('play',face);player.addEventListener('pause',face);player.addEventListener('unplayable',()=>{button.disabled=true;});face();
+ return button;
+}
+// One finished sound: Preview, then whatever saves it.
+function resultActions(player,...saves){const row=document.createElement('div');row.className='result-actions';row.append(previewButton(player),...saves);return row;}
 async function wavInfo(blob){
  const read=async(at,n)=>new DataView(await blob.slice(at,at+n).arrayBuffer()),id=(d,p)=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3));
  const head=await read(0,12);if(head.byteLength<12||id(head,0)!=='RIFF'||id(head,8)!=='WAVE')return null;
@@ -1292,7 +1330,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,previewButton,resultActions,COPY_NOTE,NO_PREVIEW_NOTE,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);
 
 </script>
@@ -1309,7 +1347,10 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
   function panel(id){for(const n of ids){e('tool-'+n).hidden=n!==id;e('nav-'+n).setAttribute('aria-pressed',String(n===id));}if(id==='signal'&&current){renderWave(current.result);advancedUI.plot(current.result);}}
   for(const id of ids)e('nav-'+id).addEventListener('click',()=>panel(id));
   async function read(file){if(!file)throw Error('Select a WAV file first.');if(file.size>TLAudio.MAX_BYTES)throw Error('File exceeds 128 MiB.');return file.arrayBuffer();}
-  function run(button,output,fn){e(button).addEventListener('click',async()=>{if(e(button).disabled)return;e(button).disabled=true;show(output,'Working locally…');try{await fn();}catch(err){show(output,'Error: '+(err.message||String(err)));}finally{e(button).disabled=false;}});}
+  // While a job runs its settings are held, so a result always matches what is on the screen.
+  function run(button,output,fn){e(button).addEventListener('click',async()=>{if(e(button).disabled)return;e(button).disabled=true;const held=[...(e(button).closest?.('section')?.querySelectorAll('input,select')||[])].filter(x=>!x.disabled);for(const x of held)x.disabled=true;show(output,'Working locally…');try{await fn();}catch(err){show(output,'Error: '+(err.message||String(err)));}finally{e(button).disabled=false;for(const x of held)x.disabled=false;}});}
+  // A changed setting takes the old result away, so nothing out of date is left to save.
+  const changed=(fields,drop)=>{for(const id of fields)for(const type of ['input','change'])e(id).addEventListener(type,drop);};
   let lastLoud=null,lastIR=null,lastBatch=null,lastSession=null;
   run('loud-run','loud-result',async()=>{
     lastLoud=null;e('loud-save').disabled=true;
@@ -1318,6 +1359,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
     show('loud-result',[f.name,l.available?'Integrated: '+fmt(l.integratedLufs,'LUFS')+' | Momentary max: '+fmt(l.maxMomentaryLufs,'LUFS')+' | Short-term max: '+fmt(l.maxShortTermLufs,'LUFS'):l.reason,l.available?'Accepted 400 ms blocks: '+l.acceptedBlocks+' / '+l.total400msBlocks:'',p?(p.available?'Estimated peak: '+fmt(p.estimatedPeakDbtp,'dBTP (estimate)'):p.reason):'Peak estimate not requested.','Development preview; not conformance certified.'].filter(Boolean));e('loud-save').disabled=false;
   });
   e('loud-save').addEventListener('click',()=>{if(lastLoud)json(lastLoud,'loudness-report.json');});
+  changed(['loud-file','loud-peak'],()=>{if(!lastLoud)return;lastLoud=null;e('loud-save').disabled=true;show('loud-result','Settings changed. Analyze again.');});
   function plotIR(r){
     const c=e('ir-response');c.hidden=false;const scale=window.devicePixelRatio||1,w=Math.max(100,c.clientWidth),h=c.clientHeight||240;c.width=Math.round(w*scale);c.height=Math.round(h*scale);
     const ctx=c.getContext('2d');ctx.scale(scale,scale);
@@ -1329,37 +1371,63 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
     for(const f of [20,50,100,200,500,1000,2000,5000,10000,20000]){if(f<lo||f>hi)continue;const xx=x(f);if(xx-previous<32||xx>w-23)continue;previous=xx;ctx.fillStyle='#a1aab6';ctx.fillText(f>=1000?f/1000+'k':String(f),xx-8,h-4);}
     r.responses.forEach((a,ch)=>{ctx.strokeStyle=ch?'#70a7d5':'#8be2c9';ctx.beginPath();let begun=false;for(let k=1;k<a.length;k++){const f=k*r.binHz;if(f<lo)continue;const xx=x(f),yy=y(a[k]===null?bottom:a[k]);if(begun)ctx.lineTo(xx,yy);else{ctx.moveTo(xx,yy);begun=true;}}if(begun)ctx.stroke();});
   }
+  const irPlayer=document.createElement('audio'),irPreview=TLTools.previewButton(irPlayer);let irUrl=null;
+  e('ir-wav').before(irPreview);e('ir-wav').parentElement.after(irPlayer);
+  function dropIR(){lastIR=null;e('ir-wav').disabled=true;e('ir-csv').disabled=true;e('ir-response').hidden=true;irPlayer.pause();irPlayer.removeAttribute('src');irPlayer.load();TLTools.previewFallback(irPlayer,null);if(irUrl)URL.revokeObjectURL(irUrl);irUrl=null;irPreview.hidden=true;}
+  dropIR();
+  changed(['ir-file','ir-leading','ir-trailing','ir-threshold','ir-normalize','ir-target'],()=>{if(!lastIR)return;dropIR();show('ir-result','Settings changed. Prepare the response again.');});
   run('ir-run','ir-result',async()=>{
-    lastIR=null;e('ir-wav').disabled=true;e('ir-csv').disabled=true;e('ir-response').hidden=true;
+    dropIR();e('ir-wav').disabled=true;e('ir-csv').disabled=true;e('ir-response').hidden=true;
     const options={trimLeading:checked('ir-leading'),trimTrailing:checked('ir-trailing'),thresholdDb:num('ir-threshold'),normalizeDb:checked('ir-normalize')?num('ir-target'):null},f=e('ir-file').files[0],b=await read(f),r=TLTools.irLab(b,options);
-    lastIR=r;show('ir-result',[f.name,'Source: '+r.sourceFrames+' frames | Peak at '+fmt(r.peakTimeMs,'ms'),'Prepared: '+r.frames+' frames | '+r.sampleRate+' Hz | '+r.channels+' channel(s)','Trimmed start/end: '+r.trimmedStartFrames+' / '+r.trimmedEndFrames+' frames','Gain: '+fmt(r.appliedGainDb,'dB')+' | Out-of-range output samples: '+r.output.outOfRangeSamples,'Ready to save a new WAV or frequency-response CSV.']);plotIR(r);e('ir-wav').disabled=false;e('ir-csv').disabled=false;
+    lastIR=r;show('ir-result',[f.name,'Source: '+r.sourceFrames+' frames | Peak at '+fmt(r.peakTimeMs,'ms'),'Prepared: '+r.frames+' frames | '+r.sampleRate+' Hz | '+r.channels+' channel(s)','Trimmed start/end: '+r.trimmedStartFrames+' / '+r.trimmedEndFrames+' frames','Gain: '+fmt(r.appliedGainDb,'dB')+' | Out-of-range output samples: '+r.output.outOfRangeSamples,'Ready. Nothing is saved yet.']);plotIR(r);e('ir-wav').disabled=false;e('ir-csv').disabled=false;
+    const blob=new Blob([r.output.buffer],{type:'audio/wav'});irUrl=URL.createObjectURL(blob);irPlayer.src=irUrl;TLTools.previewFallback(irPlayer,blob);irPreview.hidden=false;
   });
   e('ir-wav').addEventListener('click',()=>{if(lastIR)save(lastIR.output.buffer,'prepared-ir.wav','audio/wav');});
   e('ir-csv').addEventListener('click',()=>{if(!lastIR)return;const r=lastIR,lines=[r.channels===1?'frequency_hz,mono_magnitude_db':'frequency_hz,left_magnitude_db,right_magnitude_db'];for(let k=0;k<r.responses[0].length;k++)lines.push([(k*r.binHz).toFixed(6),...r.responses.map(a=>a[k]===null?'':a[k].toFixed(6))].join(','));save(lines.join('\n')+'\n','ir-response.csv','text/csv');});
   window.addEventListener('resize',()=>{if(lastIR&&!e('tool-ir').hidden)plotIR(lastIR);});
   e('nav-ir').addEventListener('click',()=>{if(lastIR)plotIR(lastIR);});
+  let batchUrls=[];
+  function dropBatch(){lastBatch=null;e('batch-save').disabled=true;e('batch-report').disabled=true;for(const url of batchUrls)URL.revokeObjectURL(url);batchUrls=[];e('batch-outputs').replaceChildren();}
+  changed(['batch-files','batch-format','batch-channels','batch-normalize','batch-target'],()=>{if(!lastBatch)return;dropBatch();show('batch-result','Settings changed. Convert the files again.');});
   run('batch-run','batch-result',async()=>{
-    lastBatch=null;e('batch-save').disabled=true;e('batch-report').disabled=true;
+    dropBatch();
     const files=Array.from(e('batch-files').files||[]);if(!files.length||files.length>32)throw Error('Select 1–32 WAV files.');if(files.reduce((s,f)=>s+f.size,0)>TLAudio.MAX_BYTES)throw Error('Total input exceeds 128 MiB.');
     const options={format:value('batch-format'),channelMode:value('batch-channels'),normalizeDb:checked('batch-normalize')?num('batch-target'):null},entries=[],report=[];let total=0;
     for(let i=0;i<files.length;i++){const f=files[i];show('batch-result','Converting '+(i+1)+' / '+files.length+'…');try{const r=TLTools.convert(await read(f),options),base=f.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9_.-]/g,'_').slice(0,80)||'audio',name=String(i+1).padStart(2,'0')+'-'+base+(r.format.startsWith('aiff')?'.aiff':'.wav');if(total+r.buffer.byteLength>TLTools.MAX_OUTPUT-65536)throw Error('Batch output limit reached.');total+=r.buffer.byteLength;entries.push({name,buffer:r.buffer});const {buffer,...metadata}=r;report.push({file:f.name,output:name,ok:true,...metadata});}catch(err){report.push({file:f.name,ok:false,error:err.message||String(err)});}}
     lastBatch={entries,report:{app:'Tone Legion AudioToolkit',version:'0.9.0',options,files:report}};e('batch-report').disabled=false;e('batch-save').disabled=!entries.length;
+    for(const entry of entries){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=entry.name;const blob=new Blob([entry.buffer],{type:entry.name.endsWith('.aiff')?'audio/aiff':'audio/wav'}),player=document.createElement('audio');player.controls=true;player.src=URL.createObjectURL(blob);batchUrls.push(player.src);card.append(label,player,TLTools.resultActions(player));e('batch-outputs').append(card);TLTools.previewFallback(player,blob);}
     show('batch-result',[entries.length+' / '+files.length+' converted. Originals unchanged.',...report.map(r=>r.ok?r.file+' → '+r.output+' | gain '+fmt(r.appliedGainDb,'dB')+' | out of range: '+r.outOfRangeSamples:r.file+' — ERROR: '+r.error)]);
   });
   e('batch-save').addEventListener('click',()=>{if(!lastBatch||!lastBatch.entries.length)return;try{save(TLTools.zipStore(lastBatch.entries),'audiotoolkit-batch.zip','application/zip');}catch(err){show('batch-result','ZIP error: '+err.message);}});
   e('batch-report').addEventListener('click',()=>{if(lastBatch)json(lastBatch.report,'batch-report.json');});
+  let lastMidi=null;
+  function dropMidi(){lastMidi=null;e('midi-save').disabled=true;e('midi-roll').hidden=true;e('midi-note').hidden=true;}
+  // This site has no drum sounds, so the notes are shown instead of played: one row per drum, time from left to right.
+  function drawMidi(r){
+    const names={36:'Kick',38:'Snare',42:'Hi-hat'},rows=[...new Set(r.hits.map(h=>h.note))].sort((a,b)=>b-a),c=e('midi-roll'),left=54,row=28;
+    c.hidden=false;const w=Math.max(280,c.clientWidth||600),h=rows.length*row,scale=window.devicePixelRatio||1;c.width=Math.round(w*scale);c.height=Math.round(h*scale);c.style.height=h+'px';
+    const x=c.getContext('2d');x.scale(scale,scale);x.font='12px system-ui';x.textBaseline='middle';
+    for(let bar=0;bar<=r.bars;bar++){x.fillStyle='#344148';x.fillRect(left+(w-left-1)*bar/r.bars,0,1,h);}
+    rows.forEach((note,i)=>{x.fillStyle='#a1aab6';x.fillText(names[note]||String(note),4,i*row+row/2);x.fillStyle='#8be2c9';for(const hit of r.hits)if(hit.note===note)x.fillRect(left+(w-left-1)*hit.tick/r.totalTicks,i*row+6,Math.max(2,(w-left)*60/r.totalTicks),row-12);});
+    const seconds=r.bars*r.numerator*(4/r.denominator)*60/r.bpm;
+    e('midi-note').textContent=r.notes+' notes over '+r.bars+(r.bars===1?' bar':' bars')+', '+seconds.toFixed(1)+' seconds. This page cannot play MIDI; the picture shows the notes.';e('midi-note').hidden=false;
+  }
+  e('midi-save').addEventListener('click',()=>{if(lastMidi)save(lastMidi.buffer,'tone-legion-'+lastMidi.style+'-'+lastMidi.bpm+'bpm.mid','audio/midi');});
+  changed(['midi-bpm','midi-bars','midi-meter','midi-style','midi-seed','midi-human'],()=>{if(!lastMidi)return;dropMidi();show('midi-result','Settings changed. Generate again.');});
   run('midi-run','midi-result',async()=>{
+    dropMidi();
     const [numerator,denominator]=value('midi-meter').split('/').map(Number),r=TLTools.midiForge({bpm:num('midi-bpm'),bars:num('midi-bars'),numerator,denominator,style:value('midi-style'),seed:num('midi-seed'),humanize:num('midi-human')});
-    save(r.buffer,'tone-legion-'+r.style+'-'+r.bpm+'bpm.mid','audio/midi');show('midi-result',[r.notes+' drum notes | '+r.bars+' bars | '+r.numerator+'/'+r.denominator+' | '+r.bpm+' BPM','Style: '+r.style+' | Seed: '+r.seed+' | Humanization: '+r.humanize+' ticks','MIDI download requested. Import into a drum instrument.']);
+    lastMidi=r;drawMidi(r);e('midi-save').disabled=false;show('midi-result',[r.notes+' drum notes | '+r.bars+' bars | '+r.numerator+'/'+r.denominator+' | '+r.bpm+' BPM','Style: '+r.style+' | Seed: '+r.seed+' | Humanization: '+r.humanize+' ticks','MIDI ready. Nothing is saved yet. It is made for a drum instrument.']);
   });
   run('session-run','session-result',async()=>{
     lastSession=null;e('session-save').disabled=true;const files=Array.from(e('session-files').files||[]);if(!files.length)throw Error('Select a nonempty directory in a supported browser.');
     if(files.some(f=>!f.webkitRelativePath||!f.webkitRelativePath.includes('/')))throw Error('Folder relative paths are unavailable in this browser.');
     const roots=new Set(files.map(f=>f.webkitRelativePath.split('/')[0]));if(roots.size!==1)throw Error('Select one session root at a time.');
     const entries=files.map(f=>({path:f.webkitRelativePath.split('/').slice(1).join('/'),size:f.size})),r=TLTools.sessionDoctor(entries,value('session-manifest'));lastSession={app:'Tone Legion AudioToolkit',version:'0.9.0',...r};
-    show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'Export the full inventory for details. No file contents read.']);e('session-save').disabled=false;
+    show('session-result',[r.fileCount+' files | '+r.audioFileCount+' recognized audio files | '+fmt(r.totalBytes/1048576,'MiB'),'Expected found: '+r.found.length+' | Missing: '+r.missing.length+' | Case mismatch: '+r.caseMismatches.length,'Repeated basenames: '+r.duplicateBasenames.length+' | Case collisions: '+r.caseCollisions.length+' | Empty files: '+r.zeroByteFiles.length,'Invalid paths: '+(r.invalidExpected.length+r.invalidInventory.length),...r.missing.slice(0,20).map(p=>'Missing: '+p),...r.caseMismatches.slice(0,20).map(x=>'Case: '+x.expected+' → '+x.candidates.join(', ')),...r.zeroByteFiles.slice(0,20).map(p=>'Empty: '+p),'The full inventory has the details. No file contents read.']);e('session-save').disabled=false;
   });
   e('session-save').addEventListener('click',()=>{if(lastSession)json(lastSession,'session-inventory.json');});
+  changed(['session-files','session-manifest'],()=>{if(!lastSession)return;lastSession=null;e('session-save').disabled=true;show('session-result','Settings changed. Check the inventory again.');});
   (function attachBench(){
  let report=null;
  function lines(r){
@@ -1374,6 +1442,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
   show('bench-result',lines(r));e('bench-save').disabled=false;
  });
  e('bench-save').addEventListener('click',()=>{if(report)json(report,'browser-dsp-benchmark.json');});
+ changed(['bench-workload','bench-rate','bench-block','bench-channels','bench-calls','bench-warmup'],()=>{if(!report)return;report=null;e('bench-save').disabled=true;show('bench-result','Settings changed. Run the benchmark again.');});
  run('bench-import','bench-import-result',async()=>{
   const f=e('bench-import-file').files[0];if(!f)throw Error('Select a native PluginBench JSON file.');if(f.size>1048576)throw Error('Report exceeds 1 MiB.');
   show('bench-import-result',lines(TLTools.readBenchReport(JSON.parse(await f.text()))));
@@ -1397,6 +1466,8 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  e('restore-mode').addEventListener('change',setMode);setMode();
  e('restore-file').addEventListener('change',()=>{spec=null;selection=null;e('restore-spec-info').textContent='Analyze the new source before selecting a region.';const c=e('restore-spectrogram');c.getContext('2d').clearRect(0,0,c.width,c.height);});
  e('restore-clear').addEventListener('click',()=>{if(e('restore-run').disabled||e('restore-spec').disabled)return;clear();show('restore-result','Results cleared.');});
+ const outdated=()=>{if(!result||e('restore-run').disabled)return;clear();show('restore-result','Settings changed. Process the file again.');};
+ for(const id of ['file','mode','amount','max','start','end',...new Set(allRows)])for(const type of ['input','change'])e('restore-'+id)?.addEventListener(type,outdated);
  function drawSpec(){
   if(!spec)return;const c=e('restore-spectrogram'),ctx=c.getContext('2d');c.width=spec.columns;c.height=spec.rows;const img=ctx.createImageData(c.width,c.height);for(let i=0;i<spec.pixels.length;i++){const v=spec.pixels[i]/255;img.data[i*4]=Math.round(255*Math.max(0,(v-.55)*2.2));img.data[i*4+1]=Math.round(225*Math.min(1,v*1.4));img.data[i*4+2]=Math.round(65+160*v);img.data[i*4+3]=255;}ctx.putImageData(img,0,0);if(selection){ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(Math.min(selection.x,selection.x2)*c.width,Math.min(selection.y,selection.y2)*c.height,Math.abs(selection.x2-selection.x)*c.width,Math.abs(selection.y2-selection.y)*c.height);}
  }
@@ -1404,7 +1475,7 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const canvas=e('restore-spectrogram');let dragging=false;
  canvas.addEventListener('pointerdown',event=>{if(!spec)return;const p=coord(event);selection={...p,x2:p.x,y2:p.y};dragging=true;canvas.setPointerCapture(event.pointerId);drawSpec();});
  canvas.addEventListener('pointermove',event=>{if(!dragging)return;const p=coord(event);selection.x2=p.x;selection.y2=p.y;drawSpec();});
- canvas.addEventListener('pointerup',event=>{if(!dragging)return;dragging=false;const p=coord(event);selection.x2=p.x;selection.y2=p.y;e('restore-t0').value=(Math.min(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-t1').value=(Math.max(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-f0').value=Math.round((1-Math.max(selection.y,selection.y2))*spec.nyquistHz);e('restore-f1').value=Math.round((1-Math.min(selection.y,selection.y2))*spec.nyquistHz);drawSpec();});
+ canvas.addEventListener('pointerup',event=>{if(!dragging)return;dragging=false;const p=coord(event);selection.x2=p.x;selection.y2=p.y;e('restore-t0').value=(Math.min(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-t1').value=(Math.max(selection.x,selection.x2)*spec.durationSeconds).toFixed(3);e('restore-f0').value=Math.round((1-Math.max(selection.y,selection.y2))*spec.nyquistHz);e('restore-f1').value=Math.round((1-Math.min(selection.y,selection.y2))*spec.nyquistHz);drawSpec();outdated();});
  canvas.addEventListener('pointercancel',()=>{dragging=false;selection=null;drawSpec();});
  run('restore-spec','restore-spec-info',async()=>{if(e('restore-run').disabled)throw Error('Wait for current repair or cancel it.');e('restore-run').disabled=true;try{const f=e('restore-file').files[0];spec=await process(await read(f),'spectrogramPreview',{});selection=null;drawSpec();e('restore-t0').value='0';e('restore-t1').value=String(spec.durationSeconds);e('restore-f0').value='0';e('restore-f1').value=String(spec.nyquistHz);show('restore-spec-info',[spec.note,spec.durationSeconds.toFixed(3)+' s | 0–'+spec.nyquistHz+' Hz. Drag to select.']);}finally{e('restore-run').disabled=false;e('restore-cancel').disabled=true;}});
  run('restore-run','restore-result',async()=>{
@@ -1418,9 +1489,9 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
   if(mode==='spectral-region')Object.assign(options,{start:num('restore-t0'),end:num('restore-t1'),bandLow:num('restore-f0'),bandHigh:num('restore-f1'),bandReduction:num('restore-band')});
   const r=await process(await read(f),matrix.includes(mode)?'restore':'repair',options);result=r;
   const all=[{name:'Original (audition)',blob:f,original:true},...r.outputs];
-  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob||new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.className='secondary';download.textContent='Save '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(download);}e('restore-outputs').append(card);}
+  for(const item of all){const card=document.createElement('div');card.className='restore-output';const label=document.createElement('strong');label.textContent=item.name+(item.original?'':' · float32 WAV');const player=document.createElement('audio');player.controls=true;player.preload='none';player.src=URL.createObjectURL(item.blob||new Blob([item.buffer],{type:'audio/wav'}));urls.push(player.src);card.append(label);card.append(player);if(!item.original){const download=document.createElement('button');download.textContent='Download '+item.name+'.wav';download.addEventListener('click',()=>save(item.buffer,item.name+'.wav','audio/wav'));card.append(TLTools.resultActions(player,download));}e('restore-outputs').append(card);if(!item.original)TLTools.previewFallback(player,new Blob([item.buffer],{type:'audio/wav'}));}
   const bytes=r.outputs.reduce((s,o)=>s+o.buffer.byteLength,0);e('restore-zip').disabled=bytes>TLTools.MAX_OUTPUT-65536;
-  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,r.edits!==undefined?'Interpolated sample events: '+r.edits+' | skipped clipped runs: '+r.skipped:'','Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0),e('restore-zip').disabled?'Use individual WAV downloads (ZIP limit).':'Ready for export.'].filter(Boolean));
+  show('restore-result',[f.name,r.outputs.length+' output(s) | '+r.sampleRate+' Hz | '+r.channels+' channel(s)',r.note,r.edits!==undefined?'Interpolated sample events: '+r.edits+' | skipped clipped runs: '+r.skipped:'','Out-of-range output samples: '+r.outputs.reduce((s,o)=>s+o.outOfRangeSamples,0),e('restore-zip').disabled?'Too large for one ZIP: save the files one at a time.':'Ready. Nothing is saved yet.'].filter(Boolean));
   }finally{e('restore-spec').disabled=false;e('restore-cancel').disabled=true;}
  });
  e('restore-zip').addEventListener('click',()=>{if(!result)return;try{save(TLTools.zipStore(result.outputs.map(o=>({name:o.name+'.wav',buffer:o.buffer}))), 'restoration-outputs.zip','application/zip');}catch(err){show('restore-result','ZIP error: '+err.message);}});
@@ -1558,6 +1629,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
  function controls(v){busy=v;Q.busy.clean=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file||!!blocked;$('quick-cancel').disabled=!v;autoChanged();}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
+ // A changed setting takes the old results away, so nothing out of date is left to save.
+ function outdated(){if(busy||!urls.length)return;clearResults();status('Settings changed. Process again.');}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
  function autoChanged(){$('quick-start').disabled=$('quick-end').disabled=busy||$('quick-auto').checked;}
  function methodChanged(){
@@ -1595,7 +1668,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   const row=document.createElement('div');row.className='quick-track';
   const title=document.createElement('strong');title.textContent=Q.label(name);const player=document.createElement('audio');player.controls=true;player.preload='none';player.volume=.5;player.src=url;
   const download=document.createElement('a');download.className='quick-download';download.href=url;download.download=Q.filename(name);download.textContent='Download WAV';
-  row.append(title,player,download);const stats=document.createElement('small');stats.textContent=(blob.size/1048576).toFixed(2)+' MiB'+(item.outOfRangeSamples!==undefined?' · '+item.outOfRangeSamples+' out-of-range samples':'')+(item.clippedSamples!==undefined?' · '+item.clippedSamples+' clipped PCM samples':'');row.append(stats);$('quick-results').append(row);
+  row.append(title,player,root.TLTools.resultActions(player,download));const stats=document.createElement('small');stats.textContent=(blob.size/1048576).toFixed(2)+' MiB'+(item.outOfRangeSamples!==undefined?' · '+item.outOfRangeSamples+' out-of-range samples':'')+(item.clippedSamples!==undefined?' · '+item.clippedSamples+' clipped PCM samples':'');row.append(stats);$('quick-results').append(row);
   $('quick-results-wrap').hidden=false;
  }
  function localWorker(){
@@ -1630,6 +1703,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }catch(e){if(token!==null&&token!==generation)return;stop();if(e.needsConverter)$('quick-convert-row').hidden=false;status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
  }
  Q.localWorker=localWorker;
+ for(const id of ['quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-convert'])for(const type of ['input','change'])$(id).addEventListener(type,outdated);
+ for(const id of ['quick-noise','quick-voice'])$(id).addEventListener('click',outdated);
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
  $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(Q.tooLong(s));});
@@ -2136,7 +2211,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   const fadeFrames=()=>Math.round(source.rate*fadeMs()/1000);
   const parts=()=>E.segments(mode(),picker.ranges,source.frames,source.rate);
 
-  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();a.onerror=null;if(a.fallbackUrl){URL.revokeObjectURL(a.fallbackUrl);a.fallbackUrl=null;}a.removeAttribute('src');el('download').removeAttribute('href');}
+  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();T.previewFallback(a,null);a.removeAttribute('src');el('download').removeAttribute('href');}
   function update(){
    edits++;stale();say('message','');
    let text,ok=false;
@@ -2187,19 +2262,20 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    const mine=token,live=()=>mine===token;picker.pause();stale();
    const busy=v=>{state=v?'working':'setup';for(const x of flow.querySelectorAll('[data-el="panel"] button,[data-el="panel"] input,[data-el="panel"] select,[data-el="replace"]'))x.disabled=v;};
    try{
-    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Saving…');
-    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Saving: '+Math.floor(100*i/n)+'%')});
+    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Preparing the file…');
+    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Preparing: '+Math.floor(100*i/n)+'%')});
     busy(false);if(!out||!live())return;
     // The waveform stays usable while saving, so the selection may have moved on.
-    const changed=made!==edits;update();if(changed)return say('message','The selection changed while saving. Press Save WAV again.');
+    const changed=made!==edits;update();if(changed)return say('message','The selection changed meanwhile. Press “Make the trimmed file” again.');
     url=URL.createObjectURL(out.blob);
-    const audio=el('result-audio');T.previewFallback(audio,out.blob);audio.src=url;
+    const audio=el('result-audio');audio.src=url;T.previewFallback(audio,out.blob);
     el('download').href=url;el('download').download=F.outputName(file.name,'trimmed');
     el('facts').textContent=[clock(out.frames,out.rate),out.rate/1000+' kHz',out.channels===1?'mono':'stereo',{wav16:'16-bit',wav24:'24-bit',wav32f:'32-bit float'}[format],F.megabytes(out.blob.size)].join(' · ')+(out.clippedSamples?' · '+out.clippedSamples+' samples went over full scale and were limited to it':'')+'. Your original file is unchanged.';
-    el('result').hidden=false;say('message','Your trimmed audio is ready.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
+    el('result').hidden=false;say('message','Your trimmed audio is ready. Nothing is saved yet.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
    }catch(e){busy(false);if(live()){update();say('message',e.message,true);}}
   }
 
+  el('download').before?.(T.previewButton(el('result-audio')));
   el('input').addEventListener('change',()=>choose(el('input').files[0]));
   el('replace').addEventListener('click',()=>el('input').click());
   el('another').addEventListener('click',()=>{if(state!=='working'){reset();el('title').focus({preventScroll:true});scrollTo(0,0);}});
@@ -2424,7 +2500,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  function deck({title,url,tone,data=null,seconds=0}){
   const el=document.createElement('div');el.className='deck '+tone;
   const button=document.createElement('button');button.type='button';button.className='deck-play';
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);button.append(svg);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);const word=document.createElement('span');word.className='deck-word';button.append(svg,word);
   const name=document.createElement('strong');name.textContent=title;const time=document.createElement('span');time.className='deck-time';
   const wave=document.createElement('div');wave.className='deck-wave';const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
   const seek=document.createElement('input');seek.type='range';seek.min=0;seek.max=1000;seek.value=0;seek.setAttribute('aria-label','Position in '+title);wave.append(canvas,seek);
@@ -2432,7 +2508,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   el.append(button,name,time,wave,audio);
   const length=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:seconds;
   const draw=()=>{const n=length(),at=n?audio.currentTime/n:0;paint(canvas,data,at,tone);if(document.activeElement!==seek||!audio.paused)seek.value=Math.round(at*1000);seek.setAttribute('aria-valuetext',clock(audio.currentTime)+' of '+clock(n));time.textContent=audio.currentTime>0?clock(audio.currentTime)+' / '+clock(n):n?clock(n):'';};
-  const face=()=>{path.setAttribute('d',audio.paused?ICON.play:ICON.pause);button.setAttribute('aria-label',(audio.paused?'Play ':'Pause ')+title);};
+  const face=()=>{path.setAttribute('d',audio.paused?ICON.play:ICON.pause);word.textContent=audio.paused?'Preview':'Pause';button.setAttribute('aria-label',word.textContent+' '+title);};
   let frame=0;const loop=()=>{draw();if(!audio.paused)frame=requestAnimationFrame(loop);};
   button.addEventListener('click',()=>{if(audio.paused){for(const d of decks)if(d!==api)d.audio.pause();audio.play().catch(()=>{});}else audio.pause();});
   audio.addEventListener('play',()=>{face();cancelAnimationFrame(frame);loop();});audio.addEventListener('pause',()=>{face();draw();});
@@ -2440,7 +2516,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   audio.addEventListener('error',()=>{button.disabled=seek.disabled=true;el.classList.add('silent');time.textContent=seconds?clock(seconds):'';button.setAttribute('aria-label','This browser cannot preview '+title);api.failed?.();});
   seek.addEventListener('input',()=>{const n=length();if(n)audio.currentTime=seek.value/1000*n;draw();});
   canvas.repaint=draw;sizes.observe(canvas);face();draw();
-  const api={el,audio,setData(d,s){data=d;if(s)seconds=s;draw();},drop(){audio.pause();audio.removeAttribute('src');audio.load();sizes.unobserve(canvas);el.remove();decks=decks.filter(d=>d!==api);}};
+  const api={el,audio,setData(d,s){data=d;if(s)seconds=s;draw();},use(other){audio.src=other;button.disabled=seek.disabled=false;el.classList.remove('silent');face();draw();},note(text){const p=document.createElement('small');p.className='preview-note';p.textContent=text;el.append(p);},drop(){audio.pause();audio.removeAttribute('src');audio.load();sizes.unobserve(canvas);el.remove();decks=decks.filter(d=>d!==api);}};
   decks.push(api);return api;
  }
 
@@ -2584,11 +2660,11 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    try{
     const found=await waveform();if(!found||mine!==picked)return;
     const {source,peaks:summary}=found,quarter=Math.round(source.frames/4);
-    if(partOn()&&!partPicker)partPicker=R.create(el('part-picker'),{source,peaks:summary,editor:E,ranges:[{start:quarter,end:Math.max(quarter+1,3*quarter)}],tone:'keep',name:'Part to process',onChange:refresh,onCommit:refresh});
+    if(partOn()&&!partPicker)partPicker=R.create(el('part-picker'),{source,peaks:summary,editor:E,ranges:[{start:quarter,end:Math.max(quarter+1,3*quarter)}],tone:'keep',name:'Part to process',onChange:refresh,onCommit:()=>{outdated();refresh();}});
     if(marking&&steady()&&!noisePicker){
      // Whole ten-thousandths, rounded inwards, so the end never passes the end of the file.
      const write=list=>{const r=list[0];el('from').value=r?String(Math.ceil(r.start/source.rate*1e4)/1e4):'';el('to').value=r?String(Math.floor(r.end/source.rate*1e4)/1e4):'';};
-     noisePicker=R.create(el('noise-picker'),{source,peaks:summary,editor:E,ranges:typedNoise(source),tone:'noise',name:'Noise sample',onChange:write,onCommit:write});
+     noisePicker=R.create(el('noise-picker'),{source,peaks:summary,editor:E,ranges:typedNoise(source),tone:'noise',name:'Noise sample',onChange:write,onCommit:r=>{outdated();write(r);}});
     }
     note('');
    }catch(e){
@@ -2660,7 +2736,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    for(const d of decks)d.audio.pause();partPicker?.pause();noisePicker?.pause();strip();refresh();
   }
   function forget(){el('retry').hidden=true;partPicker?.destroy();noisePicker?.destroy();partPicker=noisePicker=loaded=null;marking=false;el('part').checked=false;el('part-picker').hidden=el('noise-picker').hidden=true;el('source').hidden=false;el('mark').setAttribute('aria-expanded','false');note('');if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
-  function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
+  function outdated(){if(state!=='setup'||!results.length)return;dropResults();refresh();strip();}
+  function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);if(r.copy)URL.revokeObjectURL(r.copy);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
   async function choose(f){
    if(state==='working'||!f)return;
    dropResults();forget();show('setup');say('');
@@ -2745,13 +2822,17 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
    const first=items.length&&!r.actual?await T.wavInfo(items[0].blob):null;if(!live())return;
    stop();latest=key;show('done');
    const length=first?first.seconds:r.actual?.duration??seconds;
-   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+S.duration(took)+'.')+(items.length?' Listen, then download.':'');
+   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+S.duration(took)+'.')+(items.length?' Preview first: nothing is saved until you tap Download.':'');
    el('done').classList.toggle('empty',!items.length);
    if(items.length){const url=part?URL.createObjectURL(part.blob):'',original=deck({title:part?'Selected part':'Original',url:url||sourceUrl,tone:'source',data:part?part.peaks:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url});}
    let clipped=0,bytes=0;
    items.forEach((item,i)=>{
     const url=URL.createObjectURL(item.blob),d=deck({title:item.title,url,tone:'result',seconds:length});
-    results.push({deck:d,url});el('decks').append(d.el);clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
+    const entry={deck:d,url};results.push(entry);el('decks').append(d.el);
+    // A format this browser cannot play is previewed from a copy where one can be made, and the page says which.
+    d.failed=async()=>{d.failed=null;let copy='';try{copy=URL.createObjectURL(await T.pcm16Copy(item.blob));}catch{}
+     if(!results.includes(entry)){if(copy)URL.revokeObjectURL(copy);return;}
+     if(copy){entry.copy=copy;d.use(copy);d.note(T.COPY_NOTE);}else d.note(T.NO_PREVIEW_NOTE);};clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
     F.peaks(item.blob,T,360,()=>results.some(x=>x.deck===d)).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
     const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.kind,item.ext);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+item.title.toLowerCase());el('downloads').append(a);
    });
@@ -2771,6 +2852,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
+  // A changed setting takes the old result away: nothing out of date stays behind a Download button.
+  flow.addEventListener('change',e=>{if(![el('consent'),el('cache'),el('input')].includes(e.target))outdated();});
   el('run').addEventListener('click',run);
   // Switches to the standard model. Its download is allowed and started by the person, not by this button.
   el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=false;say('Fast is selected. Tick “'+el('consent-title').textContent+'” above, then press “'+chosen()[3]+'”.');el('consent').focus();});

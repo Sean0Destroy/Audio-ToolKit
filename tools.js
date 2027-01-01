@@ -75,7 +75,7 @@
   events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
   const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
   const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
-  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total,hits:events.filter(e=>e.data[0]===0x99).map(e=>({tick:e.t,note:e.data[1]}))};
  }
  function sessionDoctor(entries,expectedText=""){
   if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
@@ -375,19 +375,55 @@ function packFloatWav(src,maxBytes=256*1048576){
 // Reads only the headers of a WAV, however large. Null when it is not a mono/stereo PCM or float WAV.
 // File names end up in exported reports: drop control and text-direction characters.
 const cleanName=name=>String(name).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
-// Some browsers cannot play 32-bit float WAV. This 16-bit copy is for listening only; downloads stay untouched.
+// Not every browser plays every WAV or AIFF. A 16-bit copy is made for listening then; downloads stay untouched.
+function aiffSource(buffer){
+ const d=new DataView(buffer),id=p=>String.fromCharCode(...new Uint8Array(buffer,p,4));
+ if(buffer.byteLength<12||id(0)!=='FORM'||id(8)!=='AIFF')return null;
+ let channels=0,frames=0,bits=0,sampleRate=0,data=0;
+ for(let at=12;at+8<=buffer.byteLength;){
+  const name=id(at),size=d.getUint32(at+4);
+  if(name==='COMM'){channels=d.getUint16(at+8);frames=d.getUint32(at+10);bits=d.getUint16(at+14);sampleRate=Math.round(d.getUint32(at+18)*2**((d.getUint16(at+16)&0x7fff)-16383-31));}
+  else if(name==='SSND')data=at+16+d.getUint32(at+8);
+  at+=8+size+(size&1);
+ }
+ const width=bits/8;
+ if(!data||channels<1||channels>2||!sampleRate||![2,3].includes(width)||data+frames*channels*width>buffer.byteLength)return null;
+ return {frames,channels,sampleRate,readAt:(i,c)=>{const p=data+(i*channels+c)*width;return width===2?d.getInt16(p)/32768:(d.getInt16(p)*256+d.getUint8(p+2))/8388608;}};
+}
 async function pcm16Copy(blob){
- const w=audio.openWav(await blob.arrayBuffer(),256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
+ const bytes=await blob.arrayBuffer(),w=aiffSource(bytes)||audio.openWav(bytes,256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
  const text=(at,s)=>{for(let i=0;i<s.length;i++)out.setUint8(at+i,s.charCodeAt(i));};
  text(0,'RIFF');out.setUint32(4,36+size,true);text(8,'WAVE');text(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,channels,true);out.setUint32(24,sampleRate,true);out.setUint32(28,sampleRate*channels*2,true);out.setUint16(32,channels*2,true);out.setUint16(34,16,true);text(36,'data');out.setUint32(40,size,true);
  for(let i=0,p=44;i<frames;i++)for(let c=0;c<channels;c++,p+=2)out.setInt16(p,Math.round(Math.max(-1,Math.min(1,w.readAt(i,c)))*32767),true);
  return new Blob([out.buffer],{type:'audio/wav'});
 }
-// Swaps in the 16-bit copy only if the player cannot open the original.
+const COPY_NOTE='This browser cannot play this file as it is, so the preview is a 16-bit copy. Download saves the real file.';
+const NO_PREVIEW_NOTE='This browser cannot play this format. Download saves the file.';
+// Swaps in the copy only if the player cannot open the original, and says so. With no file, only tidies up.
 function previewFallback(player,blob){
+ const mine=player.previewRun=(player.previewRun||0)+1;
  if(player.fallbackUrl){URL.revokeObjectURL(player.fallbackUrl);player.fallbackUrl=null;}
- player.onerror=async()=>{player.onerror=null;try{player.fallbackUrl=URL.createObjectURL(await pcm16Copy(blob));player.src=player.fallbackUrl;}catch{}};
+ player.copyNote?.remove();player.copyNote=null;player.onerror=null;
+ if(!blob)return;
+ player.preload='metadata';
+ const say=text=>{if(typeof document==='undefined')return;const note=player.copyNote=document.createElement('small');note.className='preview-note';note.textContent=text;player.after(note);};
+ player.onerror=async()=>{
+  player.onerror=null;
+  try{const url=URL.createObjectURL(await pcm16Copy(blob));if(mine!==player.previewRun)return URL.revokeObjectURL(url);player.fallbackUrl=url;player.src=url;say(COPY_NOTE);}
+  catch{if(mine!==player.previewRun)return;say(NO_PREVIEW_NOTE);player.dispatchEvent(new Event('unplayable'));}
+ };
 }
+// A result is played only when the visitor asks, and the player's own menu offers no second way to save it.
+function previewButton(player){
+ player.setAttribute('controlsList','nodownload');
+ const button=document.createElement('button');button.type='button';button.className='preview-btn secondary';
+ const face=()=>{button.textContent=player.paused?'Preview':'Pause';};
+ button.addEventListener('click',()=>{if(!player.paused)return player.pause();for(const other of document.querySelectorAll('audio'))if(other!==player)other.pause();player.play().catch(()=>{button.textContent='Cannot play';});});
+ player.addEventListener('play',face);player.addEventListener('pause',face);player.addEventListener('unplayable',()=>{button.disabled=true;});face();
+ return button;
+}
+// One finished sound: Preview, then whatever saves it.
+function resultActions(player,...saves){const row=document.createElement('div');row.className='result-actions';row.append(previewButton(player),...saves);return row;}
 async function wavInfo(blob){
  const read=async(at,n)=>new DataView(await blob.slice(at,at+n).arrayBuffer()),id=(d,p)=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3));
  const head=await read(0,12);if(head.byteLength<12||id(head,0)!=='RIFF'||id(head,8)!=='WAVE')return null;
@@ -554,5 +590,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,previewButton,resultActions,COPY_NOTE,NO_PREVIEW_NOTE,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

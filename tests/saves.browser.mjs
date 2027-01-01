@@ -107,7 +107,9 @@ for(const size of wanted)for(const [name,entry] of Object.entries(entries)){
   if(entry.saves&&!controls.length)fail('no Download control after the job');
   for(const c of controls)if(!/download/i.test(c.text))fail('a control that saves does not say Download: "'+c.text+'"');
   // The word stands on nothing else.
-  const stray=await js(`(()=>{const saves=new Set(${entry.saves?`document.querySelectorAll(${JSON.stringify(entry.saves)})`:'[]'});return [...document.querySelectorAll(${JSON.stringify((entry.scope||'body')+' button, '+(entry.scope||'body')+' a')})].filter(el=>el.getClientRects().length&&!el.disabled&&(el.tagName!=='A'||el.hasAttribute('href'))&&!saves.has(el)&&/download/i.test(el.textContent)&&!el.closest('.site-nav,header')).map(el=>el.textContent.trim())})()`);
+  // (A page's other save buttons, such as "Download project", are tapped by their own entries.)
+  const onPage=[...new Set(Object.values(entries).filter(e=>e.page.split('#')[0]===entry.page.split('#')[0]).map(e=>e.saves).filter(Boolean))].join(', ');
+  const stray=await js(`(()=>{const saves=new Set(${onPage?`document.querySelectorAll(${JSON.stringify(onPage)})`:'[]'});return [...document.querySelectorAll(${JSON.stringify((entry.scope||'body')+' button, '+(entry.scope||'body')+' a')})].filter(el=>el.getClientRects().length&&!el.disabled&&(el.tagName!=='A'||el.hasAttribute('href'))&&!saves.has(el)&&/download/i.test(el.textContent)&&!el.closest('.site-nav,header')).map(el=>el.textContent.trim())})()`);
   if(stray.length)fail('says Download but does not save the result: '+stray.join(' | '));
   // 2. Preview and Download: both large enough, apart, on the screen.
   if(entry.preview){

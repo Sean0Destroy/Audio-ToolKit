@@ -97,7 +97,7 @@
   const fadeFrames=()=>Math.round(source.rate*fadeMs()/1000);
   const parts=()=>E.segments(mode(),picker.ranges,source.frames,source.rate);
 
-  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();a.onerror=null;if(a.fallbackUrl){URL.revokeObjectURL(a.fallbackUrl);a.fallbackUrl=null;}a.removeAttribute('src');el('download').removeAttribute('href');}
+  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();T.previewFallback(a,null);a.removeAttribute('src');el('download').removeAttribute('href');}
   function update(){
    edits++;stale();say('message','');
    let text,ok=false;
@@ -148,19 +148,20 @@
    const mine=token,live=()=>mine===token;picker.pause();stale();
    const busy=v=>{state=v?'working':'setup';for(const x of flow.querySelectorAll('[data-el="panel"] button,[data-el="panel"] input,[data-el="panel"] select,[data-el="replace"]'))x.disabled=v;};
    try{
-    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Saving…');
-    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Saving: '+Math.floor(100*i/n)+'%')});
+    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Preparing the file…');
+    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Preparing: '+Math.floor(100*i/n)+'%')});
     busy(false);if(!out||!live())return;
     // The waveform stays usable while saving, so the selection may have moved on.
-    const changed=made!==edits;update();if(changed)return say('message','The selection changed while saving. Press Save WAV again.');
+    const changed=made!==edits;update();if(changed)return say('message','The selection changed meanwhile. Press “Make the trimmed file” again.');
     url=URL.createObjectURL(out.blob);
-    const audio=el('result-audio');T.previewFallback(audio,out.blob);audio.src=url;
+    const audio=el('result-audio');audio.src=url;T.previewFallback(audio,out.blob);
     el('download').href=url;el('download').download=F.outputName(file.name,'trimmed');
     el('facts').textContent=[clock(out.frames,out.rate),out.rate/1000+' kHz',out.channels===1?'mono':'stereo',{wav16:'16-bit',wav24:'24-bit',wav32f:'32-bit float'}[format],F.megabytes(out.blob.size)].join(' · ')+(out.clippedSamples?' · '+out.clippedSamples+' samples went over full scale and were limited to it':'')+'. Your original file is unchanged.';
-    el('result').hidden=false;say('message','Your trimmed audio is ready.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
+    el('result').hidden=false;say('message','Your trimmed audio is ready. Nothing is saved yet.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
    }catch(e){busy(false);if(live()){update();say('message',e.message,true);}}
   }
 
+  el('download').before?.(T.previewButton(el('result-audio')));
   el('input').addEventListener('change',()=>choose(el('input').files[0]));
   el('replace').addEventListener('click',()=>el('input').click());
   el('another').addEventListener('click',()=>{if(state!=='working'){reset();el('title').focus({preventScroll:true});scrollTo(0,0);}});
