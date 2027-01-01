@@ -35,6 +35,7 @@ function checkOutput(input,data,dims,vocalsOnly){
  for(let i=0;i<input.length;i++)if(Math.abs(input[i])>1e-4){heard=true;break;}
  for(let i=0;i<used.length;i++){if(!Number.isFinite(used[i]))throw Error('The graphics chip produced invalid numbers.');if(used[i]!==0)sounds=true;}
  if(heard&&!sounds)throw Error('The graphics chip produced silence.');
+ TLStems.refuseAbsurd([input],[data]);
 }
 async function release(){if(session){try{await session.release();}catch{}session=null;sessionKey='';}}
 async function getModel(id,file,useCache){

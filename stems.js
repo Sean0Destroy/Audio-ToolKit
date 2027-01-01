@@ -134,5 +134,22 @@ async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.fl
  }
  return {frames,sampleRate:RATE,chunks:total,sourceRate:source.sourceRate,sourceChannels:source.sourceChannels,inputGain:source.inputGain||1,format,estimatedBytes:plan.bytes,outputs:states.map(s=>{if(s.framesWritten!==frames)throw Error("Stem frame mismatch.");return {name:s.name,parts:s.parts,outOfRangeSamples:s.outOfRangeSamples,clippedSamples:s.clippedSamples,bytes:h.bytes};})};
 }
- return {RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
+ // A graphics chip can fail without saying so. Channels of what went in and what came back.
+function refuseAbsurd(input,output){
+ let loud=.01,top=0;
+ for(const c of input)for(let i=0;i<c.length;i++)loud=Math.max(loud,Math.abs(c[i]));
+ for(const c of output)for(let i=0;i<c.length;i++){const v=Math.abs(c[i]);if(!Number.isFinite(v))throw Error('The graphics chip produced invalid numbers.');if(v>top)top=v;}
+ if(top>4*loud)throw Error('The graphics chip produced impossible levels.');
+}
+// Voice and music (mix minus voice) of a whole recording. A missing part is possible, so it is only mentioned.
+// Missing means 30 dB under the whole song: the model leaves faint leftovers, not exact silence.
+function missingPart(mix,voice){
+ let all=0,v=0,rest=0,samples=0;
+ for(let c=0;c<mix.length;c++){samples+=mix[c].length;for(let i=0;i<mix[c].length;i++){const x=mix[c][i],y=voice[c][i];all+=x*x;v+=y*y;rest+=(x-y)*(x-y);}}
+ if(!(all>samples*1e-8))return '';
+ if(rest<all*1e-10)throw Error('The graphics chip produced silence.');
+ if(v<all*1e-3)return 'Little or no voice was found. If this song has singing, listen to the result or try Fast.';
+ return rest<all*1e-3?'Little or no music was found. If this song has instruments, listen to the result or try Fast.':'';
+}
+return {refuseAbsurd,missingPart,RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);

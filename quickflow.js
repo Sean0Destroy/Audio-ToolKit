@@ -36,8 +36,8 @@
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',
-   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip. It was much quicker than Fast on our test Mac and has not been tried on other computers.',
-    consent:['Allow the Best quality download (about 490 MB)','Runs on your graphics chip. The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.']},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+   best:{label:'Best quality (experimental)',text:'A larger AI model. Cleaner than Fast in our small test (test mixes, one Windows computer). For a desktop computer with a graphics chip and plenty of memory. 464 MB download.',
+    consent:['Allow the Best quality download (about 470 MB)',['Runs on your graphics chip.','In our test, on one Windows computer with one 2-minute song, Chrome used up to 7.7 GB of memory (5.9 GB in use at once) and 3.6 GB of graphics memory.','On our test Mac a 3:12 song took 1 minute 32, download included. Your computer may take much longer.','Tick “Keep the model” below to avoid downloading it again, if there is room.','The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.'].join('\n')]},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
    fine:'Fast and Fastest run on your processor: on our test Mac that took about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
@@ -166,7 +166,7 @@
   }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning||'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
@@ -317,14 +317,14 @@
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
   // Fastest, Fast (the default) and, where there is a larger model, Best quality.
-  let fastNote=null,bestRadio=null;
+  let fastNote=null,bestRadio=null,bestNote=null,noBest='';
   const speed=()=>task.best?el('speeds').querySelector('input:checked').value:'fast';
   const pickSpeed=value=>{el('retry').hidden=true;el('speeds').querySelector('input[value="'+value+'"]').checked=true;ask_consent();refresh();};
   if(task.best)for(const [value,name,text] of [['fastest','Fastest',''],['fast','Fast','The standard setting.'],['best',task.best.label,task.best.text]]){
    const label=document.createElement('label');label.className='qf-choice';
    const radio=document.createElement('input');radio.type='radio';radio.name='speed-'+key;radio.value=value;radio.checked=value==='fast';
    const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=text;copy.append(a,b);label.append(radio,copy);el('speeds').append(label);
-   if(value==='fastest')fastNote=b;if(value==='best')bestRadio=radio;
+   if(value==='fastest')fastNote=b;if(value==='best'){bestRadio=radio;bestNote=b;}
    radio.addEventListener('change',async()=>{
     say('');el('retry').hidden=true;ask_consent();refresh();
     // The vocal model needs a capable graphics chip: say so before anything large is downloaded.
@@ -334,7 +334,7 @@
   }
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
   function ask_consent(){
-   if(bestRadio){bestRadio.disabled=!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
+   if(bestRadio){bestRadio.disabled=!!noBest||!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
    const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!(task.cache||chosen()[0]==='restore');el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
@@ -471,6 +471,8 @@
   $('flows').append(flow);
   flows[key]={choose,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
   ask_consent();show('setup');
+  // A device that cannot run the large vocal model is told so up front, and is never offered its download.
+  if(key==='remove-vocals')S.bestBlocker().then(why=>{if(!why)return;noBest=why;bestNote.textContent=why+' Use Fast.';if(speed()==='best')pickSpeed('fast');else{ask_consent();refresh();}});
  }
 
  /* ---- Homepage: file picked first, job strip, routes ---- */

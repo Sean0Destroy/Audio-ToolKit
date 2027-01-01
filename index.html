@@ -270,7 +270,7 @@ main>header .tl-brand svg{width:38px;height:38px}main>header .tl-brand strong{le
 .qf-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.qf-ring b{font-size:46px;font-weight:740;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.qf-ring b:empty{display:none}.qf-ring span{font-size:14px;color:var(--muted)}
 .qf-work-copy{min-width:0}.qf-work h2{margin:0;font-size:29px;letter-spacing:-.03em}.qf-work-copy p{margin:2px 0 16px;font-size:15px;overflow-wrap:anywhere}
 .qf-original{flex:1;display:grid;align-items:center}.qf-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;min-width:min(330px,100%)}.qf-steps li{display:grid;grid-template-columns:26px 1fr;column-gap:14px;color:#8d9fa9}.qf-steps li::before{content:"";grid-row:1/3;width:24px;height:24px;border:2px solid #435660;border-radius:50%}.qf-steps li.now,.qf-steps li.done{color:var(--txt)}.qf-steps li.now::before{border-color:var(--accent);box-shadow:inset 0 0 0 5px #0c1216;background:var(--accent)}.qf-steps li.done::before{content:"✓";display:grid;place-items:center;border-color:var(--accent);background:var(--accent);color:#04191b;font-size:14px;font-weight:800}.qf-steps span{font-size:17px;font-weight:600;line-height:26px}.qf-steps small{font-size:14px;min-height:20px;line-height:20px;font-variant-numeric:tabular-nums}
-.qf-panel>.qf-speed{margin-top:14px}.qf-speed legend{font-size:15px}.qf-engine{margin-top:16px;font-size:15px}.qf-engine b{color:var(--txt)}.qf-work-copy>.qf-message{margin-top:16px}
+.qf-panel>.qf-speed{margin-top:14px}.qf-speed legend{font-size:15px}.qf-engine{margin-top:16px;font-size:15px}.qf-engine b{color:var(--txt)}.qf-consent small{white-space:pre-line}.qf-work-copy>.qf-message{margin-top:16px}
 .qf-work-foot{margin-top:28px;display:flex;align-items:center;justify-content:space-between;gap:14px}.qf-work-foot p{margin:0;font-size:15px}.qf-work-foot b{color:var(--txt);font-variant-numeric:tabular-nums}
 /* results */
 .qf-done-main{display:grid;gap:16px;min-width:0}.qf-done-head{display:flex;align-items:center;gap:18px}.qf-done-head svg{width:62px;height:62px;flex:none;color:var(--accent);stroke-width:2.6}.qf-done-head h2{margin:0;font-size:29px;letter-spacing:-.03em;line-height:1.2}.qf-done-head p{margin:2px 0 0;font-size:16px}
@@ -2234,12 +2234,14 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  }
  // Why "Best quality" vocals cannot run on this device, or '' when it can. Checked before the large download.
  // A browser cannot read how much graphics memory is free, so a run can still fail later.
- async function bestBlocker(nav=globalThis.navigator,secure=globalThis.isSecureContext){
+ async function bestBlocker(nav=globalThis.navigator,secure=globalThis.isSecureContext,retries=[1000,3000]){
   const no=why=>'Best quality needs a desktop browser with WebGPU graphics and enough memory, and '+why+'.';
   if(!secure)return no('this page is not on a secure (https) address');
   if(/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent)||/Macintosh/.test(nav.userAgent)&&nav.maxTouchPoints>1)return no('phones and tablets are not supported');
   if(nav.deviceMemory&&nav.deviceMemory<8)return no('this computer reports under 8 GB of memory');
-  let adapter=null;try{adapter=await nav.gpu?.requestAdapter({powerPreference:'high-performance'});}catch{}
+  const ask=async()=>{try{return await nav.gpu?.requestAdapter({powerPreference:'high-performance'});}catch{return null;}};
+  // A browser that has just started can answer "no chip" and find it a few seconds later.
+  let adapter=await ask();for(const wait of retries){if(adapter||!nav.gpu)break;await new Promise(done=>setTimeout(done,wait));adapter=await ask();}
   if(!adapter||adapter.isFallbackAdapter||adapter.info?.isFallbackAdapter)return no('no usable graphics chip was found here');
   const limits=adapter.limits||{};
   if(!(limits.maxStorageBufferBindingSize>=128*1048576&&limits.maxBufferSize>=512*1048576))return no('this graphics chip is too limited');
@@ -2330,8 +2332,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',
-   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip. It was much quicker than Fast on our test Mac and has not been tried on other computers.',
-    consent:['Allow the Best quality download (about 490 MB)','Runs on your graphics chip. The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.']},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+   best:{label:'Best quality (experimental)',text:'A larger AI model. Cleaner than Fast in our small test (test mixes, one Windows computer). For a desktop computer with a graphics chip and plenty of memory. 464 MB download.',
+    consent:['Allow the Best quality download (about 470 MB)',['Runs on your graphics chip.','In our test, on one Windows computer with one 2-minute song, Chrome used up to 7.7 GB of memory (5.9 GB in use at once) and 3.6 GB of graphics memory.','On our test Mac a 3:12 song took 1 minute 32, download included. Your computer may take much longer.','Tick “Keep the model” below to avoid downloading it again, if there is room.','The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.'].join('\n')]},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
    fine:'Fast and Fastest run on your processor: on our test Mac that took about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
@@ -2460,7 +2462,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning||'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
@@ -2611,14 +2613,14 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
   // Fastest, Fast (the default) and, where there is a larger model, Best quality.
-  let fastNote=null,bestRadio=null;
+  let fastNote=null,bestRadio=null,bestNote=null,noBest='';
   const speed=()=>task.best?el('speeds').querySelector('input:checked').value:'fast';
   const pickSpeed=value=>{el('retry').hidden=true;el('speeds').querySelector('input[value="'+value+'"]').checked=true;ask_consent();refresh();};
   if(task.best)for(const [value,name,text] of [['fastest','Fastest',''],['fast','Fast','The standard setting.'],['best',task.best.label,task.best.text]]){
    const label=document.createElement('label');label.className='qf-choice';
    const radio=document.createElement('input');radio.type='radio';radio.name='speed-'+key;radio.value=value;radio.checked=value==='fast';
    const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=text;copy.append(a,b);label.append(radio,copy);el('speeds').append(label);
-   if(value==='fastest')fastNote=b;if(value==='best')bestRadio=radio;
+   if(value==='fastest')fastNote=b;if(value==='best'){bestRadio=radio;bestNote=b;}
    radio.addEventListener('change',async()=>{
     say('');el('retry').hidden=true;ask_consent();refresh();
     // The vocal model needs a capable graphics chip: say so before anything large is downloaded.
@@ -2628,7 +2630,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
   function ask_consent(){
-   if(bestRadio){bestRadio.disabled=!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
+   if(bestRadio){bestRadio.disabled=!!noBest||!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
    const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!(task.cache||chosen()[0]==='restore');el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
@@ -2765,6 +2767,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   $('flows').append(flow);
   flows[key]={choose,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
   ask_consent();show('setup');
+  // A device that cannot run the large vocal model is told so up front, and is never offered its download.
+  if(key==='remove-vocals')S.bestBlocker().then(why=>{if(!why)return;noBest=why;bestNote.textContent=why+' Use Fast.';if(speed()==='best')pickSpeed('fast');else{ask_consent();refresh();}});
  }
 
  /* ---- Homepage: file picked first, job strip, routes ---- */
