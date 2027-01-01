@@ -18,7 +18,8 @@
    const out={mode:s.mode,amount:s.amount};
    const keys={dehum:['mainsHz','harmonics','q'],declick:['sensitivity'],decrackle:['sensitivity'],declip:['clipLevel','clipMax'],denoise:['noiseStart','noiseEnd','maxReductionDb'],deess:['essThreshold','essReduction'],'spectral-region':['start','end','bandLow','bandHigh','bandReduction']};
    for(const key of keys[s.mode]||[])if(s[key]!==undefined){const [min,max,whole]=RANGES[key];if(typeof s[key]!=='number'||!Number.isFinite(s[key])||s[key]<min||s[key]>max||whole&&!Number.isInteger(s[key])||key==='mainsHz'&&s[key]!==50&&s[key]!==60)throw Error('Invalid stage setting '+key);out[key]=s[key];}
-   if(out.noiseEnd<=(out.noiseStart??0)||out.end<=(out.start??0)||out.bandHigh<=out.bandLow)throw Error('Invalid stage range.');
+   // A side left out takes the default of tools.restore() and tools.repair().
+   if((out.noiseEnd??.5)<=(out.noiseStart??0)||out.end<=(out.start??0)||(out.bandHigh??4000)<=(out.bandLow??500))throw Error('Invalid stage range.');
    return out;
   });
  }

@@ -16,3 +16,10 @@ function tests(test,assert,a,t,s){
  test("mixer normalization optional, quieter mix remains unchanged by default",()=>{const b=wav([.1,.1],48000,2),r=s.mixer([tr(b)],{format:'float32'}),n=s.mixer([tr(b)],{format:'float32',normalize:true});close(a.openWav(r.buffer).readAt(0,0),.1);close(a.openWav(n.buffer).readAt(0,0),10**(-1/20));});
 }
 tests(test,assert,a,t,s);
+
+// A side that is left out takes the repair's own default, so the pair is checked against that.
+test('a half-filled range that cannot work is refused when the preset loads',()=>{
+ const s=require('../studio.js'),one=(mode,extra)=>()=>s.validateChain([{mode,amount:1,...extra}]);
+ for(const [mode,extra] of [['denoise',{noiseStart:5}],['denoise',{noiseEnd:0}],['spectral-region',{bandLow:10000}],['spectral-region',{bandHigh:200}]])assert.throws(one(mode,extra),/Invalid stage range/,mode+' '+JSON.stringify(extra));
+ for(const [mode,extra] of [['denoise',{noiseStart:.2}],['denoise',{noiseEnd:2}],['spectral-region',{start:3}],['spectral-region',{bandLow:100}],['spectral-region',{bandHigh:8000}],['declick',{}]])assert.doesNotThrow(one(mode,extra),mode+' '+JSON.stringify(extra));
+});
