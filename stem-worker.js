@@ -47,11 +47,11 @@ async function getModel(id,file,useCache){
  report('Downloading model (~'+m.approxMB+' MB) from Hugging Face…');
  const r=await fetch(m.url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'follow',cache:'no-store'});
  if(!r.ok)throw Error('Model download failed (HTTP '+r.status+'). Use the local model file option.');
- const expected=Number(r.headers.get('content-length'))||0;if(expected>350000000)throw Error('Model download too large.');
+ const expected=Number(r.headers.get('content-length'))||0;if(expected>m.size)throw Error('Model download too large.');
  let bytes;
- if(r.body?.getReader){const reader=r.body.getReader(),parts=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>350000000){await reader.cancel();throw Error('Model download too large.');}parts.push(value);report('Downloading model: '+(size/1e6).toFixed(1)+' MB'+(expected?' / '+(expected/1e6).toFixed(1)+' MB':''),size,expected||null);}bytes=new Uint8Array(size);let pos=0;for(const p of parts){bytes.set(p,pos);pos+=p.length;}bytes=bytes.buffer;}
+ if(r.body?.getReader){const reader=r.body.getReader(),parts=[];let size=0;while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>m.size){await reader.cancel();throw Error('Model download too large.');}parts.push(value);report('Downloading model: '+(size/1e6).toFixed(1)+' MB'+(expected?' / '+(expected/1e6).toFixed(1)+' MB':''),size,expected||null);}bytes=new Uint8Array(size);let pos=0;for(const p of parts){bytes.set(p,pos);pos+=p.length;}bytes=bytes.buffer;}
  else bytes=await r.arrayBuffer();
- report('Verifying model SHA-256…');await TLModels.verify(bytes,m.sha256);
+ report('Verifying model SHA-256…');await TLModels.verify(bytes,m.sha256,undefined,m.size);
  if(cache)try{await cache.put(key,new Response(bytes));}catch{report('Model verified; cache quota unavailable.');}
  return bytes;
 }
