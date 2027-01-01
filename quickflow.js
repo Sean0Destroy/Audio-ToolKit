@@ -65,7 +65,7 @@
    consent:()=>CONVERTER,steps:()=>['Load the converter','Convert your file'],advanced:['media-lab.html','Advanced'],
    fine:'Up to 128 MB and 10 minutes. In stereo, MP3, M4A and OGG fit about 6 minutes, 24-bit and FLAC about 8.',note:'Tags and artwork are not copied. MP3, M4A and OGG lose some quality.'},
   repair:{name:'Repair audio',intro:'Fix mains hum, clicks, crackle or clipped peaks.',noun:'clip',legend:'What is wrong with it?',
-   choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Single sharp ticks.'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
+   choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Short clicks and pops, up to about 0.7 ms (0.3 ms in files above 96 kHz).'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
    consent:()=>null,steps:()=>['Read your clip','Repair it'],advanced:['restoration-studio.html','Advanced'],
    fine:'For short clips: up to about 2 minutes 50 seconds of stereo.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
  };

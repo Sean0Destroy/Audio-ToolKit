@@ -174,7 +174,8 @@ function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,
 // and just after it still has. A drum hit keeps its error afterwards, so it stays. Suspected clicks are left out when the
 // model is estimated, because a click would otherwise bend the model that judges it.
 function removeClicks(x,rate,crackle,sensitivity){
- const n=x.length,p=crackle?12:32,side=crackle?12:24,back=crackle?2:4,scale=Math.max(.3,Math.min(2,rate/44100)),longest=crackle?Math.round(8*Math.max(1,rate/48000)):Math.max(8,Math.round(30*scale));
+ const n=x.length,p=crackle?12:32,side=crackle?12:24,back=crackle?2:4,scale=Math.max(.3,Math.min(96000,rate)/44100),longest=crackle?Math.round(8*Math.max(1,rate/48000)):Math.max(8,Math.round(30*scale));
+ // `longest` is about 0.7 ms up to 96 kHz. Above that it stays at 65 samples, or the work would take minutes.
  const N=2048,hop=N/2,far=side*4,margin=longest+p+far+back+2,floor=1e-5,suspect=.3,y=Float64Array.from(x);
  let power=0;for(let i=0;i<n;i++)power+=x[i]*x[i];
  // Clicks quieter than this, compared with the whole recording, need more evidence. Very quiet ones belong to Crackle.
@@ -279,7 +280,7 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
   else{b0=1+al*A;b1=-2*co;b2=1-al*A;a0=1+al/A;a1=-2*co;a2=1-al/A;}
   let z1=0,z2=0;return v=>{const y=b0/a0*v+z1;z1=b1/a0*v-a1/a0*y+z2;z2=b2/a0*v-a2/a0*y;return y;};
  };
- const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Finds clicks up to about 30 samples long with a short prediction model and rebuilds them from the sound around them. Clicks hidden under loud, noisy sound can remain.",decrackle:"The same method tuned for many small, short ticks. Not a neural crackle remover; ticks under loud, noisy sound can remain.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
+ const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Finds clicks up to about 0.7 ms long (0.3 ms in files above 96 kHz) with a short prediction model and rebuilds them from the sound around them. Clicks hidden under loud, noisy sound can remain.",decrackle:"The same method tuned for many small, short ticks. Not a neural crackle remover; ticks under loud, noisy sound can remain.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
  const result=source.map(x=>{
   const y=new Float32Array(x);
   if(!amount)return y;
@@ -288,7 +289,9 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
    for(let i=0;i<frames;i++){let v=x[i];for(const h of fs)v=h(v);y[i]=x[i]+amount*(v-x[i]);}
   }else if(mode==="declick"||mode==="decrackle"){
    const fixed=removeClicks(x,rate,mode==="decrackle",sensitivity);
-   for(let i=0;i<frames;i++)if(Math.fround(fixed[i])!==x[i]){y[i]=x[i]+amount*(fixed[i]-x[i]);edits++;}
+   // A rebuilt sample can overshoot. Hold it at full scale, or at the input's own peak if that is higher.
+   let most=1;for(let i=0;i<frames;i++)most=Math.max(most,Math.abs(x[i]));
+   for(let i=0;i<frames;i++)if(Math.fround(fixed[i])!==x[i]){y[i]=x[i]+amount*(Math.max(-most,Math.min(most,fixed[i]))-x[i]);edits++;}
   }else if(mode==="declip"){
    for(let i=0;i<frames;){
     if(Math.abs(x[i])<clipLevel){i++;continue;}
