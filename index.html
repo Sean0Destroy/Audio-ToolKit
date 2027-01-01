@@ -2778,11 +2778,13 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
   el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});
   el('back-results').addEventListener('click',()=>show('done'));
+  // A device that cannot run the large vocal model is told so when this screen first opens, and is never offered its download.
+  // Not at page load: asking for the graphics chip starts the browser's graphics process, which the other tools do not need.
+  let asked=false;
+  const opened=()=>{if(asked||key!=='remove-vocals')return;asked=true;S.bestBlocker().then(why=>{if(!why)return;noBest=why;bestNote.textContent=why+' Use Fast.';if(speed()==='best')pickSpeed('fast');else{ask_consent();refresh();}});};
   $('flows').append(flow);
-  flows[key]={choose,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
+  flows[key]={choose,opened,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
   ask_consent();show('setup');
-  // A device that cannot run the large vocal model is told so up front, and is never offered its download.
-  if(key==='remove-vocals')S.bestBlocker().then(why=>{if(!why)return;noBest=why;bestNote.textContent=why+' Use Fast.';if(speed()==='best')pickSpeed('fast');else{ask_consent();refresh();}});
  }
 
  /* ---- Homepage: file picked first, job strip, routes ---- */
@@ -2799,6 +2801,7 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   for(const a of document.querySelectorAll('.site-nav a'))if(a.getAttribute('href')==='#home'){if(next==='home')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   document.title=next==='home'?'Tone Legion | AudioToolkit':(TASKS[next]?.name||'Clean up audio: more options')+' | AudioToolkit';for(const p of document.querySelectorAll('audio'))p.pause();
   if(flows[next]&&waiting&&flows[next].state!=='working'){const f=waiting;hold(null);flows[next].choose(f);}
+  flows[next]?.opened?.();
   if(next==='quick-clean')hand('quick-file');
   if(next!=='home'){scrollTo(0,0);if(moved)document.querySelector('[data-view="'+next+'"] h1').focus({preventScroll:true});}
   else if(hash&&hash!=='home')document.getElementById(hash)?.scrollIntoView();else if(moved)scrollTo(0,0);
