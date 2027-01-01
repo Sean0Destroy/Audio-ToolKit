@@ -258,7 +258,12 @@ function removeClicks(x,rate,crackle,sensitivity){
  }
  return y;
 }
-function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18}={}){
+// What brings a peak past full scale back under it. `subject` starts the sentence shown to the person.
+function lowering(peak,subject){
+ const gain=peak>1?8388607/8388608/peak:1,loweredDb=20*Math.log10(gain);
+ return {gain,loweredDb,loweredNote:gain<1?subject+" lowered by "+(loweredDb>-.05?"less than 0.1":(-loweredDb).toFixed(1))+" dB so nothing goes over full scale.":""};
+}
+function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18,fit=false}={}){
  const w=open(buffer),rate=w.sampleRate,frames=w.frames,channels=w.channels;
  if(frames*channels>15000000)throw Error("Repair limit: 15 million channel samples (about 2m50s stereo at 44.1 kHz).");
  if(rate<8000||rate>192000||!["dehum","declick","decrackle","declip","deess","dialogue","tail","spectral-region"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1)throw Error("Invalid repair settings.");
@@ -327,11 +332,14 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
   }
   return y;
  });
+ // Rebuilt peaks may pass full scale. With `fit`, both files are lowered by one amount, so they still add up.
+ let peak=0;if(fit&&mode==="declip")for(let c=0;c<channels;c++)for(let i=0;i<frames;i++)peak=Math.max(peak,Math.abs(result[c][i]),Math.abs(source[c][i]-result[c][i]));
+ const {gain,loweredDb,loweredNote}=lowering(peak,"Both files were");
  const outputs=[];
- for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]],["removed-residual",(i,c)=>source[c][i]-result[c][i]]]){
+ for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]*gain],["removed-residual",(i,c)=>(source[c][i]-result[c][i])*gain]]){
   const o=encode({sampleRate:rate,channels,frames,readAt},"wav32f");outputs.push({name,buffer:o.buffer,outOfRangeSamples:o.outOfRangeSamples});
  }
- return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,note:notes[mode]};
+ return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,loweredDb,loweredNote,note:notes[mode]+(loweredNote&&" "+loweredNote)};
 }
 function spectrogramPreview(buffer,{columns=160,rows=80}={}){
  const w=open(buffer);
@@ -546,5 +554,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

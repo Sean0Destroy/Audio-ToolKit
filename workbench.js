@@ -114,7 +114,7 @@
   if(mode==='denoise')Object.assign(options,{noiseStart:num('restore-start'),noiseEnd:num('restore-end'),maxReductionDb:num('restore-max')});
   if(mode==='dehum')Object.assign(options,{mainsHz:num('restore-hum'),harmonics:num('restore-harm'),q:num('restore-q')});
   if(mode==='declick'||mode==='decrackle')options.sensitivity=num('restore-sens');
-  if(mode==='declip')Object.assign(options,{clipLevel:num('restore-clip'),clipMax:num('restore-clipmax')});
+  if(mode==='declip')Object.assign(options,{clipLevel:num('restore-clip'),clipMax:num('restore-clipmax'),fit:true});
   if(mode==='deess')Object.assign(options,{essThreshold:num('restore-ess'),essReduction:num('restore-essmax')});
   if(mode==='spectral-region')Object.assign(options,{start:num('restore-t0'),end:num('restore-t1'),bandLow:num('restore-f0'),bandHigh:num('restore-f1'),bandReduction:num('restore-band')});
   const r=await process(await read(f),matrix.includes(mode)?'restore':'repair',options);result=r;
