@@ -30,13 +30,16 @@ self.onmessage=async event=>{
   for(let c=0;c<work.length;c++){
    let state=new ort.Tensor('float32',start.slice(),[start.length]);
    const x=TLStems.resample(work[c],rate,48000);
-   const y=await D.enhance(x,async frame=>{
-    const input=new ort.Tensor('float32',frame,[1,1,D.BINS,2]),out=await session.run({[specIn]:input,[stateIn]:state});
-    // Freed at once: a long recording has over a hundred thousand frames.
-    input.dispose?.();state.dispose?.();state=out[stateOut];
-    const clean=out[specOut].data;out[specOut].dispose?.();return clean;
-   },(i,n)=>{if(i%100&&i!==n)return;const done=c*n+i,total=work.length*n;report('Cleaning speech',done,total,done>=200&&done<total?(performance.now()-began)/1000/done*(total-done):null);});
-   state.dispose?.();
+   // Freed at once: a long recording has over a hundred thousand frames. The finally blocks cover a run that fails.
+   let y;
+   try{y=await D.enhance(x,async frame=>{
+    const input=new ort.Tensor('float32',frame,[1,1,D.BINS,2]);let out;
+    try{out=await session.run({[specIn]:input,[stateIn]:state});}finally{input.dispose?.();}
+    state.dispose?.();state=out[stateOut];
+    // Copied before freeing: the runtime may reuse a freed tensor's memory.
+    const clean=out[specOut].data.slice();out[specOut].dispose?.();return clean;
+   },(i,n)=>{if(i%100&&i!==n)return;const done=c*n+i,total=work.length*n;report('Cleaning speech',done,total,done>=200&&done<total?(performance.now()-began)/1000/done*(total-done):null);});}
+   finally{state.dispose?.();}
    const back=TLStems.resample(y,48000,rate),fit=new Float32Array(frames);fit.set(back.subarray(0,frames));cleaned.push(fit);
   }
   await session.release?.();
