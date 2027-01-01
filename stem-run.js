@@ -74,5 +74,7 @@
   }
   return {run,stop};
  }
- return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,duration,timeLeft,create};
+ // Says that the parts were turned down so nothing clips. Empty when nothing was changed.
+ function loweredNote(db,count){if(!(db<0))return '';return (count>1?'All parts were lowered by the same ':'The level was lowered by ')+(db>-.05?'less than 0.1':(-db).toFixed(1))+' dB so nothing clips.';}
+ return {RATE,SEGMENT,FELL_BACK,parts,saving,speedNote,bestBlocker,loweredNote,duration,timeLeft,create};
 })();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStemRun=api;})(typeof globalThis!=='undefined'?globalThis:this);

@@ -110,7 +110,7 @@ async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.fl
  if(!source||!Number.isInteger(source.frames)||source.frames<1||source.frames>RATE*600||typeof source.chunk!=="function"||!Number.isInteger(segment)||segment<4||segment>SEGMENT||!Number.isInteger(overlap)||overlap<1||overlap>=segment/2)throw Error("Invalid streaming separation input.");
  if(vocalsOnly&&(rows!==4||!["vocals","instrumental","both"].includes(mode)))throw Error("The vocal specialist exports vocals and instrumental only.");
  const plan=estimate(source.frames,rows,mode,format,budgetMiB),h=wavHeader(source.frames,format),stride=segment-overlap,frames=source.frames,total=1+Math.max(0,Math.ceil((frames-segment)/stride)),scale=1/(source.inputGain||1);
- const states=plan.labels.map(name=>({name,row:LABELS[rows].indexOf(name),tail:new Float32Array(2*overlap),outOfRangeSamples:0,clippedSamples:0,parts:[h.buffer],framesWritten:0}));
+ const states=plan.labels.map(name=>({name,row:LABELS[rows].indexOf(name),tail:new Float32Array(2*overlap),outOfRangeSamples:0,clippedSamples:0,rail:[],kept:0,parts:[h.buffer],framesWritten:0}));
  for(let step=0;step<total;step++){
   if(isCancelled())throw Error("Separation cancelled.");
   const start=step*stride,count=Math.min(segment,frames-start),last=step===total-1,emit=last?count:stride;
@@ -125,16 +125,37 @@ async function streamSeparate(source,rows,infer,{segment=SEGMENT,overlap=Math.fl
     let v=raw(s,c,i);if(step>0&&i<overlap){const a=(i+.5)/overlap;v=s.tail[c*overlap+i]*(1-a)+v*a;}v*=scale;
     if(!Number.isFinite(v))throw Error("Nonfinite restored output.");if(Math.abs(v)>1)s.outOfRangeSamples++;
     if(format==="float32"){d.setFloat32(p,v,true);if(!Number.isFinite(d.getFloat32(p,true)))throw Error("Float output overflow.");}
-    else{const full=2**(h.bits-1),q=Math.round(v*full),clamped=Math.max(-full,Math.min(full-1,q));if(clamped!==q)s.clippedSamples++;if(format==="pcm16")d.setInt16(p,clamped,true);else{d.setUint8(p,clamped);d.setUint8(p+1,clamped>>8);d.setUint8(p+2,clamped>>16);}}
+    else{const full=2**(h.bits-1),q=Math.round(v*full),clamped=Math.max(-full,Math.min(full-1,q));if(clamped!==q)s.clippedSamples++;if(clamped===full-1||clamped===-full){if(!(s.kept&16383))s.rail.push(new Float32Array(16384));s.rail[s.kept>>>14][s.kept++&16383]=v;}if(format==="pcm16")d.setInt16(p,clamped,true);else{d.setUint8(p,clamped);d.setUint8(p+1,clamped>>8);d.setUint8(p+2,clamped>>16);}}
    }
    if(!last)for(let c=0;c<2;c++)for(let j=0;j<overlap;j++)s.tail[c*overlap+j]=raw(s,c,stride+j);
    s.parts.push(block);s.framesWritten+=emit;onBlock(s.name,emit);
   }
   onProgress(step+1,total);
  }
- return {frames,sampleRate:RATE,chunks:total,sourceRate:source.sourceRate,sourceChannels:source.sourceChannels,inputGain:source.inputGain||1,format,estimatedBytes:plan.bytes,outputs:states.map(s=>{if(s.framesWritten!==frames)throw Error("Stem frame mismatch.");return {name:s.name,parts:s.parts,outOfRangeSamples:s.outOfRangeSamples,clippedSamples:s.clippedSamples,bytes:h.bytes};})};
+ return {frames,sampleRate:RATE,chunks:total,sourceRate:source.sourceRate,sourceChannels:source.sourceChannels,inputGain:source.inputGain||1,format,estimatedBytes:plan.bytes,outputs:states.map(s=>{if(s.framesWritten!==frames)throw Error("Stem frame mismatch.");return {name:s.name,parts:s.parts,outOfRangeSamples:s.outOfRangeSamples,clippedSamples:s.clippedSamples,rail:s.rail,bytes:h.bytes};})};
 }
- // A graphics chip can fail without saying so. Channels of what went in and what came back.
+ // When any part would clip, every part is lowered by the same amount, so they still add up. Returns the change in dB.
+// `rail` holds the true value of each sample written at full scale, in writing order, in blocks of 16384.
+function fitFullScale(outputs,format='pcm24'){
+ if(format==='float32'||!outputs.some(o=>o.clippedSamples))return 0;
+ const width=format==='pcm16'?2:3,full=2**(8*width-1);
+ let peak=1;for(const o of outputs)for(const block of o.rail)for(const v of block)peak=Math.max(peak,Math.abs(v));
+ const gain=(full-1)/full/peak;
+ for(const o of outputs){
+  let at=0;
+  for(let b=1;b<o.parts.length;b++){
+   const u=new Uint8Array(o.parts[b]);
+   for(let p=0;p<u.length;p+=width){
+    let q=width===2?(u[p]|u[p+1]<<8)<<16>>16:(u[p]|u[p+1]<<8|u[p+2]<<16)<<8>>8;
+    const v=q===full-1||q===-full?o.rail[at>>>14][at++&16383]:q/full;
+    q=Math.round(v*gain*full);u[p]=q;u[p+1]=q>>8;if(width===3)u[p+2]=q>>16;
+   }
+  }
+  o.clippedSamples=0;
+ }
+ return 20*Math.log10(gain);
+}
+// A graphics chip can fail without saying so. Channels of what went in and what came back.
 function refuseAbsurd(input,output){
  let loud=.01,top=0;
  for(const c of input)for(let i=0;i<c.length;i++)loud=Math.max(loud,Math.abs(c[i]));
@@ -151,5 +172,5 @@ function missingPart(mix,voice){
  if(v<all*1e-3)return 'Little or no voice was found. If this song has singing, listen to the result or try Fast.';
  return rest<all*1e-3?'Little or no music was found. If this song has instruments, listen to the result or try Fast.':'';
 }
-return {refuseAbsurd,missingPart,RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
+return {refuseAbsurd,missingPart,fitFullScale,RATE,SEGMENT,MAX_SECONDS,FAST_OVERLAP,prepare,resample,separate,outputs,sourceLong,wavHeader,estimate,selectOutputs,streamSeparate};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio,typeof module!=='undefined'&&module.exports?require('./tools.js'):root.TLTools);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLStems=api;})(typeof globalThis!=='undefined'?globalThis:this);

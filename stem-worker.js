@@ -136,9 +136,10 @@ self.onmessage=async event=>{
    part++;
   }
   const result={...runs[0],outputs:runs.flatMap(r=>r.outputs)};
-  const outputs=result.outputs.map(({parts,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
+  const loweredDb=TLStems.fitFullScale(result.outputs,format);
+  const outputs=result.outputs.map(({parts,rail,...meta})=>({...meta,blob:new Blob(parts,{type:'audio/wav'})}));
   const {outputs:discard,...meta}=result;
-  self.postMessage({type:'done',meta,outputs});
+  self.postMessage({type:'done',meta:{...meta,loweredDb},outputs});
  }catch(err){
   // On the graphics chip, the page replaces this worker and runs the job again on the processor.
   // Nothing is released first: releasing a broken chip session can hang.

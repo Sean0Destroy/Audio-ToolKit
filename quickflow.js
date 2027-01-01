@@ -166,7 +166,7 @@
   }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning||'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:[m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning,m.meta?.loweredDb&&S.loweredNote(m.meta.loweredDb,m.outputs.length)].filter(Boolean).join(' '),items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
