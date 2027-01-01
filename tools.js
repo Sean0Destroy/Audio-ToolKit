@@ -120,7 +120,7 @@ function browserBench({rate=48000,block=128,channels=2,calls=300,warmup=30,workl
 }
 function readBenchReport(report){
  if(!report||typeof report!=="object"||Array.isArray(report))throw Error("Expected a PluginBench JSON object.");
- const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?report.plugin.slice(0,180):"Unnamed effect"};
+ const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?cleanName(report.plugin).slice(0,180):"Unnamed effect"};
  const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
  for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
  for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);

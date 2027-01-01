@@ -167,3 +167,9 @@ test('a device that cannot run Best is told why, keeps Fast and downloads nothin
  assert.equal(p.radio('best').disabled,true,'it stays off after a file is chosen');assert.equal(p.speeds.querySelector('input:checked').value,'fast');
  assert.match(p.el('consent-title').textContent,/166 MB/);assert.deepEqual(p.workers,[]);
 });
+test('hidden characters never reach a download name',()=>{
+ // A right-to-left override makes "gnp.wav" read as "wav.png"; the others are invisible controls.
+ for(const hidden of ['\u202e','\u2066','\u200f','\u0085','\u007f','\u0007'])assert.equal(F.outputName('song'+hidden+'gnp.wav','instrumental').includes(hidden),false,'U+'+hidden.charCodeAt(0).toString(16));
+ assert.equal(F.outputName('song\u202egnp.wav','instrumental'),'songgnp - instrumental.wav');
+ assert.equal(F.outputName('Été 2026.flac','vocals'),'Été 2026 - vocals.wav');
+});

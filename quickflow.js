@@ -5,7 +5,8 @@
  const megabytes=b=>(b/1e6).toFixed(b<1e7?1:0)+' MB';
  // "My Song.mp3" + "instrumental" -> "My Song - instrumental.wav", safe on every desktop file system.
  function outputName(source,kind,ext='wav'){
-  const base=String(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
+  const T=typeof require==='function'?require('./tools.js'):globalThis.TLTools;
+  const base=T.cleanName(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
   return (base||'audio')+' - '+kind+'.'+ext;
  }
  function describe(info){return [clock(info.seconds),info.channels===1?'Mono':'Stereo',(info.rate/1000)+' kHz',info.bits+'-bit'+(info.float?' float':'')];}

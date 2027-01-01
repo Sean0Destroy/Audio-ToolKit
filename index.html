@@ -858,7 +858,7 @@ function browserBench({rate=48000,block=128,channels=2,calls=300,warmup=30,workl
 }
 function readBenchReport(report){
  if(!report||typeof report!=="object"||Array.isArray(report))throw Error("Expected a PluginBench JSON object.");
- const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?report.plugin.slice(0,180):"Unnamed effect"};
+ const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?cleanName(report.plugin).slice(0,180):"Unnamed effect"};
  const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
  for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
  for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);
@@ -2314,7 +2314,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  const megabytes=b=>(b/1e6).toFixed(b<1e7?1:0)+' MB';
  // "My Song.mp3" + "instrumental" -> "My Song - instrumental.wav", safe on every desktop file system.
  function outputName(source,kind,ext='wav'){
-  const base=String(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
+  const T=typeof require==='function'?require('./tools.js'):globalThis.TLTools;
+  const base=T.cleanName(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
   return (base||'audio')+' - '+kind+'.'+ext;
  }
  function describe(info){return [clock(info.seconds),info.channels===1?'Mono':'Stereo',(info.rate/1000)+' kHz',info.bits+'-bit'+(info.float?' float':'')];}
