@@ -68,7 +68,7 @@
   repair:{name:'Repair audio',intro:'Fix mains hum, clicks, crackle or clipped peaks.',noun:'clip',legend:'What is wrong with it?',
    choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Short clicks and pops, up to about 0.7 ms (0.3 ms in files above 96 kHz).'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
    consent:()=>null,steps:()=>['Read your clip','Repair it'],advanced:['restoration-studio.html','Advanced'],
-   fine:'For short clips: up to about 2 minutes 50 seconds of stereo.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
+   fine:'For short clips: up to about 2 minutes 50 seconds of stereo. Click and crackle repair can take a minute or more on long or high-rate files.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
  };
  const REPAIR_SAMPLES=15000000,REPAIR_LIMIT='Repair works on short clips, up to about 2 minutes 50 seconds of stereo. ';
  // The converter's own envelope (formats.js): decoded size at the output rate must stay under 128 MiB.
