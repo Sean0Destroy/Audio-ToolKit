@@ -19,3 +19,10 @@ test('the tool pages allow no inline styles beyond their own style block, and th
   assert.doesNotMatch(html,/\sstyle="/,page);
  }
 });
+
+// On long or high-rate files Clicks and Crackle run for a minute or more: every place that starts them says so first.
+test('the wait for click and crackle repair is said wherever it can be started',()=>{
+ const line=/Click and crackle repair can take a minute or more on long or high-rate files\./;
+ assert.match(require('../quickflow.js').TASKS.repair.fine,line);
+ for(const page of ['index.template.html','index.html','restoration-studio.html'])assert.match(read(page),line,page);
+});
