@@ -55,7 +55,7 @@
   }
   const suggested=[],notes=[];
   if(plateaus>0){suggested.push({mode:'declip',amount:.65,clipLevel:.98,clipMax:32});notes.push('Possible clipped plateaus; inspect before repair. Loud music can also trigger this check.');}
-  if(clicks>0){suggested.push({mode:'declick',amount:.65,sensitivity:2});notes.push('Isolated spike candidates; verify they are not wanted transients.');}
+  if(clicks>0){suggested.push({mode:'declick',amount:.65,sensitivity:2});notes.push('One-sample spikes found; the scan does not count wider clicks. Verify they are not wanted transients.');}
   const strongest=hum.sort((x,y)=>y.amplitude-x.amplitude)[0];
   if(strongest&&strongest.amplitude>.002&&strongest.prominenceDb>=14){suggested.push({mode:'dehum',amount:.75,mainsHz:strongest.hz,harmonics:3,q:35});notes.push('Prominent '+strongest.hz+' Hz tone; could be mains hum or musical content.');}
   if(dc.some(x=>Math.abs(x)>.01))notes.push('DC offset detected; dialogue preset contains a high-pass filter, but it is not a transparent DC-only correction.');
