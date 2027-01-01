@@ -41,11 +41,14 @@ self.onmessage=async event=>{
   for(let s=0;s<starts.length;s++){
    report('Rebuilding the voice',s,starts.length,s?(performance.now()-began)/1000/s*(starts.length-s):null);
    const start=starts[s],part=x.subarray(start,Math.min(x.length,start+SEGMENT)),spec=magnitude(part);
-   const mel=(await analysis.run({sp:new ort.Tensor('float32',spec.data,[1,1,spec.frames,BINS])})).mel.data;
+   const sp=new ort.Tensor('float32',spec.data,[1,1,spec.frames,BINS]);let heard;
+   try{heard=(await analysis.run({sp})).mel;}finally{sp.dispose?.();}
    // The vocoder takes an even number of frames; an added frame of zeros matches the original padding.
    const frames=spec.frames+spec.frames%2,power=new Float32Array(frames*128);
-   for(let i=0;i<spec.frames*128;i++)power[i]=10**Math.min(mel[i],5);
-   const voice=(await vocoder.run({mel:new ort.Tensor('float32',power,[1,1,frames,128])})).wav.data;
+   try{const mel=heard.data;for(let i=0;i<spec.frames*128;i++)power[i]=10**Math.min(mel[i],5);}finally{heard.dispose?.();}
+   const input=new ort.Tensor('float32',power,[1,1,frames,128]);let voice;
+   // Copied before freeing: the runtime may reuse a freed tensor's memory.
+   try{const made=(await vocoder.run({mel:input})).wav;voice=made.data.slice();made.dispose?.();}finally{input.dispose?.();}
    let peak=1;for(const v of voice){if(!Number.isFinite(v))throw Error('The model produced invalid numbers.');peak=Math.max(peak,Math.abs(v));}
    const skip=Math.max(0,Math.floor((voice.length-part.length)/2));
    for(let i=0;i<part.length;i++){const v=(voice[skip+i]||0)/peak,w=s&&i<OVERLAP?(i+.5)/OVERLAP:1;out[start+i]=out[start+i]*(1-w)+v*w;}
