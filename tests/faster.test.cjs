@@ -49,7 +49,7 @@ const never=new Promise(()=>{});
 const HOST={'analyzer.js':'TLAudio','tools.js':'TLTools','stems.js':'TLStems'};
 
 // `gpu`: 'none' (no WebGPU), a function, or an adapter/null. `onGpu(n)`: what segment n does on the chip.
-function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,silentlyOnCpu}={}){
+function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,silentlyOnCpu,modelSize}={}){
  const log={workers:[],fetched:[],sessions:[],timers:new Set()};let time=0;
  class Worker{
   constructor(){
@@ -80,7 +80,7 @@ function rig({gpu=chip,onGpu,createFails,onCpu,downloadFails,silentlyOnCpu}={}){
    };
    vm.createContext(box);vm.runInContext(read('stem-worker.js'),box);
    // Pins point at the fake bytes, so the real download-and-verify code still runs.
-   const models=vm.runInContext('TLModels',box);for(const f of Object.values(models.runtime.ort).flatMap(Object.values)){f.sha256=HASH;f.max=BYTES.length;}for(const m of Object.values(models.models))m.sha256=HASH;
+   const models=vm.runInContext('TLModels',box);for(const f of Object.values(models.runtime.ort).flatMap(Object.values)){f.sha256=HASH;f.max=BYTES.length;}for(const m of Object.values(models.models)){m.sha256=HASH;if(modelSize)m.size=modelSize;}
    this.box=box;
   }
   postMessage(data){queueMicrotask(()=>{if(!this.dead)this.box.onmessage({data});});}
@@ -105,6 +105,18 @@ for(const [name,gpu] of [['no navigator.gpu','none'],['a null adapter',null],['a
   assert.deepEqual(r.log.sessions.map(s=>s.providers),[['wasm']]);assert.ok(r.seen.some(s=>s.device==='cpu'));assert.ok(r.seen.every(s=>!s.notice));await levelIs(result,.25);
  });
 }
+test('impossible levels from the graphics chip are refused and the processor takes over',async()=>{
+ const r=rig({onGpu:(index,make)=>make(50)}),result=await r.run();
+ assert.deepEqual([result.device,result.fellBack],['cpu',true]);assert.match(r.log.reason,/impossible levels/);await levelIs(result,.25);
+});
+test('the worker lowers its parts together and says by how much',async()=>{
+ const r=rig({gpu:'none',onCpu:(index,make)=>make(6)}),result=await r.run({mode:'both',format:'pcm24'});
+ assert.ok(Math.abs(result.meta.loweredDb+1.58)<.01,'lowered by '+result.meta.loweredDb);
+ assert.deepEqual(Array.from(result.outputs,o=>[o.clippedSamples,'rail' in o]),[[0,false],[0,false]]);
+});
+test('a model download longer than the pinned size is stopped',async()=>{
+ await assert.rejects(rig({gpu:'none',modelSize:BYTES.length-1}).run(),/Model download too large/);
+});
 test('a working graphics chip is used, with graph optimization off',async()=>{
  const r=rig(),result=await r.run();
  assert.deepEqual([result.device,result.fellBack,r.log.workers.length],['gpu',false,1]);

@@ -12,15 +12,17 @@
   if(head.length<8)return null;
   // SBR streams announce half the rate they play at, so a low AAC rate cannot be trusted.
   const aac=rate=>rate>24000?{rate}:null;
+  // A damaged file can state a rate of nothing.
+  const found=rate=>rate>0&&Number.isFinite(rate)?{rate}:null;
   if(text(head,0)==='fLaC'){const d=await bytes(at+18,4);return d.length<4?null:{rate:d[0]<<12|d[1]<<4|d[2]>>4,bits:((d[2]&1)<<4|d[3]>>4)+1};}
-  if(text(head,0)==='OggS'){const page=await bytes(at,400),p=27+page[26];if(text(page,p+1,6)==='vorbis')return {rate:le(page,p+12)};return text(page,p,8)==='OpusHead'?{rate:48000}:null;}
+  if(text(head,0)==='OggS'){const page=await bytes(at,400),p=27+page[26];if(text(page,p+1,6)==='vorbis')return page.length<p+16?null:found(le(page,p+12));return text(page,p,8)==='OpusHead'?{rate:48000}:null;}
   if(text(head,0)==='RIFF'||text(head,0)==='FORM'){
    const riff=text(head,0)==='RIFF';
    for(let p=at+12,n=0;n<1000&&p+8<=blob.size;n++){
     const h=await bytes(p,26),len=riff?le(h,4):be(h,4);
-    if(riff&&text(h,0)==='fmt ')return {rate:le(h,12)};
+    if(riff&&text(h,0)==='fmt ')return h.length<16?null:found(le(h,12));
     // AIFF stores the rate as an 80-bit float.
-    if(!riff&&text(h,0)==='COMM')return {rate:Math.round(be(h,18)*2**((be(h,16,2)&32767)-16383-31))};
+    if(!riff&&text(h,0)==='COMM')return h.length<22?null:found(Math.round(be(h,18)*2**((be(h,16,2)&32767)-16383-31)));
     p+=8+len+len%2;
    }
    return null;
@@ -31,8 +33,9 @@
    for(const moov of await find(0,blob.size,'moov'))for(const trak of await find(...moov,'trak')){
     const mdia=await inner(trak,'mdia'),hdlr=await inner(mdia,'hdlr'),mdhd=await inner(mdia,'mdhd');
     if(!hdlr||!mdhd||text(await bytes(hdlr[0]+8,4),0)!=='soun')continue;
-    const d=await bytes(mdhd[0],24),rate=be(d,d[0]===1?20:12),stsd=await inner(await inner(await inner(mdia,'minf'),'stbl'),'stsd');
-    return stsd&&text(await bytes(stsd[0]+12,4),0)==='mp4a'?aac(rate):{rate};
+    const d=await bytes(mdhd[0],24);if(d.length<(d[0]===1?24:16))return null;
+    const rate=be(d,d[0]===1?20:12),stsd=await inner(await inner(await inner(mdia,'minf'),'stbl'),'stsd');
+    return stsd&&text(await bytes(stsd[0]+12,4),0)==='mp4a'?aac(rate):found(rate);
    }
    return null;
   }
@@ -94,7 +97,7 @@
   const fadeFrames=()=>Math.round(source.rate*fadeMs()/1000);
   const parts=()=>E.segments(mode(),picker.ranges,source.frames,source.rate);
 
-  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();a.onerror=null;if(a.fallbackUrl){URL.revokeObjectURL(a.fallbackUrl);a.fallbackUrl=null;}a.removeAttribute('src');el('download').removeAttribute('href');}
+  function stale(){if(url)URL.revokeObjectURL(url);url='';el('result').hidden=true;const a=el('result-audio');a.pause();T.previewFallback(a,null);a.removeAttribute('src');el('download').removeAttribute('href');}
   function update(){
    edits++;stale();say('message','');
    let text,ok=false;
@@ -145,19 +148,20 @@
    const mine=token,live=()=>mine===token;picker.pause();stale();
    const busy=v=>{state=v?'working':'setup';for(const x of flow.querySelectorAll('[data-el="panel"] button,[data-el="panel"] input,[data-el="panel"] select,[data-el="replace"]'))x.disabled=v;};
    try{
-    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Saving…');
-    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Saving: '+Math.floor(100*i/n)+'%')});
+    const list=parts(),fade=fadeFrames(),format=el('format').value,made=edits;busy(true);say('message','Preparing the file…');
+    const out=await E.renderSegments(source,list,{fade,format,live,onProgress:(i,n)=>say('message','Preparing: '+Math.floor(100*i/n)+'%')});
     busy(false);if(!out||!live())return;
     // The waveform stays usable while saving, so the selection may have moved on.
-    const changed=made!==edits;update();if(changed)return say('message','The selection changed while saving. Press Save WAV again.');
+    const changed=made!==edits;update();if(changed)return say('message','The selection changed meanwhile. Press “Make the trimmed file” again.');
     url=URL.createObjectURL(out.blob);
-    const audio=el('result-audio');T.previewFallback(audio,out.blob);audio.src=url;
+    const audio=el('result-audio');audio.src=url;T.previewFallback(audio,out.blob);
     el('download').href=url;el('download').download=F.outputName(file.name,'trimmed');
     el('facts').textContent=[clock(out.frames,out.rate),out.rate/1000+' kHz',out.channels===1?'mono':'stereo',{wav16:'16-bit',wav24:'24-bit',wav32f:'32-bit float'}[format],F.megabytes(out.blob.size)].join(' · ')+(out.clippedSamples?' · '+out.clippedSamples+' samples went over full scale and were limited to it':'')+'. Your original file is unchanged.';
-    el('result').hidden=false;say('message','Your trimmed audio is ready.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
+    el('result').hidden=false;say('message','Your trimmed audio is ready. Nothing is saved yet.');el('download').focus({preventScroll:true});el('result').scrollIntoView({block:'nearest'});
    }catch(e){busy(false);if(live()){update();say('message',e.message,true);}}
   }
 
+  el('download').before?.(T.previewButton(el('result-audio')));
   el('input').addEventListener('change',()=>choose(el('input').files[0]));
   el('replace').addEventListener('click',()=>el('input').click());
   el('another').addEventListener('click',()=>{if(state!=='working'){reset();el('title').focus({preventScroll:true});scrollTo(0,0);}});

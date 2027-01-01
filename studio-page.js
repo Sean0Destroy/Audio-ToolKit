@@ -40,7 +40,9 @@
  function clear(){for(const url of urls)URL.revokeObjectURL(url);urls=[];outputs=[];report=null;$('outputs').replaceChildren();$('zip').disabled=true;$('report').disabled=true;$('progress').value=0;}
  function save(blob,name){const url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
  function json(data,name){save(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),name);}
- function displayOutput(item,original=false){const card=node('div',undefined,'output'),audio=node('audio');audio.controls=true;audio.preload='none';audio.src=URL.createObjectURL(item.blob);urls.push(audio.src);if(!original)TLTools.previewFallback(audio,item.blob);card.append(node('strong',item.name+' · '+(item.blob.size/1048576).toFixed(1)+' MiB'),audio);if(!original)card.append(button('Download WAV',()=>save(item.blob,item.name)));$('outputs').append(card);}
+ function displayOutput(item,original=false){const card=node('div',undefined,'output'),audio=node('audio');audio.controls=true;audio.preload='none';audio.src=URL.createObjectURL(item.blob);urls.push(audio.src);card.append(node('strong',item.name+' · '+(item.blob.size/1048576).toFixed(1)+' MiB'),audio);if(original)card.append(TLTools.resultActions(audio));else{const keep=button('Download WAV',()=>save(item.blob,item.name));keep.className='';card.append(TLTools.resultActions(audio,keep));}$('outputs').append(card);if(!original)TLTools.previewFallback(audio,item.blob);}
+ // A changed setting takes the old results away, so nothing out of date is left to save.
+ function changed(){if(busy||!outputs.length&&!report)return;clear();status('Settings changed. Run it again to hear and save the new result.');}
  function stop(){epoch++;if(worker)worker.terminate();worker=null;setBusy(false);}
  function launch(type,payload,script='studio-worker.js',original=null){
   if(busy)return;
@@ -50,8 +52,8 @@
    worker=new Worker(script);
    worker.onmessage=e=>{if(run!==epoch)return;const m=e.data;
     if(m.type==='status'){status(m.message);if(m.max>0){$('progress').max=m.max;$('progress').value=m.progress||0;}else $('progress').removeAttribute('value');}
-    else if(m.type==='scan'){suggested=m.report.suggested;$('scan-result').textContent=['Possible clipping plateaus: '+m.report.plateauCandidates,'Isolated spike candidates: '+m.report.clickCandidates,...m.report.notes,'Suggested stages: '+(suggested.map(s=>labels[s.mode]).join(' → ')||'none')].join('\n');report={operation:'scan',...m.report};status('Scan complete. No audio changed.');$('progress').max=1;$('progress').value=1;stop();}
-    else if(m.type==='done'){outputs=m.outputs;report={app:'Tone Legion AudioToolkit',version:'0.9.0',...m.meta};if(original)displayOutput({name:'Original · '+original.name,blob:original},true);outputs.forEach(x=>displayOutput(x));status(m.meta.files?[m.meta.successful+' / '+m.meta.total+' files rendered.',...m.meta.files.map(f=>f.ok?f.source+' → '+f.output:f.source+' · ERROR: '+f.error)].join('\n'):[outputs.length+' output(s) ready.',m.meta.note||'Review the result before using it.'].join('\n'));$('progress').max=1;$('progress').value=1;stop();}
+    else if(m.type==='scan'){suggested=m.report.suggested;$('scan-result').textContent=['Possible clipping plateaus: '+m.report.plateauCandidates,'One-sample spikes (wider clicks are not counted): '+m.report.clickCandidates,...m.report.notes,'Suggested stages: '+(suggested.map(s=>labels[s.mode]).join(' → ')||'none')].join('\n');report={operation:'scan',...m.report};status('Scan complete. No audio changed.');$('progress').max=1;$('progress').value=1;stop();}
+    else if(m.type==='done'){outputs=m.outputs;report={app:'Tone Legion AudioToolkit',version:'0.9.0',...m.meta};if(original)displayOutput({name:'Original · '+original.name,blob:original},true);outputs.forEach(x=>displayOutput(x));status(m.meta.files?[m.meta.successful+' / '+m.meta.total+' files rendered.',...m.meta.files.map(f=>f.ok?f.source+' → '+f.output+(f.loweredNote?' · '+f.loweredNote:''):f.source+' · ERROR: '+f.error)].join('\n'):[outputs.length+' output(s) ready.',m.meta.note||'Review the result before using it.'].join('\n'));$('progress').max=1;$('progress').value=1;stop();}
     else if(m.type==='error'){status('Error: '+m.message);stop();}
    };
    worker.onerror=e=>{if(run!==epoch)return;status('Worker failed: '+(e.message||'unsupported browser or insufficient memory'));stop();};
@@ -75,5 +77,7 @@
  $('clear').addEventListener('click',()=>{if(!busy){clear();status('Results cleared.');}});
  $('zip').addEventListener('click',async()=>{if(busy||!outputs.length)return;setBusy(true);$('cancel').disabled=true;try{const entries=[];for(const x of outputs)entries.push({name:x.name,buffer:await x.blob.arrayBuffer()});save(new Blob([TLTools.zipStore(entries)],{type:'application/zip'}),'restoration-job.zip');}catch(e){status('ZIP unavailable: '+e.message);}finally{setBusy(false);}});
  $('report').addEventListener('click',()=>{if(report)json(report,'restoration-job-report.json');});
+ for(const id of ['panel-chain','panel-batch','panel-mix','panel-speech'])for(const type of ['input','change'])$(id).addEventListener(type,changed);
+ for(const id of ['stages','load-preset','add-stage','use-suggestions'])$(id).addEventListener('click',event=>{if(id!=='stages'||event.target.tagName==='BUTTON')changed();});
  renderStages();renderTracks();
 })();

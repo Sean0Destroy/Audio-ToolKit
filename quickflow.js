@@ -5,7 +5,8 @@
  const megabytes=b=>(b/1e6).toFixed(b<1e7?1:0)+' MB';
  // "My Song.mp3" + "instrumental" -> "My Song - instrumental.wav", safe on every desktop file system.
  function outputName(source,kind,ext='wav'){
-  const base=String(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
+  const T=typeof require==='function'?require('./tools.js'):globalThis.TLTools;
+  const base=T.cleanName(source).replace(/\.[a-z0-9]{1,5}$/i,'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/^[\s.]+|[\s.]+$/g,'').slice(0,80).trim();
   return (base||'audio')+' - '+kind+'.'+ext;
  }
  function describe(info){return [clock(info.seconds),info.channels===1?'Mono':'Stereo',(info.rate/1000)+' kHz',info.bits+'-bit'+(info.float?' float':'')];}
@@ -36,8 +37,8 @@
  const TASKS={
   trim:{name:'Trim audio',advanced:['editor.html','Advanced'],screen:true},
   'remove-vocals':{name:'Remove vocals',
-   best:{label:'Best quality (experimental)',text:'Mel-Band RoFormer, a much larger model. Needs a desktop graphics chip. It was much quicker than Fast on our test Mac and has not been tried on other computers.',
-    consent:['Allow the Best quality download (about 490 MB)','Runs on your graphics chip. The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.']},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
+   best:{label:'Best quality (experimental)',text:'A larger AI model. Cleaner than Fast in our small test (test mixes, one Windows computer). For a desktop computer with a graphics chip and plenty of memory. 464 MB download.',
+    consent:['Allow the Best quality download (about 470 MB)',['Runs on your graphics chip.','In our test, on one Windows computer with one 2-minute song, Chrome used up to 7.7 GB of memory (5.9 GB in use at once) and 3.6 GB of graphics memory.','On our test Mac a 3:12 song took 1 minute 32, download included. Your computer may take much longer.','Tick “Keep the model” below to avoid downloading it again, if there is room.','The AI model (464 MB, by Kimberley Jensen, MIT; ONNX by audiojs) comes from Hugging Face and its engine from jsDelivr. Your song is not sent anywhere.'].join('\n')]},intro:'Turn a song into an instrumental, or keep only the voice.',noun:'song',legend:'What do you want to keep?',
    choices:[['instrumental','The music','An instrumental without the vocals.','Remove vocals','Your instrumental is ready'],['vocals','The vocals','Only the voice, without the music.','Keep only the vocals','Your vocal track is ready'],['both','Both, as two files','One instrumental and one vocal track.','Split vocals and music','Your two tracks are ready']],
    consent:()=>model(166,'song'),cache:true,steps:()=>['Read your song','Load the separation model','Separate the vocals'],advanced:['stem-separator.html','Advanced'],
    fine:'Fast and Fastest run on your processor: on our test Mac that took about twice the length of the song. Best on a computer: phones can run out of memory.',note:'AI separation is an estimate. Traces of the vocal or small artifacts can remain, so listen before you use it.'},
@@ -65,9 +66,9 @@
    consent:()=>CONVERTER,steps:()=>['Load the converter','Convert your file'],advanced:['media-lab.html','Advanced'],
    fine:'Up to 128 MB and 10 minutes. In stereo, MP3, M4A and OGG fit about 6 minutes, 24-bit and FLAC about 8.',note:'Tags and artwork are not copied. MP3, M4A and OGG lose some quality.'},
   repair:{name:'Repair audio',intro:'Fix mains hum, clicks, crackle or clipped peaks.',noun:'clip',legend:'What is wrong with it?',
-   choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Single sharp ticks.'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
+   choices:[['hum60','Mains hum, 60 Hz','The Americas and some of Asia.'],['hum50','Mains hum, 50 Hz','Europe and most other places.'],['declick','Clicks','Short clicks and pops, up to about 0.7 ms (0.3 ms in files above 96 kHz).'],['decrackle','Crackle','Many small ticks, as on vinyl.'],['declip','Clipped peaks','Short flat tops from recording too hot.']].map(([v,n,d])=>[v,n,d,'Repair it','Your repaired audio is ready']),
    consent:()=>null,steps:()=>['Read your clip','Repair it'],advanced:['restoration-studio.html','Advanced'],
-   fine:'For short clips: up to about 2 minutes 50 seconds of stereo.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
+   fine:'For short clips: up to about 2 minutes 50 seconds of stereo. Click and crackle repair can take a minute or more on long or high-rate files.',note:'Automatic repair can mistake sharp notes for clicks, and cannot recover lost detail exactly. Listen before you use it.'}
  };
  const REPAIR_SAMPLES=15000000,REPAIR_LIMIT='Repair works on short clips, up to about 2 minutes 50 seconds of stereo. ';
  // The converter's own envelope (formats.js): decoded size at the output rate must stay under 128 MiB.
@@ -114,7 +115,7 @@
  function deck({title,url,tone,data=null,seconds=0}){
   const el=document.createElement('div');el.className='deck '+tone;
   const button=document.createElement('button');button.type='button';button.className='deck-play';
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);button.append(svg);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.append(path);const word=document.createElement('span');word.className='deck-word';button.append(svg,word);
   const name=document.createElement('strong');name.textContent=title;const time=document.createElement('span');time.className='deck-time';
   const wave=document.createElement('div');wave.className='deck-wave';const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');
   const seek=document.createElement('input');seek.type='range';seek.min=0;seek.max=1000;seek.value=0;seek.setAttribute('aria-label','Position in '+title);wave.append(canvas,seek);
@@ -122,7 +123,7 @@
   el.append(button,name,time,wave,audio);
   const length=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:seconds;
   const draw=()=>{const n=length(),at=n?audio.currentTime/n:0;paint(canvas,data,at,tone);if(document.activeElement!==seek||!audio.paused)seek.value=Math.round(at*1000);seek.setAttribute('aria-valuetext',clock(audio.currentTime)+' of '+clock(n));time.textContent=audio.currentTime>0?clock(audio.currentTime)+' / '+clock(n):n?clock(n):'';};
-  const face=()=>{path.setAttribute('d',audio.paused?ICON.play:ICON.pause);button.setAttribute('aria-label',(audio.paused?'Play ':'Pause ')+title);};
+  const face=()=>{path.setAttribute('d',audio.paused?ICON.play:ICON.pause);word.textContent=audio.paused?'Preview':'Pause';button.setAttribute('aria-label',word.textContent+' '+title);};
   let frame=0;const loop=()=>{draw();if(!audio.paused)frame=requestAnimationFrame(loop);};
   button.addEventListener('click',()=>{if(audio.paused){for(const d of decks)if(d!==api)d.audio.pause();audio.play().catch(()=>{});}else audio.pause();});
   audio.addEventListener('play',()=>{face();cancelAnimationFrame(frame);loop();});audio.addEventListener('pause',()=>{face();draw();});
@@ -130,7 +131,7 @@
   audio.addEventListener('error',()=>{button.disabled=seek.disabled=true;el.classList.add('silent');time.textContent=seconds?clock(seconds):'';button.setAttribute('aria-label','This browser cannot preview '+title);api.failed?.();});
   seek.addEventListener('input',()=>{const n=length();if(n)audio.currentTime=seek.value/1000*n;draw();});
   canvas.repaint=draw;sizes.observe(canvas);face();draw();
-  const api={el,audio,setData(d,s){data=d;if(s)seconds=s;draw();},drop(){audio.pause();audio.removeAttribute('src');audio.load();sizes.unobserve(canvas);el.remove();decks=decks.filter(d=>d!==api);}};
+  const api={el,audio,setData(d,s){data=d;if(s)seconds=s;draw();},use(other){audio.src=other;button.disabled=seek.disabled=false;el.classList.remove('silent');face();draw();},note(text){const p=document.createElement('small');p.className='preview-note';p.textContent=text;el.append(p);},drop(){audio.pause();audio.removeAttribute('src');audio.load();sizes.unobserve(canvas);el.remove();decks=decks.filter(d=>d!==api);}};
   decks.push(api);return api;
  }
 
@@ -166,7 +167,7 @@
   }
   if(!job.live())return null;
   const order=['instrumental','vocals','drums','bass','guitar','piano','other'];
-  return {device:m.device,message:m.fellBack?'The graphics chip did not work, so your processor did the separation.':'',items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
+  return {device:m.device,message:[m.fellBack?'The graphics chip did not work, so your processor did the separation.':m.meta?.warning,m.meta?.loweredDb&&S.loweredNote(m.meta.loweredDb,m.outputs.length)].filter(Boolean).join(' '),items:[...m.outputs].sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name)).map(x=>({kind:x.name,title:PARTS[x.name]||x.name,blob:x.blob,clipped:x.clippedSamples}))};
  }
  const ENGINES={
   'remove-vocals':job=>separate(job,Q.plan({task:'voice',method:job.choice,consent:true,cache:job.cache})),
@@ -229,10 +230,10 @@
    if(!job.live())return null;
    job.show({step:1});
    const hum=job.choice.startsWith('hum');
-   const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice}},()=>{});
+   const m=await ask(job,job.hold(Q.localWorker()),{file:working,options:hum?{job:'repair',mode:'dehum',mainsHz:Number(job.choice.slice(3))}:{job:'repair',mode:job.choice,fit:true}},()=>{});
    if(!hum&&!m.meta.edits)return {items:[],message:'Nothing of that kind was found, so your audio was not changed.'};
    const [fixed,removed]=m.outputs;
-   return {items:[{kind:'repaired',title:'Repaired',blob:fixed.blob},{kind:'removed',title:'What was removed',blob:removed.blob}],message:hum?'':m.meta.edits.toLocaleString('en-US')+(m.meta.edits===1?' sample was':' samples were')+' repaired.'};
+   return {items:[{kind:'repaired',title:'Repaired',blob:fixed.blob},{kind:'removed',title:'What was removed',blob:removed.blob}],message:hum?'':[m.meta.edits.toLocaleString('en-US')+(m.meta.edits===1?' sample was':' samples were')+' repaired.',m.meta.loweredNote].filter(Boolean).join(' ')};
   }
  };
 
@@ -274,11 +275,11 @@
    try{
     const found=await waveform();if(!found||mine!==picked)return;
     const {source,peaks:summary}=found,quarter=Math.round(source.frames/4);
-    if(partOn()&&!partPicker)partPicker=R.create(el('part-picker'),{source,peaks:summary,editor:E,ranges:[{start:quarter,end:Math.max(quarter+1,3*quarter)}],tone:'keep',name:'Part to process',onChange:refresh,onCommit:refresh});
+    if(partOn()&&!partPicker)partPicker=R.create(el('part-picker'),{source,peaks:summary,editor:E,ranges:[{start:quarter,end:Math.max(quarter+1,3*quarter)}],tone:'keep',name:'Part to process',onChange:refresh,onCommit:()=>{outdated();refresh();}});
     if(marking&&steady()&&!noisePicker){
      // Whole ten-thousandths, rounded inwards, so the end never passes the end of the file.
      const write=list=>{const r=list[0];el('from').value=r?String(Math.ceil(r.start/source.rate*1e4)/1e4):'';el('to').value=r?String(Math.floor(r.end/source.rate*1e4)/1e4):'';};
-     noisePicker=R.create(el('noise-picker'),{source,peaks:summary,editor:E,ranges:typedNoise(source),tone:'noise',name:'Noise sample',onChange:write,onCommit:write});
+     noisePicker=R.create(el('noise-picker'),{source,peaks:summary,editor:E,ranges:typedNoise(source),tone:'noise',name:'Noise sample',onChange:write,onCommit:r=>{outdated();write(r);}});
     }
     note('');
    }catch(e){
@@ -317,14 +318,14 @@
   }
   const chosen=()=>task.choices.find(c=>c[0]===choices.querySelector('input:checked').value);
   // Fastest, Fast (the default) and, where there is a larger model, Best quality.
-  let fastNote=null,bestRadio=null;
+  let fastNote=null,bestRadio=null,bestNote=null,noBest='';
   const speed=()=>task.best?el('speeds').querySelector('input:checked').value:'fast';
   const pickSpeed=value=>{el('retry').hidden=true;el('speeds').querySelector('input[value="'+value+'"]').checked=true;ask_consent();refresh();};
   if(task.best)for(const [value,name,text] of [['fastest','Fastest',''],['fast','Fast','The standard setting.'],['best',task.best.label,task.best.text]]){
    const label=document.createElement('label');label.className='qf-choice';
    const radio=document.createElement('input');radio.type='radio';radio.name='speed-'+key;radio.value=value;radio.checked=value==='fast';
    const copy=document.createElement('span'),a=document.createElement('strong'),b=document.createElement('small');a.textContent=name;b.textContent=text;copy.append(a,b);label.append(radio,copy);el('speeds').append(label);
-   if(value==='fastest')fastNote=b;if(value==='best')bestRadio=radio;
+   if(value==='fastest')fastNote=b;if(value==='best'){bestRadio=radio;bestNote=b;}
    radio.addEventListener('change',async()=>{
     say('');el('retry').hidden=true;ask_consent();refresh();
     // The vocal model needs a capable graphics chip: say so before anything large is downloaded.
@@ -334,7 +335,7 @@
   }
   // Ask for a download only when the chosen method needs one, and again only when the download changes.
   function ask_consent(){
-   if(bestRadio){bestRadio.disabled=!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
+   if(bestRadio){bestRadio.disabled=!!noBest||!!task.best.only&&chosen()[0]!==task.best.only;if(bestRadio.disabled&&bestRadio.checked)el('speeds').querySelector('input[value="fast"]').checked=true;}
    const c=speed()==='best'?task.best.consent:task.consent(chosen()[0]);el('consent-box').hidden=!c;el('speed-row').hidden=!task.best;el('cache-row').hidden=!(task.cache||chosen()[0]==='restore');el('range').hidden=!(key==='clean'&&chosen()[0]==='steady');if(!c)return;if(el('consent-title').textContent!==c[0])el('consent').checked=false;el('consent-title').textContent=c[0];el('consent-note').textContent=c[1];}
 
   function say(text,bad=false){el('message').textContent=text;el('message').classList.toggle('bad',bad);}
@@ -350,7 +351,8 @@
    for(const d of decks)d.audio.pause();partPicker?.pause();noisePicker?.pause();strip();refresh();
   }
   function forget(){el('retry').hidden=true;partPicker?.destroy();noisePicker?.destroy();partPicker=noisePicker=loaded=null;marking=false;el('part').checked=false;el('part-picker').hidden=el('noise-picker').hidden=true;el('source').hidden=false;el('mark').setAttribute('aria-expanded','false');note('');if(sourceDeck)sourceDeck.drop();sourceDeck=null;if(sourceUrl)URL.revokeObjectURL(sourceUrl);sourceUrl='';file=info=peaks=seconds=null;picked++;el('file').hidden=true;el('drop').hidden=false;el('input').value='';el('convert-row').hidden=true;el('convert').checked=false;}
-  function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
+  function outdated(){if(state!=='setup'||!results.length)return;dropResults();refresh();strip();}
+  function dropResults(){for(const r of results){r.deck.drop();if(r.url)URL.revokeObjectURL(r.url);if(r.copy)URL.revokeObjectURL(r.copy);}results=[];el('decks').replaceChildren();el('downloads').replaceChildren();if(latest===key)latest=null;}
   async function choose(f){
    if(state==='working'||!f)return;
    dropResults();forget();show('setup');say('');
@@ -435,13 +437,17 @@
    const first=items.length&&!r.actual?await T.wavInfo(items[0].blob):null;if(!live())return;
    stop();latest=key;show('done');
    const length=first?first.seconds:r.actual?.duration??seconds;
-   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+S.duration(took)+'.')+(items.length?' Listen, then download.':'');
+   el('done-title').textContent=items.length?choice[4]:'Nothing needed fixing';el('done-sub').textContent=(took<1?'Finished in under a second.':'Finished in '+S.duration(took)+'.')+(items.length?' Preview first: nothing is saved until you tap Download.':'');
    el('done').classList.toggle('empty',!items.length);
    if(items.length){const url=part?URL.createObjectURL(part.blob):'',original=deck({title:part?'Selected part':'Original',url:url||sourceUrl,tone:'source',data:part?part.peaks:peaks,seconds:length});el('decks').append(original.el);results.push({deck:original,url});}
    let clipped=0,bytes=0;
    items.forEach((item,i)=>{
     const url=URL.createObjectURL(item.blob),d=deck({title:item.title,url,tone:'result',seconds:length});
-    results.push({deck:d,url});el('decks').append(d.el);clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
+    const entry={deck:d,url};results.push(entry);el('decks').append(d.el);
+    // A format this browser cannot play is previewed from a copy where one can be made, and the page says which.
+    d.failed=async()=>{d.failed=null;let copy='';try{copy=URL.createObjectURL(await T.pcm16Copy(item.blob));}catch{}
+     if(!results.includes(entry)){if(copy)URL.revokeObjectURL(copy);return;}
+     if(copy){entry.copy=copy;d.use(copy);d.note(T.COPY_NOTE);}else d.note(T.NO_PREVIEW_NOTE);};clipped+=item.clipped||0;bytes=Math.max(bytes,item.blob.size);
     F.peaks(item.blob,T,360,()=>results.some(x=>x.deck===d)).then(x=>{if(x)d.setData(x.peaks);}).catch(()=>{});
     const a=document.createElement('a');a.className='qf-btn'+(i?' ghost':'');a.href=url;a.download=F.outputName(file.name,item.kind,item.ext);a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M4.5 19.5h15"/></svg>';a.append('Download '+item.title.toLowerCase());el('downloads').append(a);
    });
@@ -461,6 +467,8 @@
   // Accept a drop anywhere on this screen: missing the box would otherwise make the browser leave the page.
   flow.addEventListener('dragover',e=>{e.preventDefault();if(state==='setup')flow.classList.add('dragging');});flow.addEventListener('dragleave',e=>{if(!flow.contains(e.relatedTarget))flow.classList.remove('dragging');});
   flow.addEventListener('drop',e=>{e.preventDefault();flow.classList.remove('dragging');if(state==='setup')choose(e.dataTransfer.files[0]);});
+  // A changed setting takes the old result away: nothing out of date stays behind a Download button.
+  flow.addEventListener('change',e=>{if(![el('consent'),el('cache'),el('input')].includes(e.target))outdated();});
   el('run').addEventListener('click',run);
   // Switches to the standard model. Its download is allowed and started by the person, not by this button.
   el('retry').addEventListener('click',()=>{pickSpeed('fast');el('consent').checked=false;say('Fast is selected. Tick “'+el('consent-title').textContent+'” above, then press “'+chosen()[3]+'”.');el('consent').focus();});
@@ -468,8 +476,12 @@
   el('another').addEventListener('click',()=>{dropResults();forget();say('');show('setup');release();el('title').focus({preventScroll:true});scrollTo(0,0);});
   el('adjust').addEventListener('click',()=>{say('');show('setup');scrollTo(0,0);el('title').focus({preventScroll:true});});
   el('back-results').addEventListener('click',()=>show('done'));
+  // A device that cannot run the large vocal model is told so when this screen first opens, and is never offered its download.
+  // Not at page load: asking for the graphics chip starts the browser's graphics process, which the other tools do not need.
+  let asked=false;
+  const opened=()=>{if(asked||key!=='remove-vocals')return;asked=true;S.bestBlocker().then(why=>{if(!why)return;noBest=why;bestNote.textContent=why+' Use Fast.';if(speed()==='best')pickSpeed('fast');else{ask_consent();refresh();}});};
   $('flows').append(flow);
-  flows[key]={choose,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
+  flows[key]={choose,opened,get state(){return state;},summary:()=>(state==='done'?el('done-title').textContent:steps[Math.max(0,step)]+(ratio!==null?' · '+Math.floor(ratio*100)+'%':''))+' · '+(file?.name||'')};
   ask_consent();show('setup');
  }
 
@@ -487,6 +499,7 @@
   for(const a of document.querySelectorAll('.site-nav a'))if(a.getAttribute('href')==='#home'){if(next==='home')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
   document.title=next==='home'?'Tone Legion | AudioToolkit':(TASKS[next]?.name||'Clean up audio: more options')+' | AudioToolkit';for(const p of document.querySelectorAll('audio'))p.pause();
   if(flows[next]&&waiting&&flows[next].state!=='working'){const f=waiting;hold(null);flows[next].choose(f);}
+  flows[next]?.opened?.();
   if(next==='quick-clean')hand('quick-file');
   if(next!=='home'){scrollTo(0,0);if(moved)document.querySelector('[data-view="'+next+'"] h1').focus({preventScroll:true});}
   else if(hash&&hash!=='home')document.getElementById(hash)?.scrollIntoView();else if(moved)scrollTo(0,0);

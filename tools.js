@@ -75,7 +75,7 @@
   events.sort((a,b)=>a.t-b.t||a.order-b.order||a.data[1]-b.data[1]);const vlq=n=>{const a=[n&127];for(n>>>=7;n;n>>>=7)a.unshift((n&127)|128);return a;};
   const track=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,numerator,Math.log2(denominator),24,8];let last=0;for(const e of events){track.push(...vlq(e.t-last),...e.data);last=e.t;}track.push(...vlq(total-last),255,47,0);
   const b=new ArrayBuffer(22+track.length),d=new DataView(b);word(d,0,"MThd");d.setUint32(4,6);d.setUint16(8,0);d.setUint16(10,1);d.setUint16(12,ppq);word(d,14,"MTrk");d.setUint32(18,track.length);new Uint8Array(b,22).set(track);
-  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total};
+  return {buffer:b,bpm,bars,numerator,denominator,style,seed,humanize,ppq,notes:events.length/2,totalTicks:total,hits:events.filter(e=>e.data[0]===0x99).map(e=>({tick:e.t,note:e.data[1]}))};
  }
  function sessionDoctor(entries,expectedText=""){
   if(!Array.isArray(entries)||entries.length>20000)throw Error("Session inventory limited to 20,000 files.");
@@ -120,7 +120,7 @@ function browserBench({rate=48000,block=128,channels=2,calls=300,warmup=30,workl
 }
 function readBenchReport(report){
  if(!report||typeof report!=="object"||Array.isArray(report))throw Error("Expected a PluginBench JSON object.");
- const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?report.plugin.slice(0,180):"Unnamed effect"};
+ const out={kind:"imported-native-report",plugin:typeof report.plugin==="string"?cleanName(report.plugin).slice(0,180):"Unnamed effect"};
  const fields=["sample_rate","block_size","channels","calls","warmup_calls","budget_ms","mean_ms","median_ms","p95_ms","p99_ms","max_ms","mean_budget_percent","p95_budget_percent","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"];
  for(const key of fields){const v=report[key];if(typeof v!=="number"||!Number.isFinite(v)||v<0)throw Error("Invalid report field: "+key);out[key]=v;}
  for(const k of ["sample_rate","block_size","channels","calls","warmup_calls","calls_over_budget","input_frames","output_frames","nonfinite_output_calls"])if(!Number.isSafeInteger(out[k]))throw Error("Invalid integer field: "+k);
@@ -169,7 +169,101 @@ function restore(buffer,{mode="reduce-center",amount=1,noiseStart=0,noiseEnd=.5,
  add("removed-residual",src((i,c)=>w.readAt(i,c)-result[c][i]));
  return {mode,amount,maxReductionDb,noiseStart,noiseEnd,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,outputs,note:"Stationary spectral noise subtraction. Select a noise-only region; speech, music or changing background noises in the reference can damage wanted audio. Residual is not an isolated background source."};
 }
-function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18}={}){
+// Clicks and Crackle. Each block gets a linear-prediction model. A run of samples counts as a click when replacing it
+// (least-squares interpolation through that model) removes far more prediction error than the sound just before, inside
+// and just after it still has. A drum hit keeps its error afterwards, so it stays. Suspected clicks are left out when the
+// model is estimated, because a click would otherwise bend the model that judges it.
+function removeClicks(x,rate,crackle,sensitivity){
+ const n=x.length,p=crackle?12:32,side=crackle?12:24,back=crackle?2:4,scale=Math.max(.3,Math.min(96000,rate)/44100),longest=crackle?Math.round(8*Math.max(1,rate/48000)):Math.max(8,Math.round(30*scale));
+ // `longest` is about 0.7 ms up to 96 kHz. Above that it stays at 65 samples, or the work would take minutes.
+ const N=2048,hop=N/2,far=side*4,margin=longest+p+far+back+2,floor=1e-5,suspect=.3,y=Float64Array.from(x);
+ let power=0;for(let i=0;i<n;i++)power+=x[i]*x[i];
+ // Clicks quieter than this, compared with the whole recording, need more evidence. Very quiet ones belong to Crackle.
+ const loud=(crackle?.2:2.7)*Math.sqrt(power/n);
+ // Evidence needed for a run of L samples: long runs can also be a voice pulse.
+ const limit=Float64Array.from({length:longest},(_,i)=>{const L=(i+1)/Math.max(1,scale);return crackle?15+12.8/(1+Math.exp(2*(4-L)))+4*Math.max(0,L-7):10+18*(1-Math.exp(-L/5));});
+ const win=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(2*Math.PI*(i+.5)/N)),buf=new Float64Array(N),r=new Float64Array(p+1),a=new Float64Array(p+1),old=new Float64Array(p+1),ra=new Float64Array(p+1);
+ const M=new Float64Array(longest*longest),q=new Float64Array(longest),d=new Float64Array(longest),size=hop+2*margin,F=new Float64Array(size),G=new Float64Array(size),S=new Float64Array(size+1),best=new Float64Array(Math.ceil(n/hop)).fill(Infinity);
+ let model=y;
+ // Returns the largest evidence that was left alone in this block.
+ function block(s,level,suspects){
+  const s1=Math.min(n,s+hop),base=s-margin,len=s1-s+2*margin,from=s+hop/2-N/2;let left=0;
+  for(let i=0;i<N;i++){const j=from+i;buf[i]=j>=0&&j<n?model[j]*win[i]:0;}
+  for(let k=0;k<=p;k++){let v=0;for(let i=k;i<N;i++)v+=buf[i]*buf[i-k];r[k]=v;}
+  if(r[0]<1e-10)return 0;
+  r[0]=r[0]*(1+1e-7)+1e-9;a.fill(0);a[0]=1;
+  for(let i=1,e=r[0];i<=p;i++){let v=r[i];for(let j=1;j<i;j++)v+=a[j]*r[i-j];const k=-v/e;old.set(a);for(let j=1;j<i;j++)a[j]=old[j]+k*old[i-j];a[i]=k;e*=1-k*k;}
+  for(let k=0;k<=p;k++){let v=0;for(let i=k;i<=p;i++)v+=a[i]*a[i-k];ra[k]=v;}
+  // Cholesky factor of the interpolation matrix. Its top left corner serves every shorter run too.
+  for(let i=0;i<longest;i++)for(let j=0;j<=i;j++){let v=i-j<=p?ra[i-j]:0;for(let k=0;k<j;k++)v-=M[i*longest+k]*M[j*longest+k];M[i*longest+j]=i===j?Math.sqrt(Math.max(v,1e-12)):v/M[j*longest+j];}
+  // F: prediction error. G: error filtered backwards. S: running energy of F.
+  const measure=(u,v)=>{for(let i=Math.max(0,u);i<Math.min(len,v);i++){const t=base+i;if(t<p||t>=n-p){F[i]=G[i]=0;continue;}let f=y[t],g=ra[0]*y[t];for(let k=1;k<=p;k++){f+=a[k]*y[t-k];g+=ra[k]*(y[t-k]+y[t+k]);}F[i]=f;G[i]=g;}for(let i=Math.max(0,u);i<len;i++)S[i+1]=S[i]+F[i]*F[i];};
+  measure(0,len);
+  // Error level over the four windows from u on: the second quietest, so that one other click nearby does not count.
+  const around=u=>{let low=Infinity,second=Infinity;for(let k=0;k<4;k++,u+=side){const v=S[u+side]-S[u];if(v<low){second=low;low=v;}else if(v<second)second=v;}return second/side;};
+  const sorted=Float64Array.from(F.subarray(margin,margin+s1-s),Math.abs).sort(),quiet=Math.max(floor,sorted[sorted.length>>1]/1.349);
+  for(let i=margin;i<margin+s1-s;i++){
+   if(Math.abs(F[i])<4*Math.max(quiet,Math.sqrt(Math.max(0,S[i]-S[i-side])/side)))continue;
+   let score=0,A=0,L=0;
+   for(let b=i-back;b<=i;b++){
+    if(base+b<far+p)continue;
+    const before=around(b-far);let gain=0;
+    for(let m=0;m<longest&&base+b+m<n-far-p;m++){
+     let v=G[b+m];for(let k=0;k<m;k++)v-=M[m*longest+k]*q[k];v/=M[m*longest+m];q[m]=v;gain+=v*v;
+     const end=b+m+p+1,inside=(S[end]-S[b]-gain)/p,after=around(end),ratio=Math.sqrt(gain/Math.max(quiet*quiet,before,inside,after))/limit[m];
+     if(ratio>score){score=ratio;A=b;L=m+1;}
+    }
+   }
+   if(score<suspect)continue;
+   for(let m=0;m<L;m++){let v=G[A+m];for(let k=0;k<m;k++)v-=M[m*longest+k]*q[k];q[m]=v/M[m*longest+m];}
+   let peak=0;for(let m=L-1;m>=0;m--){let v=q[m];for(let k=m+1;k<L;k++)v-=M[k*longest+m]*d[k];d[m]=v/M[m*longest+m];peak=Math.max(peak,Math.abs(d[m]));}
+   score*=Math.min(1,peak/loud)**(L>8?2:1);
+   // A click returns to where the wave was; the edge of a square wave does not.
+   let slope=0;for(let k=1;k<=side;k++)slope+=Math.abs(y[base+A-k]-y[base+A-k-1])+Math.abs(y[base+A+L+k]-y[base+A+L+k-1]);
+   if(peak<1.2*(Math.abs(y[base+A+L]-y[base+A-1])-(L+1)*slope/side/2))continue;
+   // Silence before and sound after: a drum machine hit or a tone starting, not a click.
+   const loudness=(u,v)=>{let e=0;for(let t=Math.max(0,u);t<Math.min(n,v);t++)e+=y[t]*y[t];return Math.sqrt(e/(v-u));},start=base+A,last=Math.max(loudness(start-64,start),loudness(start-256,start)),next=loudness(start+L,start+L+64);
+   if(next>3*last&&peak<(next>30*last?12:crackle?3:4)*next)continue;
+   if(score<suspect||(crackle?L>5&&score<1.4:L>3)&&repeats(base+A,L))continue;
+   if(score<level){left=Math.max(left,score);suspects.push({at:base+A,score,d:d.slice(0,L)});continue;}
+   for(let m=0;m<L;m++)y[base+A+m]-=d[m];
+   measure(A-p,A+L+p);i=Math.max(i,A+L-1);left=Infinity;
+  }
+  return left;
+ }
+ // Voice pulses come in trains: the same shape twice more within about 23 ms, evenly spaced, means it is no click.
+ function repeats(at,L){
+  const reach=Math.round(1000*scale),m=L+8,error=t=>{if(t<p||t>=n)return 0;let v=x[t];for(let k=1;k<=p;k++)v+=a[k]*x[t-k];return v;};
+  const near=Float64Array.from({length:2*reach+m},(_,k)=>error(at-reach+k));let energy=0;const found=[];
+  for(let k=0;k<m;k++)energy+=near[reach+k]**2;
+  for(let u=0,top=0;u<2*reach;u++){
+   if(Math.abs(u-reach)<m)continue;
+   let v=0;for(let k=0;k<m;k++)v+=near[reach+k]*near[u+k];
+   if(v<=.35*energy)continue;
+   if(!found.length||u-reach-found.at(-1)>m){found.push(u-reach);top=v;}else if(v>top){found[found.length-1]=u-reach;top=v;}
+  }
+  const same=(u,v)=>Math.abs(u-v)<=2+.03*Math.abs(v);
+  return found.some(u=>found.some(v=>v!==u&&(same(u,-v)||same(u,2*v))));
+ }
+ // Start strict and loosen one step per sensitivity, so a higher setting only ever adds repairs.
+ for(let step=1;step<=Math.floor(sensitivity);step++){
+  const level=1.08**(3-step);
+  for(let pass=0;pass<3;pass++){
+   const suspects=[];let changed=false;
+   for(let b=0;b<best.length;b++){best[b]=block(b*hop,level,suspects);changed||=best[b]===Infinity;}
+   suspects.sort((u,v)=>v.score-u.score);model=Float64Array.from(y);const used=new Uint8Array(n);
+   for(const {at,d} of suspects){if(d.some((_,k)=>used[at+k]))continue;for(let k=0;k<d.length;k++){used[at+k]=1;model[at+k]-=d[k];}}
+   if(pass&&!changed)break;
+  }
+ }
+ return y;
+}
+// What brings a peak past full scale back under it. `subject` starts the sentence shown to the person.
+function lowering(peak,subject){
+ const gain=peak>1?8388607/8388608/peak:1,loweredDb=20*Math.log10(gain);
+ return {gain,loweredDb,loweredNote:gain<1?subject+" lowered by "+(loweredDb>-.05?"less than 0.1":(-loweredDb).toFixed(1))+" dB so nothing goes over full scale.":""};
+}
+function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensitivity=3,clipLevel=.98,clipMax=32,essThreshold=-24,essReduction=8,bandLow=500,bandHigh=4000,start=0,end=null,bandReduction=18,fit=false}={}){
  const w=open(buffer),rate=w.sampleRate,frames=w.frames,channels=w.channels;
  if(frames*channels>15000000)throw Error("Repair limit: 15 million channel samples (about 2m50s stereo at 44.1 kHz).");
  if(rate<8000||rate>192000||!["dehum","declick","decrackle","declip","deess","dialogue","tail","spectral-region"].includes(mode)||!Number.isFinite(amount)||amount<0||amount>1)throw Error("Invalid repair settings.");
@@ -191,7 +285,7 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
   else{b0=1+al*A;b1=-2*co;b2=1-al*A;a0=1+al/A;a1=-2*co;a2=1-al/A;}
   let z1=0,z2=0;return v=>{const y=b0/a0*v+z1;z1=b1/a0*v-a1/a0*y+z2;z2=b2/a0*v-a2/a0*y;return y;};
  };
- const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Conservative isolated-sample interpolation; sharp musical transients can be mistaken for clicks.",decrackle:"Two passes of isolated-sample repair, not a neural crackle remover.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
+ const notes={dehum:"Narrow notch cascade at mains frequency and harmonics; may affect musical content at those frequencies.",declick:"Finds clicks up to about 0.7 ms long (0.3 ms in files above 96 kHz) with a short prediction model and rebuilds them from the sound around them. Clicks hidden under loud, noisy sound can remain.",decrackle:"The same method tuned for many small, short ticks. Not a neural crackle remover; ticks under loud, noisy sound can remain.",declip:"Short, flat clipped runs interpolated with bounded cubic estimates; lost waveform is not recoverable exactly. Long or edge runs remain untouched.",deess:"Dynamic attenuation of a high-frequency band, not vocal-specific detection.",dialogue:"High-pass, presence EQ and gentle peak compression; enhances clarity, not dialogue isolation.",tail:"Envelope-driven downward expansion of quiet sections; can attenuate tails but is not blind dereverberation.", "spectral-region":"Time-frequency attenuation via overlap-add, with smooth edges. Other sources occupying the region are also attenuated."};
  const result=source.map(x=>{
   const y=new Float32Array(x);
   if(!amount)return y;
@@ -199,15 +293,10 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
    const fs=[];for(let k=1;k<=harmonics&&k*mainsHz<rate*.48;k++)fs.push(filt("notch",k*mainsHz,q));
    for(let i=0;i<frames;i++){let v=x[i];for(const h of fs)v=h(v);y[i]=x[i]+amount*(v-x[i]);}
   }else if(mode==="declick"||mode==="decrackle"){
-   const passes=mode==="decrackle"?2:1,ratio=(mode==="decrackle"?3.5:6.5)-(sensitivity-1)*.35;
-   for(let pass=0;pass<passes;pass++){
-    const a=pass?new Float32Array(y):x;
-    for(let i=2;i<frames-2;i++){
-     const pred=(a[i-1]+a[i+1])/2,err=Math.abs(a[i]-pred);
-     const base=Math.max(.002,Math.abs(a[i-1]-a[i-2]),Math.abs(a[i+2]-a[i+1]),Math.abs(a[i+1]-a[i-1])*.5);
-     if(err>Math.max(.015,ratio*base)&&Math.abs(a[i]-a[i-1])>ratio*base*.6&&Math.abs(a[i]-a[i+1])>ratio*base*.6){y[i]=a[i]+amount*(pred-a[i]);edits++;}
-    }
-   }
+   const fixed=removeClicks(x,rate,mode==="decrackle",sensitivity);
+   // A rebuilt sample can overshoot. Hold it at full scale, or at the input's own peak if that is higher.
+   let most=1;for(let i=0;i<frames;i++)most=Math.max(most,Math.abs(x[i]));
+   for(let i=0;i<frames;i++)if(Math.fround(fixed[i])!==x[i]){y[i]=x[i]+amount*(Math.max(-most,Math.min(most,fixed[i]))-x[i]);edits++;}
   }else if(mode==="declip"){
    for(let i=0;i<frames;){
     if(Math.abs(x[i])<clipLevel){i++;continue;}
@@ -243,11 +332,14 @@ function repair(buffer,{mode="dehum",amount=1,mainsHz=60,harmonics=5,q=35,sensit
   }
   return y;
  });
+ // Rebuilt peaks may pass full scale. With `fit`, both files are lowered by one amount, so they still add up.
+ let peak=0;if(fit&&mode==="declip")for(let c=0;c<channels;c++)for(let i=0;i<frames;i++)peak=Math.max(peak,Math.abs(result[c][i]),Math.abs(source[c][i]-result[c][i]));
+ const {gain,loweredDb,loweredNote}=lowering(peak,"Both files were");
  const outputs=[];
- for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]],["removed-residual",(i,c)=>source[c][i]-result[c][i]]]){
+ for(const [name,readAt] of [[mode+"-repaired",(i,c)=>result[c][i]*gain],["removed-residual",(i,c)=>(source[c][i]-result[c][i])*gain]]){
   const o=encode({sampleRate:rate,channels,frames,readAt},"wav32f");outputs.push({name,buffer:o.buffer,outOfRangeSamples:o.outOfRangeSamples});
  }
- return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,note:notes[mode]};
+ return {mode,amount,frames,sampleRate:rate,channels,edits,skipped,outputs,loweredDb,loweredNote,note:notes[mode]+(loweredNote&&" "+loweredNote)};
 }
 function spectrogramPreview(buffer,{columns=160,rows=80}={}){
  const w=open(buffer);
@@ -283,19 +375,55 @@ function packFloatWav(src,maxBytes=256*1048576){
 // Reads only the headers of a WAV, however large. Null when it is not a mono/stereo PCM or float WAV.
 // File names end up in exported reports: drop control and text-direction characters.
 const cleanName=name=>String(name).replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'');
-// Some browsers cannot play 32-bit float WAV. This 16-bit copy is for listening only; downloads stay untouched.
+// Not every browser plays every WAV or AIFF. A 16-bit copy is made for listening then; downloads stay untouched.
+function aiffSource(buffer){
+ const d=new DataView(buffer),id=p=>String.fromCharCode(...new Uint8Array(buffer,p,4));
+ if(buffer.byteLength<12||id(0)!=='FORM'||id(8)!=='AIFF')return null;
+ let channels=0,frames=0,bits=0,sampleRate=0,data=0;
+ for(let at=12;at+8<=buffer.byteLength;){
+  const name=id(at),size=d.getUint32(at+4);
+  if(name==='COMM'){channels=d.getUint16(at+8);frames=d.getUint32(at+10);bits=d.getUint16(at+14);sampleRate=Math.round(d.getUint32(at+18)*2**((d.getUint16(at+16)&0x7fff)-16383-31));}
+  else if(name==='SSND')data=at+16+d.getUint32(at+8);
+  at+=8+size+(size&1);
+ }
+ const width=bits/8;
+ if(!data||channels<1||channels>2||!sampleRate||![2,3].includes(width)||data+frames*channels*width>buffer.byteLength)return null;
+ return {frames,channels,sampleRate,readAt:(i,c)=>{const p=data+(i*channels+c)*width;return width===2?d.getInt16(p)/32768:(d.getInt16(p)*256+d.getUint8(p+2))/8388608;}};
+}
 async function pcm16Copy(blob){
- const w=audio.openWav(await blob.arrayBuffer(),256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
+ const bytes=await blob.arrayBuffer(),w=aiffSource(bytes)||audio.openWav(bytes,256*1048576),{frames,channels,sampleRate}=w,size=frames*channels*2,out=new DataView(new ArrayBuffer(44+size));
  const text=(at,s)=>{for(let i=0;i<s.length;i++)out.setUint8(at+i,s.charCodeAt(i));};
  text(0,'RIFF');out.setUint32(4,36+size,true);text(8,'WAVE');text(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,channels,true);out.setUint32(24,sampleRate,true);out.setUint32(28,sampleRate*channels*2,true);out.setUint16(32,channels*2,true);out.setUint16(34,16,true);text(36,'data');out.setUint32(40,size,true);
  for(let i=0,p=44;i<frames;i++)for(let c=0;c<channels;c++,p+=2)out.setInt16(p,Math.round(Math.max(-1,Math.min(1,w.readAt(i,c)))*32767),true);
  return new Blob([out.buffer],{type:'audio/wav'});
 }
-// Swaps in the 16-bit copy only if the player cannot open the original.
+const COPY_NOTE='This browser cannot play this file as it is, so the preview is a 16-bit copy. Download saves the real file.';
+const NO_PREVIEW_NOTE='This browser cannot play this format. Download saves the file.';
+// Swaps in the copy only if the player cannot open the original, and says so. With no file, only tidies up.
 function previewFallback(player,blob){
+ const mine=player.previewRun=(player.previewRun||0)+1;
  if(player.fallbackUrl){URL.revokeObjectURL(player.fallbackUrl);player.fallbackUrl=null;}
- player.onerror=async()=>{player.onerror=null;try{player.fallbackUrl=URL.createObjectURL(await pcm16Copy(blob));player.src=player.fallbackUrl;}catch{}};
+ player.copyNote?.remove();player.copyNote=null;player.onerror=null;
+ if(!blob)return;
+ player.preload='metadata';
+ const say=text=>{if(typeof document==='undefined')return;const note=player.copyNote=document.createElement('small');note.className='preview-note';note.textContent=text;player.after(note);};
+ player.onerror=async()=>{
+  player.onerror=null;
+  try{const url=URL.createObjectURL(await pcm16Copy(blob));if(mine!==player.previewRun)return URL.revokeObjectURL(url);player.fallbackUrl=url;player.src=url;say(COPY_NOTE);}
+  catch{if(mine!==player.previewRun)return;say(NO_PREVIEW_NOTE);player.dispatchEvent(new Event('unplayable'));}
+ };
 }
+// A result is played only when the visitor asks, and the player's own menu offers no second way to save it.
+function previewButton(player){
+ player.setAttribute('controlsList','nodownload');
+ const button=document.createElement('button');button.type='button';button.className='preview-btn secondary';
+ const face=()=>{button.textContent=player.paused?'Preview':'Pause';};
+ button.addEventListener('click',()=>{if(!player.paused)return player.pause();for(const other of document.querySelectorAll('audio'))if(other!==player)other.pause();player.play().catch(()=>{button.textContent='Cannot play';});});
+ player.addEventListener('play',face);player.addEventListener('pause',face);player.addEventListener('unplayable',()=>{button.disabled=true;});face();
+ return button;
+}
+// One finished sound: Preview, then whatever saves it.
+function resultActions(player,...saves){const row=document.createElement('div');row.className='result-actions';row.append(previewButton(player),...saves);return row;}
 async function wavInfo(blob){
  const read=async(at,n)=>new DataView(await blob.slice(at,at+n).arrayBuffer()),id=(d,p)=>String.fromCharCode(d.getUint8(p),d.getUint8(p+1),d.getUint8(p+2),d.getUint8(p+3));
  const head=await read(0,12);if(head.byteLength<12||id(head,0)!=='RIFF'||id(head,8)!=='WAVE')return null;
@@ -462,5 +590,5 @@ function restoreLong(buffer,{mode='denoise',amount=1,noiseStart=0,noiseEnd=.5,no
  const outputs=[{name,...main.finish()}];if(residual)outputs.push({name:'removed-residual',...residual.finish()});
  return {mode,frames,sampleRate:rate,channels,outputs,note};
 }
- return {loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
+ return {lowering,loudness,interpolatedPeak,convert,irLab,midiForge,sessionDoctor,zipStore,browserBench,readBenchReport,restore,repair,spectrogramPreview,encode,packFloatWav,wavInfo,sampleReader,shrinkWav,cleanName,pcm16Copy,previewFallback,previewButton,resultActions,COPY_NOTE,NO_PREVIEW_NOTE,peakNormalize,longRestorePlan,restoreLong,MAX_OUTPUT,MAX_IR,PEAK_LIMIT};
 })(typeof module!=='undefined'&&module.exports?require('./analyzer.js'):root.TLAudio);if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TLTools=api;})(typeof globalThis!=='undefined'?globalThis:this);

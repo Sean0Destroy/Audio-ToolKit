@@ -18,7 +18,8 @@
    const out={mode:s.mode,amount:s.amount};
    const keys={dehum:['mainsHz','harmonics','q'],declick:['sensitivity'],decrackle:['sensitivity'],declip:['clipLevel','clipMax'],denoise:['noiseStart','noiseEnd','maxReductionDb'],deess:['essThreshold','essReduction'],'spectral-region':['start','end','bandLow','bandHigh','bandReduction']};
    for(const key of keys[s.mode]||[])if(s[key]!==undefined){const [min,max,whole]=RANGES[key];if(typeof s[key]!=='number'||!Number.isFinite(s[key])||s[key]<min||s[key]>max||whole&&!Number.isInteger(s[key])||key==='mainsHz'&&s[key]!==50&&s[key]!==60)throw Error('Invalid stage setting '+key);out[key]=s[key];}
-   if(out.noiseEnd<=(out.noiseStart??0)||out.end<=(out.start??0)||out.bandHigh<=out.bandLow)throw Error('Invalid stage range.');
+   // A side left out takes the default of tools.restore() and tools.repair().
+   if((out.noiseEnd??.5)<=(out.noiseStart??0)||out.end<=(out.start??0)||(out.bandHigh??4000)<=(out.bandLow??500))throw Error('Invalid stage range.');
    return out;
   });
  }
@@ -55,7 +56,7 @@
   }
   const suggested=[],notes=[];
   if(plateaus>0){suggested.push({mode:'declip',amount:.65,clipLevel:.98,clipMax:32});notes.push('Possible clipped plateaus; inspect before repair. Loud music can also trigger this check.');}
-  if(clicks>0){suggested.push({mode:'declick',amount:.65,sensitivity:2});notes.push('Isolated spike candidates; verify they are not wanted transients.');}
+  if(clicks>0){suggested.push({mode:'declick',amount:.65,sensitivity:2});notes.push('One-sample spikes found; the scan does not count wider clicks. Verify they are not wanted transients.');}
   const strongest=hum.sort((x,y)=>y.amplitude-x.amplitude)[0];
   if(strongest&&strongest.amplitude>.002&&strongest.prominenceDb>=14){suggested.push({mode:'dehum',amount:.75,mainsHz:strongest.hz,harmonics:3,q:35});notes.push('Prominent '+strongest.hz+' Hz tone; could be mains hum or musical content.');}
   if(dc.some(x=>Math.abs(x)>.01))notes.push('DC offset detected; dialogue preset contains a high-pass filter, but it is not a transparent DC-only correction.');
@@ -74,9 +75,13 @@
    current=r.outputs[0].buffer;reports.push({stage:i+1,settings:opts,note:r.note,edits:r.edits??null,skipped:r.skipped??null,outOfRangeSamples:r.outputs[0].outOfRangeSamples});
   }
   onProgress(validated.length,validated.length,'complete');
-  const output=audio.openWav(current);
+  // Only clipped-peak repair raises peaks on purpose. The chain is lowered once, here, not at every stage.
+  let peak=0,output=audio.openWav(current);
+  if(validated.some(s=>s.mode==='declip'))for(let i=0;i<output.frames;i++)for(let c=0;c<output.channels;c++)peak=Math.max(peak,Math.abs(output.readAt(i,c)));
+  const {gain,loweredDb,loweredNote}=tools.lowering(peak,'The result was');
+  if(gain<1){const made=output;current=tools.encode({frames:made.frames,sampleRate:made.sampleRate,channels:made.channels,readAt:(i,c)=>made.readAt(i,c)*gain},'wav32f').buffer;output=audio.openWav(current);}
   if(output.frames!==w.frames||output.sampleRate!==w.sampleRate||output.channels!==w.channels)throw Error('Chain changed source alignment unexpectedly.');
-  return {buffer:current,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,stages:reports,note:'Ordered, non-destructive heuristic repair. Each stage receives the previous stage output. Listen before accepting.'};
+  return {buffer:current,frames:w.frames,sampleRate:w.sampleRate,channels:w.channels,stages:reports,loweredDb,loweredNote,note:'Ordered, non-destructive heuristic repair. Each stage receives the previous stage output. Listen before accepting.'+(loweredNote&&' '+loweredNote)};
  }
  function mixer(tracks,{format='pcm24',headroomDb=-1,normalize=false}={}){
   if(!Array.isArray(tracks)||tracks.length<1||tracks.length>8||!['pcm16','pcm24','float32'].includes(format)||typeof normalize!=='boolean'||!Number.isFinite(headroomDb)||headroomDb< -24||headroomDb>0)throw Error('Invalid mixer settings.');

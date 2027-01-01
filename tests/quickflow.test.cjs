@@ -132,3 +132,63 @@ test('after Best quality fails, the Fast button only switches: the person ticks 
  await el('run').fire('click');await settle();assert.equal(runs.length,0);
  el('consent').checked=true;el('run').fire('click');await settle();assert.equal(runs.length,1);assert.equal(runs[0].model,'vocals');
 });
+
+// A page with the real flow code, for what the Best quality choice says and allows.
+function bestPage(blocked=''){
+ const vm=require('node:vm'),{document}=fakePage(),workers=[];
+ const box={console,Blob,File,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},document,performance,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){},scrollTo(){},
+  ResizeObserver:class{observe(){}unobserve(){}},matchMedia:()=>({matches:true}),location:{hash:'#remove-vocals'},addEventListener(){},navigator:{userAgent:'Linux'},devicePixelRatio:1,
+  Worker:class{constructor(script){workers.push(script);}postMessage(){}terminate(){}},
+  TLStemRun:{create:()=>({run:()=>new Promise(()=>{}),stop(){}}),bestBlocker:async()=>blocked,speedNote:()=>'',duration:()=>'',timeLeft:()=>''},
+  TLTrim:{screen:()=>({state:'setup',summary:()=>''})},TLQuick:{...Q,busy:{},checkEngine(){},workingFile:async file=>file},TLTools:T};
+ vm.createContext(box);vm.runInContext(read('quickflow.js'),box);
+ const flow=document.getElementById('flows').children[0],el=name=>flow.querySelector('[data-el="'+name+'"]'),speeds=el('speeds');
+ return {el,workers,speeds,radio:value=>speeds.querySelector('input[value="'+value+'"]'),text:()=>speeds.all().map(e=>e.textContent||'').join(' '),settle:()=>new Promise(done=>setTimeout(done,20))};
+}
+test('the Best line claims no more than the small test behind it',async()=>{
+ const p=bestPage();await p.settle();
+ assert.match(p.text(),/A larger AI model\. Cleaner than Fast in our small test \(test mixes, one Windows computer\)\./);assert.doesNotMatch(p.text(),/cleanest/i);
+});
+test('Best quality says what it needs before anything is pressed, and Fast stays selected',async()=>{
+ const p=bestPage();await p.settle();
+ assert.equal(p.speeds.querySelector('input:checked').value,'fast');assert.ok(!p.el('consent').checked);assert.equal(p.radio('best').disabled,false);
+ assert.match(p.text(),/464 MB/);assert.match(p.text(),/graphics chip/);
+ p.radio('best').checked=true;await p.radio('best').fire('change');await p.settle();
+ const note=p.el('consent-note').textContent;
+ assert.match(p.el('consent-title').textContent,/about 470 MB/);
+ assert.ok(note.includes('In our test, on one Windows computer with one 2-minute song, Chrome used up to 7.7 GB of memory (5.9 GB in use at once) and 3.6 GB of graphics memory.'),note);
+ assert.match(note,/1 minute 32/);assert.match(note,/may take much longer/);assert.match(note,/464 MB/);assert.match(note,/Tick “Keep the model/);
+ assert.ok(!p.el('consent').checked);assert.deepEqual(p.workers,[]);
+});
+test('a device that cannot run Best is told why, keeps Fast and downloads nothing',async()=>{
+ const p=bestPage('Best quality needs a desktop browser with WebGPU graphics and enough memory, and phones and tablets are not supported.');await p.settle();
+ assert.equal(p.radio('best').disabled,true);assert.match(p.text(),/phones and tablets are not supported\. Use Fast\./);
+ p.el('input').files=[new File([wav(4800)],'song.wav')];await p.el('input').fire('change');await p.settle();
+ assert.equal(p.radio('best').disabled,true,'it stays off after a file is chosen');assert.equal(p.speeds.querySelector('input:checked').value,'fast');
+ assert.match(p.el('consent-title').textContent,/166 MB/);assert.deepEqual(p.workers,[]);
+});
+test('hidden characters never reach a download name',()=>{
+ // A right-to-left override makes "gnp.wav" read as "wav.png"; the others are invisible controls.
+ for(const hidden of ['\u202e','\u2066','\u200f','\u0085','\u007f','\u0007'])assert.equal(F.outputName('song'+hidden+'gnp.wav','instrumental').includes(hidden),false,'U+'+hidden.charCodeAt(0).toString(16));
+ assert.equal(F.outputName('song\u202egnp.wav','instrumental'),'songgnp - instrumental.wav');
+ assert.equal(F.outputName('Été 2026.flac','vocals'),'Été 2026 - vocals.wav');
+});
+
+// Asking for the graphics chip starts the browser's graphics process, which costs memory: visitors to other tools must not pay it.
+test('the graphics chip is asked for only once Remove vocals is opened, and only once',async()=>{
+ const vm=require('node:vm'),{document}=fakePage(),on={},location={hash:''};let asked=0;
+ const why='Best quality needs a graphics chip.';
+ const box={console,Blob,File,URL:{createObjectURL:()=>'blob:x',revokeObjectURL(){}},document,performance,setTimeout,clearTimeout,setInterval:()=>0,clearInterval(){},requestAnimationFrame:()=>0,cancelAnimationFrame(){},scrollTo(){},
+  ResizeObserver:class{observe(){}unobserve(){}},matchMedia:()=>({matches:true}),location,addEventListener:(name,fn)=>{on[name]=fn;},navigator:{userAgent:'Linux'},devicePixelRatio:1,
+  TLStemRun:{create:()=>({run:()=>new Promise(()=>{}),stop(){}}),bestBlocker:async()=>{asked++;return why;},speedNote:()=>'',duration:()=>'',timeLeft:()=>''},
+  TLTrim:{screen:()=>({state:'setup',summary:()=>''})},TLQuick:{...Q,busy:{},checkEngine(){}},TLTools:T};
+ vm.createContext(box);vm.runInContext(read('quickflow.js'),box);
+ const settle=()=>new Promise(done=>setTimeout(done,20)),go=async hash=>{location.hash=hash;on.hashchange();await settle();};
+ await settle();assert.equal(asked,0,'opening the page asks for nothing');
+ for(const hash of ['#trim','#clean','#separate','#repair','#home'])await go(hash);
+ assert.equal(asked,0,'the other tools ask for nothing');
+ await go('#remove-vocals');assert.equal(asked,1);
+ const speeds=document.getElementById('flows').children[0].querySelector('[data-el="speeds"]');
+ assert.equal(speeds.querySelector('input[value="best"]').disabled,true);assert.match(speeds.all().map(e=>e.textContent||'').join(' '),/needs a graphics chip\. Use Fast\./);
+ await go('#home');await go('#remove-vocals');assert.equal(asked,1,'asked once per visit');
+});

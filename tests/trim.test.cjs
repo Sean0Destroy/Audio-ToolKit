@@ -122,6 +122,15 @@ test('the sample rate is read from the file itself',async()=>{
  assert.equal(await rate(blob([255,241,0x4c,0x80],Array(20).fill(0))),48000);
  assert.equal(await rate(blob('just some text, not audio')),null);assert.equal(await rate(blob([1,2])),null);
 });
+test('a file cut off inside its header gives no rate, never a wrong one',async()=>{
+ const ogg=blob('OggS',Array(22).fill(0),[1,30],[1],'vorbis',[0,0,0,0,2,0,0x7d,0,0,0,0,0]);
+ const riff=blob('RIFF',[100,0,0,0],'WAVE','fmt ',[16,0,0,0,2,0,1,0,0x22,0x56,0,0],Array(8).fill(0));
+ const aiff=blob('FORM',be(100,4),'AIFF','COMM',be(18,4),[0,2,0,0,0,9,0,16],[0x40,0x0e,0xac,0x44,0,0,0,0,0,0]);
+ const m4a=blob(box('ftyp',Buffer.from('M4A \0\0\0\0')),box('moov',box('trak',box('mdia',box('hdlr',Buffer.from('\0\0\0\0\0\0\0\0soun\0\0\0\0')),box('mdhd',[0,0,0,0,...be(0,8),...be(48000,4),...be(0,8)])))));
+ const whole=m4a.size;assert.deepEqual(await M.fileRate(m4a),{rate:48000});
+ for(const [name,file,cuts] of [['Ogg',ogg,[35,41,43]],['WAV',riff,[24,25,27]],['AIFF',aiff,[30,32,33]],['MP4',m4a,[whole-12,whole-10,whole-9]]])
+  for(const n of cuts)assert.equal(await M.fileRate(file.slice(0,n)),null,name+' cut at '+n);
+});
 test('a decoded file keeps its own rate or goes to the converter',async()=>{
  const flac=blob('fLaC',[0,0,0,34],Array(10).fill(0),[96000>>12,(96000>>4)&255,(96000&15)<<4,0xf0],Array(20).fill(0)),asked=[];
  const decoder=hz=>async(_,rate)=>{asked.push(rate);return {sampleRate:hz||rate,length:100,numberOfChannels:1,getChannelData:()=>new Float32Array(100)};};

@@ -120,6 +120,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
  const number=id=>{const x=$(id).value.trim();if(!x||!Number.isFinite(Number(x)))throw Error('Enter a valid numeric setting.');return Number(x);};
  function controls(v){busy=v;Q.busy.clean=v;for(const id of ['quick-noise','quick-voice','quick-file','quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-consent','quick-cache','quick-convert','quick-clear'])$(id).disabled=v;$('quick-run').disabled=v||!file||!!blocked;$('quick-cancel').disabled=!v;autoChanged();}
  function clearResults(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('quick-results').replaceChildren();$('quick-results-wrap').hidden=true;$('quick-progress').max=1;$('quick-progress').value=0;}
+ // A changed setting takes the old results away, so nothing out of date is left to save.
+ function outdated(){if(busy||!urls.length)return;clearResults();status('Settings changed. Process again.');}
  function stop(){generation++;if(worker)worker.terminate();worker=null;controls(false);}
  function autoChanged(){$('quick-start').disabled=$('quick-end').disabled=busy||$('quick-auto').checked;}
  function methodChanged(){
@@ -157,11 +159,11 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   const row=document.createElement('div');row.className='quick-track';
   const title=document.createElement('strong');title.textContent=Q.label(name);const player=document.createElement('audio');player.controls=true;player.preload='none';player.volume=.5;player.src=url;
   const download=document.createElement('a');download.className='quick-download';download.href=url;download.download=Q.filename(name);download.textContent='Download WAV';
-  row.append(title,player,download);const stats=document.createElement('small');stats.textContent=(blob.size/1048576).toFixed(2)+' MiB'+(item.outOfRangeSamples!==undefined?' · '+item.outOfRangeSamples+' out-of-range samples':'')+(item.clippedSamples!==undefined?' · '+item.clippedSamples+' clipped PCM samples':'');row.append(stats);$('quick-results').append(row);
+  row.append(title,player,root.TLTools.resultActions(player,download));const stats=document.createElement('small');stats.textContent=(blob.size/1048576).toFixed(2)+' MiB'+(item.outOfRangeSamples!==undefined?' · '+item.outOfRangeSamples+' out-of-range samples':'')+(item.clippedSamples!==undefined?' · '+item.clippedSamples+' clipped PCM samples':'');row.append(stats);$('quick-results').append(row);
   $('quick-results-wrap').hidden=false;
  }
  function localWorker(){
-  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const data=await file.arrayBuffer();const r=options.job==="repair"?self.TLTools.repair(data,options):self.TLTools.restoreLong(data,{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,buffer,...meta})=>({...meta,blob:new Blob(parts||[buffer],{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels,edits:r.edits}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
+  const code=$('restore-analyzer-source').textContent+'\n'+$('restore-tools-source').textContent+'\nself.onmessage=async e=>{try{const {file,options}=e.data;const data=await file.arrayBuffer();const r=options.job==="repair"?self.TLTools.repair(data,options):self.TLTools.restoreLong(data,{...options,onProgress:(i,n)=>self.postMessage({type:"status",message:"Processing full recording locally: "+Math.floor(100*i/n)+"%",progress:i,max:n})});const outputs=r.outputs.map(({parts,buffer,...meta})=>({...meta,blob:new Blob(parts||[buffer],{type:"audio/wav"})}));self.postMessage({type:"done",outputs,meta:{note:r.note,sampleRate:r.sampleRate,channels:r.channels,edits:r.edits,loweredNote:r.loweredNote}});}catch(err){self.postMessage({type:"error",message:String(err.message||err)});}};';
   const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
  }
  async function launch(){
@@ -192,6 +194,8 @@ const browserDecoder=()=>{const Offline=globalThis.OfflineAudioContext||globalTh
   }catch(e){if(token!==null&&token!==generation)return;stop();if(e.needsConverter)$('quick-convert-row').hidden=false;status('Unable to start: '+e.message);if(/tick the box/.test(e.message))$('quick-consent').focus();}
  }
  Q.localWorker=localWorker;
+ for(const id of ['quick-method','quick-auto','quick-start','quick-end','quick-strength','quick-convert'])for(const type of ['input','change'])$(id).addEventListener(type,outdated);
+ for(const id of ['quick-noise','quick-voice'])$(id).addEventListener('click',outdated);
  $('quick-auto').addEventListener('change',autoChanged);$('quick-noise').addEventListener('click',()=>switchTask('noise'));$('quick-voice').addEventListener('click',()=>switchTask('voice'));$('quick-method').addEventListener('change',methodChanged);
  $('quick-file').addEventListener('change',()=>{const f=$('quick-file').files?.[0];if(f)choose(f);});
  $('quick-original').addEventListener('loadedmetadata',()=>{const s=$('quick-original').duration;if(file&&Number.isFinite(s)&&s>600)block(Q.tooLong(s));});

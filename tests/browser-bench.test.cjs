@@ -12,3 +12,8 @@ function benchTests(test,assert,t){
  test("native import rejects browser results, malformed and inconsistent reports",()=>{for(const r of [null,[],{}, {...report,p95_ms:"0.4"},{...report,calls_over_budget:11},{...report,p99_ms:9}])assert.throws(()=>t.readBenchReport(r),/Expected|Invalid|Inconsistent/);});
 }
 benchTests(test,assert,t);
+
+test('an imported report cannot carry hidden characters into the plug-in name',()=>{
+ const t=require('../tools.js'),base={sample_rate:48000,block_size:480,channels:2,calls:10,warmup_calls:1,budget_ms:10,mean_ms:1,median_ms:1,p95_ms:2,p99_ms:2,max_ms:3,mean_budget_percent:10,p95_budget_percent:20,calls_over_budget:0,input_frames:4800,output_frames:4800,nonfinite_output_calls:0};
+ assert.equal(t.readBenchReport({...base,plugin:'Good\u202egnp.\u0007vst3'}).plugin,'Goodgnp.vst3');
+});
